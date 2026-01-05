@@ -117,19 +117,19 @@ $color-safe: #3b82f6;
 
   // 메인 컨텐츠 영역
   &__content {
-    height: auto; // 고정 높이 제거
+    height: auto;
     min-height: 100vh;
     overflow-y: auto;
     scroll-behavior: smooth;
-    scroll-snap-type: y proximity; // mandatory → proximity로 완화
+    scroll-snap-type: y mandatory; // 카드 스냅을 위해 mandatory 유지
 
     // 스크롤바 스타일링
     &::-webkit-scrollbar {
-      width: 0; // 스크롤바 숨김 (깔끔하게)
+      width: 0;
     }
   }
 
-  // 인트로 섹션
+  // 인트로 섹션 (스냅 제외 - 일반 스크롤)
   &-intro {
     height: 100vh;
     display: flex;
@@ -138,8 +138,7 @@ $color-safe: #3b82f6;
     justify-content: center;
     padding: 20px;
     text-align: center;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
+    // 스냅 제외: scroll-snap-align 및 scroll-snap-stop 미적용
     background: radial-gradient(circle at center, #ffffff 0%, #f8f9fa 100%);
 
     &__circle-wrapper {
@@ -240,16 +239,16 @@ $color-safe: #3b82f6;
     }
   }
 
-  // 일반 스크롤 섹션 (스택 이후)
+  // 일반 스크롤 섹션 (스택 이후, 스냅 제외)
   &__scroll-section {
     position: relative;
-    z-index: 10; // 스택 카드 위로
+    z-index: 10;
     padding: 40px 20px 100px;
     display: flex;
     flex-direction: column;
     gap: 24px;
     background: #f8f9fa;
-    margin-top: -20px; // 스택과 자연스럽게 연결
+    // scroll-snap-align: none; // 스냅 제외
   }
   // 면책 조항
   &__disclaimer {
@@ -312,19 +311,19 @@ $card-gap: 20px;
 
   &__card {
     position: sticky;
-    top: 60px; // 헤더 높이만큼 아래
-    min-height: 85vh; // 100vh → 85vh로 줄임
+    top: 60px;
+    min-height: 85vh;
     display: flex;
-    align-items: flex-start; // center → flex-start (상단 정렬)
+    align-items: flex-start;
     justify-content: center;
-    padding: 20px 20px 40px; // 상단 패딩 줄이고 하단 패딩 추가
+    padding: 20px 20px 40px;
     z-index: 1;
 
-    // 부드러운 스냅 (강제 아님)
+    // 카드 스냅 효과 (1-5번 카드만)
     scroll-snap-align: start;
-    // scroll-snap-stop: always; // 제거 → 자유로운 스크롤 허용
+    scroll-snap-stop: always; // 강제 멈춤
 
-    // 각 카드마다 z-index 증가 (나중 카드가 위로)
+    // 각 카드마다 z-index 증가
     @for $i from 1 through 6 {
       &:nth-child(#{$i}) {
         z-index: $i;
