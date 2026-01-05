@@ -53,20 +53,6 @@ const SelectOption = () => {
         setSavedMedicinesCount(0);
       }
     };
-    const checkMedicines = async () => {
-      try {
-        const medicines = await getMyMedicines(true);
-        console.log("[SelectOption] 복용 중인 약 목록:", medicines);
-        console.log(
-          "[SelectOption] 약 개수:",
-          Array.isArray(medicines) ? medicines.length : 0
-        );
-        setSavedMedicinesCount(Array.isArray(medicines) ? medicines.length : 0);
-      } catch (error) {
-        console.error("[SelectOption] 약 목록 조회 실패:", error);
-        setSavedMedicinesCount(0);
-      }
-    };
     checkMedicines();
 
     // 기존 설정된 질병 로드 (수정 모드 또는 재방문 시)
