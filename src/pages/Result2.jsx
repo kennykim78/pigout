@@ -1563,9 +1563,9 @@ const Result2 = () => {
           {/* 인트로 섹션 */}
           <div className="result2-intro">
             <div className="result2-intro__circle-wrapper">
-              {mainImage ? (
+              {foodImage ? (
                 <img
-                  src={mainImage}
+                  src={foodImage}
                   alt={foodName}
                   className="result2-intro__image"
                 />
