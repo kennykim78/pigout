@@ -44,6 +44,7 @@ $color-safe: #3b82f6;
     display: flex;
     align-items: center;
     pointer-events: none; // 클릭 통과 (버튼 제외)
+    justify-content: space-between;
   }
 
   &__back-btn {
@@ -307,11 +308,6 @@ $card-height: 85vh;
 .result2-stack {
   position: relative;
   width: 100%;
-
-  // 🆕 카드 wrapper (sticky 담당 - JSX inline style로 처리)
-  &__card-wrapper {
-    // sticky는 JSX에서 inline으로 처리
-  }
 
   // 🆕 Stacking Card 스타일 (UI Layouts 레퍼런스)
   &__card {
