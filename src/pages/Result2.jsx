@@ -1202,6 +1202,63 @@ const FinalAnalysisSection = ({
   );
 };
 
+// 🆕 로컬 개발 및 테스트용 Mock 데이터
+const MOCK_ANALYSIS_DATA = {
+  foodName: "도톰한 삼겹살",
+  mode: "mock",
+  summary: "삼겹살은 고단백 식품이지만 포화지방이 많아 적당량 섭취가 중요해요!",
+  expertAdvice:
+    "현재 복용 중인 고지혈증 약과 큰 충돌은 없으나, 과도한 지방 섭취는 약효를 저해할 수 있으니 쌈 채소를 듬뿍 곁들여 드셔유~",
+  pros: [
+    { name: "고단백", value: 8, reason: "근육 생성에 도움" },
+    { name: "비타민 B1", value: 7, reason: "피로 회복에 탁월" },
+    { name: "필수 아미노산", value: 9, reason: "체력 증진" },
+  ],
+  cons: [
+    { name: "포화지방", value: 9, reason: "콜레스테롤 상승 주의" },
+    { name: "고칼로리", value: 8, reason: "체중 조절 시 주의" },
+    { name: "나트륨", value: 5, reason: "쌈장 섭취 시 증가" },
+  ],
+  nutrition: {
+    calories: 450,
+    protein: 25,
+    fat: 35,
+    carbs: 2,
+    sugar: 0,
+    sodium: 150,
+  },
+  servingSize: "200g (1인분)",
+  medicalAnalysis: {
+    drug_food_interactions: [
+      {
+        medicine_name: "리피토 (고지혈증약)",
+        risk_level: "caution",
+        interaction_description:
+          "지방 함량이 높은 식사는 약물 흡수율에 영향을 줄 수 있습니다. 2시간 간격을 권장합니다.",
+        recommendation: "식사 후 충분한 간격을 두고 약을 복용하세요.",
+      },
+    ],
+  },
+  recipe: {
+    videoId: "dQw4w9WgXcQ",
+    substitutes: "지방이 적은 목살이나 앞다리살로 대체 가능합니다.",
+    cookingMethod: "기름을 빼기 위해 에어프라이어나 삶는 방식을 추천합니다.",
+    intakeGuide: "한 번에 150g 이내로 섭취하고 깻잎과 양파를 곁들이세요.",
+  },
+  alternatives: [
+    {
+      name: "보쌈(수육)",
+      reason: "물에 삶아 기름기를 쏙 빼서 더 건강하게 즐길 수 있어요.",
+      imageUrl: null,
+    },
+    {
+      name: "훈제 오리",
+      reason: "불포화지방산이 풍부하여 혈관 건강에 더 이롭습니다.",
+      imageUrl: null,
+    },
+  ],
+};
+
 // 메인 Result2 컴포넌트
 const Result2 = () => {
   const location = useLocation();
@@ -1357,6 +1414,21 @@ const Result2 = () => {
   };
 
   useEffect(() => {
+    // 🆕 URL 파라미터에서 mock 모드 확인
+    const queryParams = new URLSearchParams(location.search);
+    const isMockMode =
+      queryParams.get("mock") === "true" ||
+      (import.meta.env.DEV && location.state?.isTest);
+
+    if (isMockMode) {
+      console.log("[Result2] 🛠 Mock 테스트 모드 활성화");
+      setFoodName(MOCK_ANALYSIS_DATA.foodName);
+      setDetailedAnalysis(MOCK_ANALYSIS_DATA);
+      setIsStreaming(false);
+      setStreamProgress(100);
+      return;
+    }
+
     if (location.state) {
       if (location.state.foodName) {
         setFoodName(location.state.foodName);
@@ -1435,7 +1507,7 @@ const Result2 = () => {
         if (abortRef.current) abortRef.current();
       };
     }
-  }, [location.state]);
+  }, [location.state, location.search]);
 
   const handleShare = async () => {
     // Result2 페이지에서 analysisId가 location.state에 있거나, detailedAnalysis에 포함되어 있다고 가정

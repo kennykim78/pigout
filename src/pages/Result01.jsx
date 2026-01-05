@@ -271,6 +271,28 @@ const Result01 = () => {
           기존 추천 카드영역 제거 - 내 추천(My Recommendation) 페이지로 통합됨 
           <div className="result01__recommendations"> ... </div> 
         */}
+
+        {/* 🆕 개발용 UI 테스트 버튼 (Mock 모드) */}
+        {import.meta.env.DEV && (
+          <div style={{ padding: "0 20px 40px", marginTop: "-10px" }}>
+            <button
+              onClick={() => navigate("/result2?mock=true")}
+              style={{
+                width: "100%",
+                padding: "12px",
+                backgroundColor: "#eee",
+                color: "#666",
+                border: "1px dashed #ccc",
+                borderRadius: "12px",
+                fontSize: "13px",
+                fontWeight: "600",
+                cursor: "pointer",
+              }}
+            >
+              🛠 UI 디자인 확인하기 (Mock 데이터)
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
