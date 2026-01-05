@@ -704,18 +704,31 @@ const NutritionSection = ({
   const goodComponents = getGoodComponents();
   const cautionComponents = getCautionComponents();
 
-  if (diseaseWarnings.length > 0) {
-    return `⚠️ ${diseaseWarnings.join(", ")} 주의가 필요합니다.`;
-  }
-  if (cautionComponents.length > 0) {
-    return `${cautionComponents
-      .map((c) => c.label)
-      .join(", ")} 함량이 높으니 주의하세요.`;
-  }
-  if (goodComponents.length > 0) {
-    return "좋은 영양 성분이 풍부하네요!";
-  }
-  return "영양 성분을 참고하여 섭취하세요.";
+  // 🆕 위트있는 영양 분석 코멘트
+  const getNutritionAnalysis = () => {
+    const diseaseWarnings = diseases.filter((d) => {
+      if (d === "당뇨" && (riskFactors?.highSugar || sugar > 15)) return true;
+      if (d === "고혈압" && (riskFactors?.highSodium || sodium > 800))
+        return true;
+      if (d === "고지혈증" && (riskFactors?.highFat || fat > 20)) return true;
+      return false;
+    });
+
+    if (diseaseWarnings.length > 0) {
+      return `⚠️ 평소 앓고 계신 ${diseaseWarnings.join(
+        ", "
+      )} 관리에 주의가 필요한 성분이 포함되어 있어요.`;
+    }
+    if (cautionComponents.length > 0) {
+      return `${cautionComponents
+        .map((c) => c.label)
+        .join(", ")} 함량이 높으니 적당량 섭취를 권장합니다.`;
+    }
+    if (goodComponents.length > 0) {
+      return "몸에 좋은 영양소가 골고루 들어있어 건강한 한 끼가 되겠네요!";
+    }
+    return "영양 성분을 골고루 갖춘 음식입니다. 맛있게 드세요!";
+  };
 
   return (
     <div className="result2-card result2-card--nutrition">
@@ -1209,16 +1222,8 @@ const MOCK_ANALYSIS_DATA = {
   summary: "삼겹살은 고단백 식품이지만 포화지방이 많아 적당량 섭취가 중요해요!",
   expertAdvice:
     "현재 복용 중인 고지혈증 약과 큰 충돌은 없으나, 과도한 지방 섭취는 약효를 저해할 수 있으니 쌈 채소를 듬뿍 곁들여 드셔유~",
-  pros: [
-    { name: "고단백", value: 8, reason: "근육 생성에 도움" },
-    { name: "비타민 B1", value: 7, reason: "피로 회복에 탁월" },
-    { name: "필수 아미노산", value: 9, reason: "체력 증진" },
-  ],
-  cons: [
-    { name: "포화지방", value: 9, reason: "콜레스테롤 상승 주의" },
-    { name: "고칼로리", value: 8, reason: "체중 조절 시 주의" },
-    { name: "나트륨", value: 5, reason: "쌈장 섭취 시 증가" },
-  ],
+  pros: ["고단백", "비타민 B1", "필수 아미노산"],
+  cons: ["포화지방", "고칼로리", "나트륨"],
   nutrition: {
     calories: 450,
     protein: 25,
@@ -1227,7 +1232,7 @@ const MOCK_ANALYSIS_DATA = {
     sugar: 0,
     sodium: 150,
   },
-  servingSize: "200g (1인분)",
+  servingSize: { amount: "200", unit: "g" },
   medicalAnalysis: {
     drug_food_interactions: [
       {

@@ -117,10 +117,11 @@ $color-safe: #3b82f6;
 
   // 메인 컨텐츠 영역
   &__content {
-    height: calc(100vh - 60px); // 헤더 높이 제외
+    height: auto; // 고정 높이 제거
+    min-height: 100vh;
     overflow-y: auto;
     scroll-behavior: smooth;
-    scroll-snap-type: y mandatory;
+    scroll-snap-type: y proximity; // mandatory → proximity로 완화
 
     // 스크롤바 스타일링
     &::-webkit-scrollbar {
@@ -239,13 +240,16 @@ $color-safe: #3b82f6;
     }
   }
 
-  // 일반 스크롤 섹션
+  // 일반 스크롤 섹션 (스택 이후)
   &__scroll-section {
-    padding: 24px 20px 100px;
+    position: relative;
+    z-index: 10; // 스택 카드 위로
+    padding: 40px 20px 100px;
     display: flex;
     flex-direction: column;
     gap: 24px;
     background: #f8f9fa;
+    margin-top: -20px; // 스택과 자연스럽게 연결
   }
   // 면책 조항
   &__disclaimer {
@@ -305,21 +309,20 @@ $card-gap: 20px;
 .result2-stack {
   position: relative;
   width: 100%;
-  // 스크롤 스냅을 위한 설정 (부모 컨테이너가 아닌 개별 카드 감싸는 래퍼 역할)
 
   &__card {
     position: sticky;
-    top: 0; // 상단 고정
-    height: 100vh; // 화면 전체 높이 차지 (스냅을 위해)
+    top: 60px; // 헤더 높이만큼 아래
+    min-height: 85vh; // 100vh → 85vh로 줄임
     display: flex;
-    align-items: center; // 중앙 정렬
+    align-items: flex-start; // center → flex-start (상단 정렬)
     justify-content: center;
-    padding: 20px;
+    padding: 20px 20px 40px; // 상단 패딩 줄이고 하단 패딩 추가
     z-index: 1;
 
-    // 강력한 스냅 효과
+    // 부드러운 스냅 (강제 아님)
     scroll-snap-align: start;
-    scroll-snap-stop: always;
+    // scroll-snap-stop: always; // 제거 → 자유로운 스크롤 허용
 
     // 각 카드마다 z-index 증가 (나중 카드가 위로)
     @for $i from 1 through 6 {
@@ -332,8 +335,7 @@ $card-gap: 20px;
     .result2-card {
       width: 100%;
       max-width: 440px;
-      height: 80vh; // 실제 카드 높이 고정
-      max-height: 80vh;
+      max-height: 75vh; // 80vh → 75vh로 줄임
       overflow-y: auto; // 내부 스크롤 허용
       transform: scale(1);
       transition: transform 0.4s ease, box-shadow 0.4s ease;
@@ -356,9 +358,9 @@ $card-gap: 20px;
     // 이미 지나간 카드 스타일 (scaled 상태)
     &.passed {
       .result2-card {
-        transform: scale(0.85); // 축소 비율 조정
+        transform: scale(0.9); // 축소 비율 약간 완화
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-        opacity: 0.5; // 지나간 카드는 흐릿하게
+        opacity: 0.6; // 지나간 카드는 흐릿하게
       }
     }
 
@@ -370,9 +372,6 @@ $card-gap: 20px;
         opacity: 1;
       }
     }
-
-    // 카드 상단 그라데이션 오버레이 (덮이는 효과)
-    // &::before { ... } // 제거 (불필요)
   }
 
   // 카드 번호 인디케이터
