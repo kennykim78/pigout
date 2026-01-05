@@ -115,21 +115,22 @@ $color-safe: #3b82f6;
     }
   }
 
-  // 메인 컨텐츠 영역
+  // 메인 컨텐츠 영역 (스크롤 스냅 컨테이너)
   &__content {
-    height: auto;
-    min-height: 100vh;
-    overflow-y: auto;
+    height: 100vh; // 스냅이 작동하려면 고정 높이 필요
+    overflow-y: scroll; // scroll로 명시 (스냅 필수 조건)
     scroll-behavior: smooth;
-    scroll-snap-type: y mandatory; // 카드 스냅을 위해 mandatory 유지
+    scroll-snap-type: y proximity; // proximity: 카드 근처에서만 부드럽게 스냅
 
-    // 스크롤바 스타일링
+    // 스크롤바 숨김
     &::-webkit-scrollbar {
       width: 0;
     }
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 
-  // 인트로 섹션 (스냅 제외 - 일반 스크롤)
+  // 인트로 섹션 (자유 스크롤 - 스냅 없음)
   &-intro {
     height: 100vh;
     display: flex;
@@ -138,7 +139,7 @@ $color-safe: #3b82f6;
     justify-content: center;
     padding: 20px;
     text-align: center;
-    // 스냅 제외: scroll-snap-align 및 scroll-snap-stop 미적용
+    // scroll-snap-align 없음: 인트로에서 자유 스크롤 허용
     background: radial-gradient(circle at center, #ffffff 0%, #f8f9fa 100%);
 
     &__circle-wrapper {
@@ -239,16 +240,15 @@ $color-safe: #3b82f6;
     }
   }
 
-  // 일반 스크롤 섹션 (스택 이후, 스냅 제외)
+  // 일반 스크롤 섹션 (스택 이후, 스냅 포인트로 진입 후 자유 스크롤)
   &__scroll-section {
     position: relative;
-    z-index: 10;
     padding: 40px 20px 100px;
     display: flex;
     flex-direction: column;
     gap: 24px;
     background: #f8f9fa;
-    // scroll-snap-align: none; // 스냅 제외
+    scroll-snap-align: start; // 스냅 포인트로 진입 허용
   }
   // 면책 조항
   &__disclaimer {
@@ -300,75 +300,47 @@ $card-height: 80vh;
 $card-gap: 20px;
 
 // ==========================================
-// 카드 스택킹 구조 (Sticky Card Stack)
+// 카드 스택킹 구조 (Framer Stacking)
 // ==========================================
-$card-height: 85vh; // 카드 최대 높이 증가
-$card-gap: 20px;
+$card-height: 85vh;
 
 .result2-stack {
   position: relative;
   width: 100%;
 
+  // 🆕 카드 wrapper (sticky 담당 - JSX inline style로 처리)
+  &__card-wrapper {
+    // sticky는 JSX에서 inline으로 처리
+  }
+
+  // 🆕 Stacking Card 스타일 (UI Layouts 레퍼런스)
   &__card {
-    position: sticky;
-    top: 60px;
-    min-height: 85vh;
+    position: relative;
     display: flex;
-    align-items: flex-start;
+    flex-direction: column;
+    width: 85%; // 레퍼런스는 70%이지만 모바일 고려하여 85%
+    max-width: 440px;
+    min-height: 70vh; // 모든 카드 동일 높이
+    padding: 24px;
+    background: $result2-card-bg;
+    border-radius: 25px; // 레퍼런스: rounded-[25px]
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    transform-origin: top center;
     justify-content: center;
-    padding: 20px 20px 40px;
-    z-index: 1;
-
-    // 카드 스냅 효과 (1-5번 카드만)
-    scroll-snap-align: start;
-    scroll-snap-stop: always; // 강제 멈춤
-
-    // 각 카드마다 z-index 증가
-    @for $i from 1 through 6 {
-      &:nth-child(#{$i}) {
-        z-index: $i;
-      }
-    }
 
     // 카드 내부 컨텐츠
     .result2-card {
       width: 100%;
-      max-width: 440px;
-      max-height: 75vh; // 80vh → 75vh로 줄임
-      overflow-y: auto; // 내부 스크롤 허용
-      transform: scale(1);
-      transition: transform 0.4s ease, box-shadow 0.4s ease;
-      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
-      background: $result2-card-bg;
-      border-radius: 24px;
+      height: auto;
+      overflow-y: visible;
+      background: transparent; // 부모가 배경 담당
+      border-radius: 0;
+      box-shadow: none;
       display: flex;
       flex-direction: column;
 
-      // 스크롤바 커스텀
       &::-webkit-scrollbar {
-        width: 3px;
-      }
-      &::-webkit-scrollbar-thumb {
-        background: rgba(0, 0, 0, 0.15);
-        border-radius: 2px;
-      }
-    }
-
-    // 이미 지나간 카드 스타일 (scaled 상태)
-    &.passed {
-      .result2-card {
-        transform: scale(0.9); // 축소 비율 약간 완화
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-        opacity: 0.6; // 지나간 카드는 흐릿하게
-      }
-    }
-
-    // 현재 활성 카드
-    &.active {
-      .result2-card {
-        transform: scale(1);
-        box-shadow: 0 12px 48px rgba(0, 0, 0, 0.15);
-        opacity: 1;
+        display: none;
       }
     }
   }
@@ -406,7 +378,6 @@ $card-gap: 20px;
   border-radius: 24px;
   padding: 32px 24px;
   box-shadow: $result2-shadow;
-  border: 1px solid $result2-border;
   width: 100%;
   max-width: 440px;
   margin: 0 auto;

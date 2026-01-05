@@ -4,6 +4,7 @@ import imghappy from "../assets/images/img_happy.png";
 import imgcook from "../assets/images/img_cook.png";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { analyzeFoodByTextStream } from "../services/api";
 import { getDeviceId, getUserProfile } from "../utils/deviceId";
 import StreamingPopup from "../components/StreamingPopup";
@@ -1215,7 +1216,161 @@ const FinalAnalysisSection = ({
   );
 };
 
+// 🆕 Framer Stacking Card 래퍼 컴포넌트 (UI Layouts 레퍼런스 방식)
+// 핵심: 부모 컨테이너에서 전달받은 scrollYProgress를 기반으로 동작
+const StackingCard = ({
+  index,
+  totalCards = 5,
+  children,
+  progress, // 부모에서 전달받은 전체 스크롤 진행률
+  range, // 이 카드가 반응할 스크롤 구간 [start, end]
+  targetScale, // 최종 축소 비율
+}) => {
+  const cardRef = useRef(null);
+
+  // 전체 스크롤 진행률(progress)에서 이 카드의 range 구간만큼 scale 변환
+  const scale = useTransform(progress, range, [1, targetScale]);
+
+  // Top 위치: 레퍼런스 공식 적용 (상단에서 -5vh 시작, 카드당 25px 간격)
+  const topStyle = `calc(-5vh + ${index * 25}px)`;
+
+  return (
+    <div
+      ref={cardRef}
+      className="result2-stack__card-wrapper"
+      style={{
+        height: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        position: "sticky",
+        top: 0,
+      }}
+    >
+      <motion.div
+        className="result2-stack__card"
+        style={{
+          scale,
+          top: topStyle,
+          transformOrigin: "top center",
+        }}
+      >
+        {children}
+      </motion.div>
+    </div>
+  );
+};
+
+// 🆕 카드 스택킹 섹션 컴포넌트 (UI Layouts 레퍼런스 방식)
+// 핵심: 컨테이너 레벨에서 scrollYProgress를 한 번 계산하여 모든 카드에 전달
+const StackingCardsSection = ({
+  detailedAnalysis,
+  userProfile,
+  diseases,
+  foodName,
+  containerRef,
+}) => {
+  const stackRef = useRef(null);
+  const totalCards = 5;
+
+  // 전체 스택 컨테이너의 스크롤 진행률 계산
+  const { scrollYProgress } = useScroll({
+    target: stackRef,
+    container: containerRef,
+    offset: ["start start", "end end"],
+  });
+
+  // 각 카드의 데이터 정의
+  const cards = [
+    {
+      component: (
+        <TagCloudSection
+          pros={detailedAnalysis.pros || detailedAnalysis.goodPoints}
+          cons={detailedAnalysis.cons || detailedAnalysis.badPoints}
+          userProfile={userProfile}
+          diseases={diseases}
+        />
+      ),
+    },
+    {
+      component: (
+        <NutritionSection
+          nutrition={detailedAnalysis.nutrition}
+          servingSize={detailedAnalysis.servingSize}
+          riskFactors={detailedAnalysis.riskFactors}
+          userProfile={userProfile}
+          diseases={diseases}
+        />
+      ),
+    },
+    {
+      component: (
+        <DrugInteractionSection
+          interactions={
+            detailedAnalysis.medicalAnalysis?.drug_food_interactions ||
+            detailedAnalysis.drug_food_interactions
+          }
+          riskFactors={detailedAnalysis.riskFactors}
+          userProfile={userProfile}
+          diseases={diseases}
+        />
+      ),
+    },
+    {
+      component: (
+        <TimingGuideSection
+          nutrition={detailedAnalysis.nutrition}
+          riskFactors={detailedAnalysis.riskFactors}
+          interactions={
+            detailedAnalysis.medicalAnalysis?.drug_food_interactions ||
+            detailedAnalysis.drug_food_interactions
+          }
+          userProfile={userProfile}
+          diseases={diseases}
+          foodName={foodName}
+        />
+      ),
+    },
+    {
+      component: (
+        <PersonalizedPortionSection
+          nutrition={detailedAnalysis.nutrition}
+          servingSize={detailedAnalysis.servingSize}
+          userProfile={userProfile}
+          diseases={diseases}
+          foodName={foodName}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <div className="result2-stack" ref={stackRef}>
+      {cards.map((card, i) => {
+        // 레퍼런스 공식: targetScale = 1 - (총카드수 - 인덱스) * 0.05
+        const targetScale = 1 - (totalCards - i) * 0.05;
+        // 레퍼런스 공식: range = [i * (1/총카드수), 1]
+        const range = [i * (1 / totalCards), 1];
+
+        return (
+          <StackingCard
+            key={i}
+            index={i}
+            totalCards={totalCards}
+            progress={scrollYProgress}
+            range={range}
+            targetScale={targetScale}
+          >
+            {card.component}
+          </StackingCard>
+        );
+      })}
+    </div>
+  );
+};
+
 // 🆕 로컬 개발 및 테스트용 Mock 데이터
+
 const MOCK_ANALYSIS_DATA = {
   foodName: "도톰한 삼겹살",
   mode: "mock",
@@ -1684,90 +1839,14 @@ const Result2 = () => {
             ))}
           </div>
 
-          {/* 1-5: 카드 스택킹 섹션 */}
-          <div className="result2-stack">
-            {/* 1. 장단점 워드클라우드 */}
-            <div
-              className={`result2-stack__card start-card${
-                activeCardIndex === 0 ? " active" : ""
-              }${activeCardIndex > 0 ? " passed" : ""}`}
-            >
-              <TagCloudSection
-                pros={detailedAnalysis.pros || detailedAnalysis.goodPoints}
-                cons={detailedAnalysis.cons || detailedAnalysis.badPoints}
-                userProfile={userProfile}
-                diseases={diseases}
-              />
-            </div>
-
-            {/* 2. 영양 성분 분석 (원래 4번) */}
-            <div
-              className={`result2-stack__card${
-                activeCardIndex === 1 ? " active" : ""
-              }${activeCardIndex > 1 ? " passed" : ""}`}
-            >
-              <NutritionSection
-                nutrition={detailedAnalysis.nutrition}
-                servingSize={detailedAnalysis.servingSize}
-                riskFactors={detailedAnalysis.riskFactors}
-                userProfile={userProfile}
-                diseases={diseases}
-              />
-            </div>
-
-            {/* 3. 약물 상호작용 (원래 5번) */}
-            <div
-              className={`result2-stack__card${
-                activeCardIndex === 2 ? " active" : ""
-              }${activeCardIndex > 2 ? " passed" : ""}`}
-            >
-              <DrugInteractionSection
-                interactions={
-                  detailedAnalysis.medicalAnalysis?.drug_food_interactions ||
-                  detailedAnalysis.drug_food_interactions
-                }
-                // medicines={medicines} // 제거
-                riskFactors={detailedAnalysis.riskFactors}
-                userProfile={userProfile}
-                diseases={diseases}
-              />
-            </div>
-
-            {/* 4. 섭취 타이밍 가이드 (원래 2번) */}
-            <div
-              className={`result2-stack__card${
-                activeCardIndex === 3 ? " active" : ""
-              }${activeCardIndex > 3 ? " passed" : ""}`}
-            >
-              <TimingGuideSection
-                nutrition={detailedAnalysis.nutrition}
-                riskFactors={detailedAnalysis.riskFactors}
-                interactions={
-                  detailedAnalysis.medicalAnalysis?.drug_food_interactions ||
-                  detailedAnalysis.drug_food_interactions
-                }
-                // medicines={medicines} // 제거
-                userProfile={userProfile}
-                diseases={diseases}
-                foodName={foodName}
-              />
-            </div>
-
-            {/* 5. 맞춤 권장 섭취량 (원래 3번) */}
-            <div
-              className={`result2-stack__card${
-                activeCardIndex === 4 ? " active" : ""
-              }`}
-            >
-              <PersonalizedPortionSection
-                nutrition={detailedAnalysis.nutrition}
-                servingSize={detailedAnalysis.servingSize}
-                userProfile={userProfile}
-                diseases={diseases}
-                foodName={foodName}
-              />
-            </div>
-          </div>
+          {/* 1-5: 카드 스택킹 섹션 (UI Layouts 레퍼런스 방식) */}
+          <StackingCardsSection
+            detailedAnalysis={detailedAnalysis}
+            userProfile={userProfile}
+            diseases={diseases}
+            foodName={foodName}
+            containerRef={containerRef}
+          />
 
           {/* 6-8: 일반 스크롤 섹션 */}
           <div className="result2__scroll-section">
