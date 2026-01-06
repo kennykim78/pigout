@@ -753,9 +753,22 @@ const NutritionSection = ({
     return "영양 성분을 골고루 갖춘 음식입니다. 맛있게 드세요!";
   };
 
+  // 세부 영양소 데이터가 있는지 확인
+  const hasDetailedNutrition = nutritionData.length > 0;
+
   return (
     <div className="result2-card result2-card--nutrition">
       <h2 className="result2-card__title">🍽️ 영양 성분 분석</h2>
+
+      {/* 하이라이트 배지 (있으면 표시) */}
+      {nutrition.highlight && (
+        <div className="nutrition__highlight">
+          <span className="nutrition__highlight-badge">
+            ✨ {nutrition.highlight}
+          </span>
+        </div>
+      )}
+
       {servingSize && (
         <p className="nutrition__serving">
           {servingSize.amount}
@@ -763,74 +776,98 @@ const NutritionSection = ({
         </p>
       )}
 
-      {/* 영양 성분 수치 그리드 - 신호등 UI 적용 */}
-      <div className="nutrition__grid nutrition__grid--2col">
-        {nutritionData.map((item) => {
-          // Status가 없으면 즉석 계산 (기존 데이터 호환)
-          const status =
-            item.status ||
-            getStatus(
-              item.name === "칼로리"
-                ? "calories"
-                : item.name === "나트륨"
-                ? "sodium"
-                : item.name === "당류"
-                ? "sugar"
-                : item.name === "지방"
-                ? "fat"
-                : "neutral",
-              item.value
-            );
+      {/* 세부 영양소가 있는 경우에만 그리드 표시 */}
+      {hasDetailedNutrition ? (
+        <div className="nutrition__grid nutrition__grid--2col">
+          {nutritionData.map((item) => {
+            // Status가 없으면 즉석 계산 (기존 데이터 호환)
+            const status =
+              item.status ||
+              getStatus(
+                item.name === "칼로리"
+                  ? "calories"
+                  : item.name === "나트륨"
+                  ? "sodium"
+                  : item.name === "당류"
+                  ? "sugar"
+                  : item.name === "지방"
+                  ? "fat"
+                  : "neutral",
+                item.value
+              );
 
-          return (
-            <div
-              key={item.name}
-              className={`nutrition__item ${
-                status === "bad"
-                  ? "nutrition__item--danger"
-                  : status === "good"
-                  ? "nutrition__item--safe"
-                  : ""
-              } ${item.highlight ? "nutrition__item--warning" : ""}`}
-              style={
-                status === "bad"
-                  ? { backgroundColor: "#fff5f5", border: "1px solid #ffc9c9" }
-                  : status === "good"
-                  ? { backgroundColor: "#f0fff4", border: "1px solid #c6f6d5" }
-                  : {}
-              }
-            >
-              <span className="nutrition__icon">{item.icon}</span>
-              <div className="nutrition__info">
-                <span className="nutrition__name">{item.name}</span>
-                <div className="nutrition__value">
-                  <span className="nutrition__number">{item.value || 0}</span>
-                  <span className="nutrition__unit">{item.unit}</span>
+            return (
+              <div
+                key={item.name}
+                className={`nutrition__item ${
+                  status === "bad"
+                    ? "nutrition__item--danger"
+                    : status === "good"
+                    ? "nutrition__item--safe"
+                    : ""
+                } ${item.highlight ? "nutrition__item--warning" : ""}`}
+                style={
+                  status === "bad"
+                    ? {
+                        backgroundColor: "#fff5f5",
+                        border: "1px solid #ffc9c9",
+                      }
+                    : status === "good"
+                    ? {
+                        backgroundColor: "#f0fff4",
+                        border: "1px solid #c6f6d5",
+                      }
+                    : {}
+                }
+              >
+                <span className="nutrition__icon">{item.icon}</span>
+                <div className="nutrition__info">
+                  <span className="nutrition__name">{item.name}</span>
+                  <div className="nutrition__value">
+                    <span className="nutrition__number">{item.value || 0}</span>
+                    <span className="nutrition__unit">{item.unit}</span>
+                  </div>
                 </div>
+                {/* 상태 뱃지 */}
+                {status === "bad" && (
+                  <span
+                    style={{
+                      fontSize: "12px",
+                      color: "red",
+                      marginLeft: "auto",
+                    }}
+                  >
+                    🔴
+                  </span>
+                )}
+                {status === "good" && (
+                  <span
+                    style={{
+                      fontSize: "12px",
+                      color: "green",
+                      marginLeft: "auto",
+                    }}
+                  >
+                    🟢
+                  </span>
+                )}
               </div>
-              {/* 상태 뱃지 */}
-              {status === "bad" && (
-                <span
-                  style={{ fontSize: "12px", color: "red", marginLeft: "auto" }}
-                >
-                  🔴
-                </span>
-              )}
-              {status === "good" && (
-                <span
-                  style={{
-                    fontSize: "12px",
-                    color: "green",
-                    marginLeft: "auto",
-                  }}
-                >
-                  🟢
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* 세부 영양소가 없을 때 summary만 표시 */
+        nutrition.summary && (
+          <div className="nutrition__summary-only">
+            <p className="nutrition__summary-text">{nutrition.summary}</p>
+            {calories && (
+              <div className="nutrition__calories-badge">
+                🔥 {calories} kcal
+              </div>
+            )}
+          </div>
+        )
+      )}
 
       {/* 🆕 좋은 성분 / 주의 성분 태그 */}
       {(goodComponents.length > 0 || cautionComponents.length > 0) && (
