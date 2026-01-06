@@ -1218,6 +1218,7 @@ const FinalAnalysisSection = ({
 
 // 🆕 Framer Stacking Card 래퍼 컴포넌트 (UI Layouts 레퍼런스 방식)
 // 핵심: 부모 컨테이너에서 전달받은 scrollYProgress를 기반으로 동작
+// 🆕 순차적 등장 애니메이션 적용
 const StackingCard = ({
   index,
   totalCards = 5,
@@ -1234,6 +1235,23 @@ const StackingCard = ({
   // Top 위치: 레퍼런스 공식 적용 (상단에서 -5vh 시작, 카드당 25px 간격)
   const topStyle = `calc(-5vh + ${index * 25}px)`;
 
+  // 🆕 순차적 등장 애니메이션 설정
+  const cardVariants = {
+    hidden: {
+      opacity: 0,
+      y: 50,
+    },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: 0.6,
+        delay: index * 0.15, // 각 카드별 0.15초씩 지연
+        ease: [0.22, 1, 0.36, 1], // easeOutQuint
+      },
+    },
+  };
+
   return (
     <div
       ref={cardRef}
@@ -1249,6 +1267,9 @@ const StackingCard = ({
     >
       <motion.div
         className="result2-stack__card"
+        initial="hidden"
+        animate="visible"
+        variants={cardVariants}
         style={{
           scale,
           top: topStyle,
@@ -1483,6 +1504,24 @@ const Result2 = () => {
             status: "waiting",
           }))
         );
+        // 🆕 스트리밍 시작 시 detailedAnalysis 초기화 (점진적 렌더링 지원)
+        setDetailedAnalysis(
+          (prev) =>
+            prev || {
+              pros: [],
+              cons: [],
+              goodPoints: [],
+              badPoints: [],
+              nutrition: null,
+              riskFactors: {},
+              medicalAnalysis: { drug_food_interactions: [] },
+              recipe: null,
+              alternatives: [],
+              summary: "",
+              expertAdvice: "",
+              mode: "streaming",
+            }
+        );
       },
       onStage: (data) => {
         setStreamingStages((prev) =>
@@ -1502,6 +1541,62 @@ const Result2 = () => {
             ? progressPerStage
             : progressPerStage * 0.5;
         setStreamProgress(Math.min(baseProgress + stageProgress, 100));
+      },
+      // 🆕 스테이지별 데이터 점진적 업데이트 (순차적 렌더링)
+      onPartial: (data) => {
+        console.log("[Result2] onPartial 수신:", data.type, data.data);
+        setDetailedAnalysis((prev) => {
+          const updated = { ...prev };
+
+          // 스테이지 타입에 따라 해당 필드만 업데이트
+          switch (data.type) {
+            case "pros_cons":
+              updated.pros = data.data.pros || updated.pros;
+              updated.cons = data.data.cons || updated.cons;
+              updated.goodPoints = data.data.pros || updated.goodPoints;
+              updated.badPoints = data.data.cons || updated.badPoints;
+              break;
+            case "nutrition":
+              updated.nutrition = data.data.nutrition || updated.nutrition;
+              updated.riskFactors =
+                data.data.riskFactors || updated.riskFactors;
+              break;
+            case "drug_interactions":
+              updated.medicalAnalysis = {
+                ...updated.medicalAnalysis,
+                drug_food_interactions: data.data.interactions || [],
+              };
+              break;
+            case "interactions":
+              // 백엔드에서 보내는 다른 형식
+              updated.medicalAnalysis = {
+                ...updated.medicalAnalysis,
+                drug_food_interactions: data.data.drug_food_interactions || [],
+              };
+              break;
+            case "components":
+              updated.foodComponents =
+                data.data.foodComponents || updated.foodComponents;
+              updated.riskFactors =
+                data.data.riskFactors || updated.riskFactors;
+              break;
+            case "recipe":
+              updated.recipe = data.data.recipe || updated.recipe;
+              updated.alternatives =
+                data.data.alternatives || updated.alternatives;
+              break;
+            case "summary":
+              updated.summary = data.data.summary || updated.summary;
+              updated.expertAdvice =
+                data.data.expertAdvice || updated.expertAdvice;
+              break;
+            default:
+              // 알 수 없는 타입은 그대로 병합
+              Object.assign(updated, data.data);
+          }
+
+          return updated;
+        });
       },
       onResult: (data) => {
         if (data.success && data.data) {
@@ -1848,28 +1943,51 @@ const Result2 = () => {
             containerRef={containerRef}
           />
 
-          {/* 6-8: 일반 스크롤 섹션 */}
+          {/* 6-8: 일반 스크롤 섹션 (순차적 등장 애니메이션) */}
           <div className="result2__scroll-section">
-            <SmartRecipeSection recipe={detailedAnalysis.recipe} />
-            <AlternativeFoodSection
-              alternatives={detailedAnalysis.alternatives}
-            />
-            <FinalAnalysisSection
-              summary={detailedAnalysis.summary}
-              expertAdvice={detailedAnalysis.expertAdvice}
-              foodName={foodName}
-              userProfile={userProfile}
-              diseases={diseases}
-              // medicines={medicines} // 제거
-              detailedAnalysis={detailedAnalysis}
-            />
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.8 }}
+            >
+              <SmartRecipeSection recipe={detailedAnalysis.recipe} />
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 1.0 }}
+            >
+              <AlternativeFoodSection
+                alternatives={detailedAnalysis.alternatives}
+              />
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 1.2 }}
+            >
+              <FinalAnalysisSection
+                summary={detailedAnalysis.summary}
+                expertAdvice={detailedAnalysis.expertAdvice}
+                foodName={foodName}
+                userProfile={userProfile}
+                diseases={diseases}
+                // medicines={medicines} // 제거
+                detailedAnalysis={detailedAnalysis}
+              />
+            </motion.div>
 
-            <div className="result2__disclaimer">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5, delay: 1.4 }}
+              className="result2__disclaimer"
+            >
               <p>
                 ※ 본 결과는 AI 분석 및 공공데이터를 기반으로 하며, 의학적 진단을
                 대체할 수 없습니다.
               </p>
-            </div>
+            </motion.div>
           </div>
         </div>
       )}

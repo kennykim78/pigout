@@ -27,15 +27,14 @@ $card-height: 70vh;
     position: sticky;
     top: 0;
     z-index: 100;
-    // background: linear-gradient(135deg, $ma-accent 0%, #2d4a7c 100%);
-    background: transparent; // 투명
+    background: transparent;
     padding: 16px 20px;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 16px;
-    // box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
     height: 60px;
-    pointer-events: none; // 클릭 통과
+    pointer-events: none;
   }
 
   &__back-btn {
@@ -66,8 +65,12 @@ $card-height: 70vh;
     }
   }
 
+  &__share-btn {
+    pointer-events: auto;
+  }
+
   &__header-info {
-    display: none; // 헤더 정보 숨김
+    display: none;
     flex: 1;
   }
 
@@ -104,17 +107,15 @@ $card-height: 70vh;
     scroll-behavior: smooth;
     position: relative;
 
-    // 부모 컨테이너에 스냅 적용
-    scroll-snap-type: y mandatory;
-    height: calc(100vh - 80px); // 헤더(80px) 제외한 높이
+    // Result2와 동일: proximity로 변경
+    scroll-snap-type: y proximity;
+    height: 100vh;
 
     &::-webkit-scrollbar {
-      width: 4px;
+      width: 0;
     }
-    &::-webkit-scrollbar-thumb {
-      background: rgba(0, 0, 0, 0.2);
-      border-radius: 2px;
-    }
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 
   // 인디케이터
@@ -143,62 +144,47 @@ $card-height: 70vh;
     }
   }
 
-  // 카드 스택
+  // 카드 스택 (UI Layouts 레퍼런스 방식)
   &__stack {
     position: relative;
     width: 100%;
   }
 
+  // Stacking Card 스타일 (Result2와 동일)
   &__card {
-    position: sticky;
-    top: 0;
-    height: 100vh; // 화면 전체 높이 차지 (스냅을 위해)
+    position: relative;
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    width: 85%;
+    max-width: 440px;
+    min-height: 70vh;
+    padding: 24px;
+    background: #fff;
+    border-radius: 25px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    transform-origin: top center;
     justify-content: center;
-    padding: 20px;
-    z-index: 1;
 
-    // 강력한 스냅 효과
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-
-    @for $i from 1 through 6 {
-      &:nth-child(#{$i}) {
-        z-index: $i;
-      }
-    }
-
+    // 카드 내부 컨텐츠
     .analysis-card {
       width: 100%;
-      max-width: 440px;
-      height: 80vh; // 실제 카드 높이
-      max-height: 80vh;
-      overflow-y: auto;
-      padding: 24px;
-      background: #fff;
-      border-radius: 24px;
-      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
-      transition: transform 0.4s ease, box-shadow 0.4s ease;
+      height: auto;
+      overflow-y: visible;
+      background: transparent;
+      border-radius: 0;
+      box-shadow: none;
       display: flex;
       flex-direction: column;
-    }
+      padding: 0;
 
-    &.active .analysis-card {
-      transform: scale(1);
-      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.18);
-      opacity: 1;
-    }
-
-    &.passed .analysis-card {
-      transform: scale(0.85);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-      opacity: 0.5;
+      &::-webkit-scrollbar {
+        display: none;
+      }
     }
   }
 
   &__scroll-space {
-    height: 10px; // 스냅 구조상 큰 여백 불필요
+    height: 10px;
   }
 
   // 하단 버튼
@@ -263,9 +249,62 @@ $card-height: 70vh;
     margin: 16px 0 0;
     text-align: center;
   }
+
+  // 카드 타입별 배경
+  &--safety {
+    border-radius: 0;
+    padding: 0;
+  }
 }
 
-// 안전도 오버뷰
+// ==========================================
+// 🆕 안전도 스코어 (새 디자인)
+// ==========================================
+.safety-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 0;
+
+  &__circle {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  &__number {
+    font-size: 64px;
+    font-weight: 800;
+    color: $ma-accent;
+    line-height: 1;
+  }
+
+  &__unit {
+    font-size: 20px;
+    color: $ma-text-secondary;
+    font-weight: 500;
+  }
+
+  &__badge {
+    font-size: 16px;
+    font-weight: 700;
+    padding: 10px 24px;
+    border-radius: 30px;
+  }
+
+  &__reason {
+    font-size: 14px;
+    color: $ma-text-primary;
+    line-height: 1.6;
+    text-align: center;
+    max-width: 300px;
+    margin: 8px 0 0;
+  }
+}
+
+// 안전도 오버뷰 (기존 호환성)
 .safety-overview {
   display: flex;
   flex-direction: column;
@@ -319,17 +358,22 @@ $card-height: 70vh;
   }
 }
 
-// 상호작용 리스트
+// ==========================================
+// 🆕 상호작용 리스트 (개선)
+// ==========================================
 .interaction-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .interaction-item {
+  display: flex;
+  gap: 12px;
   padding: 16px;
   border-radius: 16px;
   border-left: 4px solid;
+  align-items: flex-start;
 
   &--danger {
     background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
@@ -341,9 +385,32 @@ $card-height: 70vh;
     border-left-color: $ma-caution;
   }
 
+  &--absorption,
+  &--metabolism {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border-left-color: #3b82f6;
+  }
+
   &--synergy {
     background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
     border-left-color: $ma-safe;
+  }
+
+  &__icon {
+    font-size: 24px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  &__content {
+    flex: 1;
+  }
+
+  &__drugs {
+    font-size: 15px;
+    font-weight: 700;
+    color: $ma-accent;
+    margin-bottom: 6px;
   }
 
   &__header {
@@ -354,23 +421,17 @@ $card-height: 70vh;
     margin-bottom: 8px;
   }
 
-  &__drug,
-  &__drugs {
+  &__drug {
     font-size: 15px;
     font-weight: 700;
     color: $ma-accent;
-  }
-
-  &__icon {
-    font-size: 16px;
-    color: $ma-text-secondary;
   }
 
   &__desc {
     font-size: 14px;
     color: $ma-text-primary;
     line-height: 1.6;
-    margin: 0 0 8px;
+    margin: 0;
   }
 
   &__benefit {
@@ -387,6 +448,7 @@ $card-height: 70vh;
     padding: 10px 12px;
     border-radius: 10px;
     line-height: 1.5;
+    margin-top: 8px;
   }
 }
 
@@ -411,28 +473,63 @@ $card-height: 70vh;
   }
 }
 
-// 가이드 리스트
+// ==========================================
+// 🆕 가이드 리스트 (개선)
+// ==========================================
 .guide-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
 
-  &__item {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    padding: 14px 16px;
+  &--legacy {
+    .guide-list__item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border-radius: 12px;
+    }
+
+    .guide-list__icon {
+      font-size: 16px;
+      color: $ma-safe;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .guide-list__text {
+      font-size: 14px;
+      color: $ma-text-primary;
+      line-height: 1.5;
+    }
+  }
+}
+
+.guide-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 12px;
+
+  &--timing {
     background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-    border-radius: 12px;
+  }
+
+  &--avoid {
+    background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  }
+
+  &--dosage {
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
   }
 
   &__icon {
-    font-size: 16px;
-    color: $ma-safe;
-    font-weight: 700;
+    font-size: 24px;
     flex-shrink: 0;
   }
 
@@ -440,17 +537,141 @@ $card-height: 70vh;
     font-size: 14px;
     color: $ma-text-primary;
     line-height: 1.5;
+    flex: 1;
   }
 }
 
-// 출처 리스트
-.source-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+// ==========================================
+// 🆕 대안 리스트
+// ==========================================
+.alternatives-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
+}
+
+.alternative-item {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  align-items: flex-start;
+
+  &--medicine {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  }
+
+  &--supplement {
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  }
+
+  &--food {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  }
+
+  &--synergy {
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  }
+
+  &__icon {
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  &__content {
+    flex: 1;
+  }
+
+  &__swap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  &__current {
+    font-size: 14px;
+    color: $ma-text-secondary;
+    text-decoration: line-through;
+  }
+
+  &__arrow {
+    font-size: 14px;
+    color: $ma-text-secondary;
+  }
+
+  &__new {
+    font-size: 15px;
+    font-weight: 700;
+    color: $ma-accent;
+  }
+
+  &__drugs {
+    font-size: 15px;
+    font-weight: 700;
+    color: $ma-accent;
+    margin-bottom: 4px;
+  }
+
+  &__reason {
+    font-size: 13px;
+    color: $ma-text-primary;
+    line-height: 1.5;
+    margin: 0;
+  }
+}
+
+// ==========================================
+// 🆕 액션 요약
+// ==========================================
+.action-summary {
+  padding: 24px;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-radius: 20px;
+  border: 2px solid #e2e8f0;
+  text-align: center;
+
+  &__text {
+    font-size: 16px;
+    font-weight: 600;
+    color: $ma-accent;
+    line-height: 1.7;
+    margin: 0;
+  }
+}
+
+// ==========================================
+// 🆕 스크롤 섹션 (데이터 출처)
+// ==========================================
+.medicine-analysis__scroll-section {
+  padding: 40px 20px;
+  background: $ma-bg;
+}
+
+.data-sources {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 24px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+
+  &__title {
+    font-size: 18px;
+    font-weight: 700;
+    color: $ma-accent;
+    margin: 0 0 16px;
+  }
+
+  &__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
 
   &__item {
     display: flex;

@@ -735,6 +735,11 @@ export class FoodService {
         pros: finalAnalysis.goodPoints || [],
         cons: finalAnalysis.badPoints || [],
 
+        // 🆕 Result2 스크롤 섹션 필수 필드 추가
+        nutrition: finalAnalysis.nutrition || null, // 🍽️ 영양 정보
+        recipe: finalAnalysis.recipe || null, // 🥗 스마트 레시피
+        alternatives: finalAnalysis.alternatives || [], // 🔄 대체 음식 추천
+
         cookingTips: healthyRecipes || [],
         medicalAnalysis: {
           drug_food_interactions: interactionAnalysis.interactions || [],
@@ -1020,6 +1025,10 @@ export class FoodService {
               drug_food_interactions: [],
             },
             drug_food_interactions: [],
+
+            // 🆕 Result2 스크롤 섹션 필수 필드 (규칙 기반은 AI 보완 전까지 null/빈 배열)
+            recipe: null, // AI 분석 후 보완됨
+            alternatives: [], // AI 분석 후 보완됨
 
             dataSources: ["규칙 기반 DB"],
             mode: "rule-based",
@@ -1751,6 +1760,42 @@ export class FoodService {
           message: `DB 데이터 사용 (토큰 절약)`,
         });
 
+        // 🆕 partial 이벤트: 장단점 데이터 즉시 전송 (순차적 렌더링)
+        sendEvent("partial", {
+          type: "pros_cons",
+          data: {
+            pros:
+              foodRule.pros?.split?.("\n").filter((p: string) => p.trim()) ||
+              [],
+            cons:
+              foodRule.cons?.split?.("\n").filter((c: string) => c.trim()) ||
+              [],
+          },
+        });
+
+        // 🆕 partial 이벤트: 영양 정보 전송
+        if (foodRule.nutrients) {
+          sendEvent("partial", {
+            type: "nutrition",
+            data: {
+              nutrition: {
+                calories: parseFloat(foodRule.nutrients?.calories) || 0,
+                protein: parseFloat(foodRule.nutrients?.protein) || 0,
+                carbs: parseFloat(foodRule.nutrients?.carbs) || 0,
+                fat: parseFloat(foodRule.nutrients?.fat) || 0,
+                sodium: parseFloat(foodRule.nutrients?.sodium) || 0,
+                sugar: parseFloat(foodRule.nutrients?.sugar) || 0,
+                fiber: parseFloat(foodRule.nutrients?.fiber) || 0,
+              },
+              riskFactors: {
+                highSodium: parseFloat(foodRule.nutrients?.sodium) > 400,
+                highSugar: parseFloat(foodRule.nutrients?.sugar) > 10,
+                highFat: parseFloat(foodRule.nutrients?.fat) > 15,
+              },
+            },
+          });
+        }
+
         // 3단계: 약물 상호작용 분석
         sendEvent("stage", {
           stage: 3,
@@ -1799,6 +1844,14 @@ export class FoodService {
                 risk: i.risk_level,
                 icon: i.risk_level === "danger" ? "⛔" : "⚠️",
               })) || [],
+        });
+
+        // 🆕 partial 이벤트: 약물 상호작용 데이터 전송 (순차적 렌더링)
+        sendEvent("partial", {
+          type: "drug_interactions",
+          data: {
+            interactions: interactionAnalysis.interactions || [],
+          },
         });
 
         // 4단계: 종합 평가 (레시피 조회 + AI 생성)
@@ -1871,6 +1924,25 @@ export class FoodService {
           name: "종합 평가",
           status: "complete",
           message: `섭취 가이드 ${healthyRecipes?.length || 3}개 생성 완료`,
+        });
+
+        // 🆕 partial 이벤트: 레시피 데이터 전송 (순차적 렌더링)
+        sendEvent("partial", {
+          type: "recipe",
+          data: {
+            recipe: finalAnalysis.recipe || null,
+            alternatives: finalAnalysis.alternatives || [],
+          },
+        });
+
+        // 🆕 partial 이벤트: 종합 요약 전송
+        sendEvent("partial", {
+          type: "summary",
+          data: {
+            summary: foodRule.summary,
+            expertAdvice:
+              finalAnalysis.expertAdvice || foodRule.expertAdvice || "",
+          },
         });
 
         sendEvent("stage", {
@@ -2173,6 +2245,45 @@ export class FoodService {
         status: "complete",
         message: `분석 완료!`,
         data: { recipeCount: 1 },
+      });
+
+      // 🆕 partial 이벤트: 장단점 데이터 전송 (순차적 렌더링)
+      sendEvent("partial", {
+        type: "pros_cons",
+        data: {
+          pros: finalAnalysis.pros || [],
+          cons: finalAnalysis.cons || [],
+        },
+      });
+
+      // 🆕 partial 이벤트: 영양 정보 전송
+      if (finalAnalysis.nutrition) {
+        sendEvent("partial", {
+          type: "nutrition",
+          data: {
+            nutrition: finalAnalysis.nutrition,
+            riskFactors:
+              finalAnalysis.riskFactors || foodAnalysis.riskFactors || {},
+          },
+        });
+      }
+
+      // 🆕 partial 이벤트: 레시피 데이터 전송
+      sendEvent("partial", {
+        type: "recipe",
+        data: {
+          recipe: finalAnalysis.recipe || null,
+          alternatives: finalAnalysis.alternatives || [],
+        },
+      });
+
+      // 🆕 partial 이벤트: 종합 요약 전송
+      sendEvent("partial", {
+        type: "summary",
+        data: {
+          summary: finalAnalysis.summary,
+          expertAdvice: finalAnalysis.expertAdvice || finalAnalysis.summary,
+        },
       });
 
       // ========== 5단계: 완료 ==========
