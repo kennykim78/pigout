@@ -105,8 +105,12 @@ const TagCloudSection = ({
       <div className="result2-card result2-card--tagcloud result2-card--loading">
         <h2 className="result2-card__title">장단점 분석</h2>
         <div className="result2-card__loading">
-          <span className="loading-spinner">⏳</span>
-          <p>분석 중...</p>
+          <div className="loading-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <p>AI가 음식의 장단점을 분석하고 있어요...</p>
         </div>
       </div>
     );
@@ -280,11 +284,27 @@ const TimingGuideSection = ({
   const timings = getOptimalTiming();
   const medicineGuides = getMedicineTimingGuide();
 
+  // 데이터가 아예 없는 경우 (로딩 시)
+  if (!riskFactors || Object.keys(riskFactors).length === 0) {
+    return (
+      <div className="result2-card result2-card--timing result2-card--loading">
+        <h2 className="result2-card__title">🕐 섭취 타이밍 가이드</h2>
+        <div className="result2-card__loading">
+          <div className="loading-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <p>최적의 섭취 타이밍을 계산하고 있어요...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="result2-card result2-card--timing">
       <h2 className="result2-card__title">🕐 섭취 타이밍 가이드</h2>
       <div className="timing-section">
-        {/* 추천/비추천 시간대 */}
         <div className="timing-grid">
           {timings.map((timing, idx) => (
             <div
@@ -311,7 +331,6 @@ const TimingGuideSection = ({
           ))}
         </div>
 
-        {/* 약물 복용 간격 가이드 */}
         {medicineGuides && (
           <div className="timing-medicine">
             <h3 className="timing-medicine__title">💊 약 복용 시 주의</h3>
@@ -519,11 +538,26 @@ const PersonalizedPortionSection = ({
   const freq = getRecommendedFrequency();
   const dailyValues = getDailyValuePercent();
 
+  if (!nutrition || Object.keys(nutrition).length === 0) {
+    return (
+      <div className="result2-card result2-card--portion result2-card--loading">
+        <h2 className="result2-card__title">📏 맞춤 권장 섭취량</h2>
+        <div className="result2-card__loading">
+          <div className="loading-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <p>사용자 정보에 맞춘 권장량을 계산 중이에요...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="result2-card result2-card--portion">
       <h2 className="result2-card__title">📏 맞춤 권장 섭취량</h2>
       <div className="portion-section">
-        {/* 권장 1회 섭취량 */}
         <div className="portion-main">
           <div className="portion-main__amount">
             <span className="portion-main__number">{portion.amount}</span>
@@ -548,7 +582,6 @@ const PersonalizedPortionSection = ({
           )}
         </div>
 
-        {/* 주간 권장 빈도 */}
         <div className="portion-frequency">
           <div className="portion-frequency__header">
             <span className="portion-frequency__icon">{freq.icon}</span>
@@ -557,7 +590,6 @@ const PersonalizedPortionSection = ({
           <p className="portion-frequency__note">{freq.note}</p>
         </div>
 
-        {/* 일일 영양소 대비 비율 */}
         {dailyValues.length > 0 && (
           <div className="portion-daily">
             <h3 className="portion-daily__title">일일 권장량 대비</h3>
@@ -599,13 +631,17 @@ const NutritionSection = ({
   diseases = [],
 }) => {
   // 데이터가 없으면 로딩 플레이스홀더 표시
-  if (!nutrition) {
+  if (!nutrition || Object.keys(nutrition).length === 0) {
     return (
       <div className="result2-card result2-card--nutrition result2-card--loading">
         <h2 className="result2-card__title">🍽️ 영양 성분 정보</h2>
         <div className="result2-card__loading">
-          <span className="loading-spinner">⏳</span>
-          <p>영양 정보 분석 중...</p>
+          <div className="loading-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <p>상세 영양 성분을 분석하고 있어요...</p>
         </div>
       </div>
     );
@@ -985,7 +1021,26 @@ const DrugInteractionSection = ({
   const hasAnyInteraction = interactions && interactions.length > 0;
   const hasDrugRisks = detectedDrugRisks.length > 0;
 
+  // 🆕 스트리밍 중이고 데이터가 아직 없는 경우 로딩 표시
   if (!hasAnyInteraction && !hasDrugRisks) {
+    // detailedAnalysis.mode === 'streaming' 체크 대신 간단히 riskFactors나 interactions 유무로 판단 가능
+    // 여기서는 props로 판단
+    if (medicines.length > 0) {
+      return (
+        <div className="result2-card result2-card--drug result2-card--loading">
+          <h2 className="result2-card__title">💊 약물 상호작용</h2>
+          <div className="result2-card__loading">
+            <div className="loading-dots">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <p>복용 중인 약과의 상호작용을 분석 중이에요...</p>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="result2-card result2-card--drug">
         <h2 className="result2-card__title">💊 약물 상호작용</h2>
@@ -1560,7 +1615,9 @@ const Result2 = () => {
           data.stages.map((name, idx) => ({
             stage: idx + 1,
             name,
-            status: "waiting",
+            status: idx === 0 ? "loading" : "waiting",
+            message:
+              idx === 0 ? data.message || "분석을 준비하고 있어요..." : "",
           }))
         );
         // 🆕 스트리밍 시작 시 detailedAnalysis 초기화 (점진적 렌더링 지원)

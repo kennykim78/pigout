@@ -8,8 +8,6 @@ import {
   deleteMedicine,
   addMedicine as addMedicineAPI,
   analyzeMedicineImage,
-  analyzeAllMedicinesStream,
-  logActivity,
 } from "../services/api";
 import MedicineSchedule from "../components/MedicineSchedule";
 import MedicineCorrelationSummary from "../components/MedicineCorrelationSummary";
@@ -19,7 +17,6 @@ import DosageBasedRiskAnalyzer from "../components/DosageBasedRiskAnalyzer";
 import MedicineDetailPopup from "../components/MedicineDetailPopup";
 import ImageSourceModal from "../components/ImageSourceModal";
 import MedicineAnalyzedInfo from "../components/MedicineAnalyzedInfo";
-import StreamingPopup from "../components/StreamingPopup";
 import "./Medicine.scss";
 
 const Medicine = () => {
@@ -43,16 +40,6 @@ const Medicine = () => {
   const itemsPerPage = 20;
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-
-  // 🆕 스트리밍 분석 상태
-  const [streamingStages, setStreamingStages] = useState([]);
-  const [currentStage, setCurrentStage] = useState(null);
-  const [streamingMessage, setStreamingMessage] = useState("");
-  const [streamProgress, setStreamProgress] = useState(0);
-  const [streamError, setStreamError] = useState(null);
-  const abortRef = useRef(null);
-
   // 건강기능식품 탭용 상태
   const [healthFoodKeyword, setHealthFoodKeyword] = useState("");
   const [healthFoodResults, setHealthFoodResults] = useState([]);
@@ -739,117 +726,20 @@ const Medicine = () => {
     }
   };
 
-  const handleAnalyzeAll = async () => {
+  const handleAnalyzeAll = () => {
     if (medicines.length === 0) {
       alert("복용 중인 약이 없습니다. 먼저 약을 추가해주세요.");
       return;
     }
 
-    setIsAnalyzing(true);
-    setStreamError(null);
-    setStreamingStages([]);
-    setStreamProgress(0);
+    console.log("[약물 상관관계 분석] 분석 페이지로 이동...");
 
-    console.log("[약물 상관관계 분석] 스트리밍 시작...");
-
-    const { abort } = analyzeAllMedicinesStream({
-      onStart: (data) => {
-        console.log("[Medicine 스트리밍] 시작:", data);
-        setStreamingMessage(data.message);
-        setStreamingStages(
-          data.stages.map((name, idx) => ({
-            stage: idx + 1,
-            name,
-            status: "waiting",
-          }))
-        );
-      },
-      onStage: (data) => {
-        console.log("[Medicine 스트리밍] 단계:", data);
-        setCurrentStage(data.stage);
-        setStreamingMessage(data.message);
-
-        // 진행률 계산 (5단계 기준)
-        const totalStages = 5;
-        const progressPerStage = 100 / totalStages;
-        const baseProgress = (data.stage - 1) * progressPerStage;
-        const stageProgress =
-          data.status === "complete"
-            ? progressPerStage
-            : progressPerStage * 0.5;
-        setStreamProgress(Math.min(baseProgress + stageProgress, 100));
-
-        setStreamingStages((prev) =>
-          prev.map((s) =>
-            s.stage === data.stage
-              ? { ...s, status: data.status, message: data.message }
-              : s.stage < data.stage
-              ? { ...s, status: "complete" }
-              : s
-          )
-        );
-      },
-      onPartial: (data) => {
-        console.log("[Medicine 스트리밍] 부분 데이터:", data.type);
-        // 부분 데이터 수신 (향후 UI 업데이트 가능)
-      },
-      onResult: async (data) => {
-        console.log("[Medicine 스트리밍] 최종 결과:", data);
-        if (data.success && data.data) {
-          setAnalysisResult(data.data);
-          // setShowAnalysis(true); // 제거 - 팝업 대신 페이지 전환
-
-          // 활동 로그 기록 (약물 상호작용 분석 +20일)
-          try {
-            await logActivity("medicine_analysis", null, "약물 상호작용 분석");
-          } catch (e) {
-            console.log("[Medicine] 활동 로그 기록 실패:", e);
-          }
-
-          // 🆕 분석 완료 후 페이지 전환
-          navigate("/medicine/analysis", {
-            state: {
-              analysisResult: data.data,
-              medicines: medicines,
-            },
-          });
-        }
-        setStreamProgress(100);
-        setIsAnalyzing(false);
-        setStreamingMessage("분석 완료!");
-      },
-      onError: (error) => {
-        console.error("[Medicine 스트리밍] 오류:", error);
-
-        // 에러 메시지 개선
-        let userFriendlyMessage = error.message;
-        if (error.message?.includes("503")) {
-          userFriendlyMessage =
-            "⚠️ AI 서비스가 일시적으로 과부하 상태입니다. 잠시 후 다시 시도해주세요.";
-        } else if (error.message?.includes("429")) {
-          userFriendlyMessage =
-            "⚠️ AI 분석 요청이 일시적으로 제한되었습니다. 1-2분 후 다시 시도해주세요.";
-        } else if (
-          error.message?.includes("500") ||
-          error.message?.includes("502")
-        ) {
-          userFriendlyMessage =
-            "⚠️ 서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.";
-        } else if (!error.message || error.message.length > 100) {
-          userFriendlyMessage =
-            "⚠️ 분석 중 오류가 발생했습니다. 다시 시도해주세요.";
-        }
-
-        setStreamError(userFriendlyMessage);
-        setIsAnalyzing(false);
-      },
-      onComplete: () => {
-        console.log("[Medicine 스트리밍] 완료");
-        setIsAnalyzing(false);
+    // 상세 분석 페이지로 이동 (분석은 해당 페이지에서 직접 스트리밍으로 수행)
+    navigate("/medicine-analysis", {
+      state: {
+        medicines: medicines,
       },
     });
-
-    abortRef.current = abort;
   };
 
   const getSafetyBadgeClass = (safety) => {
@@ -1019,33 +909,6 @@ const Medicine = () => {
                     : "AI가 복용 중인 모든 약물의 상호작용을 상세 분석합니다"}
                 </p>
               </div>
-
-              {/* 🆕 스트리밍 분석 레이어 팝업 */}
-              <StreamingPopup
-                isOpen={isAnalyzing}
-                title="약물 상호작용 분석 중"
-                stages={streamingStages}
-                progress={streamProgress}
-                onComplete={() => setIsAnalyzing(false)}
-              />
-
-              {/* 에러 표시 */}
-              {streamError && (
-                <div className="medicine__error-section">
-                  <p className="medicine__error-message">{streamError}</p>
-                  <button
-                    className="medicine__retry-btn"
-                    onClick={() => {
-                      setStreamError(null);
-                      setStreamingStages([]);
-                      setStreamProgress(0);
-                      handleAnalyzeAll();
-                    }}
-                  >
-                    🔄 다시 분석하기
-                  </button>
-                </div>
-              )}
 
               {/* 🆕 분석 결과는 별도 페이지(/medicine/analysis)로 이동됨 - 아래 팝업은 표시되지 않음 */}
               {false && showAnalysis && analysisResult && (

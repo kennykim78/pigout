@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
+import {
+  getMyMedicines,
+  analyzeAllMedicinesStream,
+  logActivity,
+} from "../services/api";
+import StreamingPopup from "../components/StreamingPopup";
 import "./MedicineAnalysis.scss";
 
 // 🆕 Framer Stacking Card 래퍼 컴포넌트 (Result2와 동일)
@@ -62,7 +68,12 @@ const StackingCard = ({
 };
 
 // 🆕 StackingCardsSection 컴포넌트 (Result2와 동일 구조)
-const StackingCardsSection = ({ analysis, dataSources, containerRef }) => {
+const StackingCardsSection = ({
+  analysis,
+  dataSources,
+  containerRef,
+  isStreaming,
+}) => {
   const stackRef = useRef(null);
   // 카드 구성: 안전도, 상호작용, 가이드, 대안, 요약 (총 5개)
   const totalCards = 5;
@@ -127,12 +138,57 @@ const StackingCardsSection = ({ analysis, dataSources, containerRef }) => {
     }
   };
 
+  // 🆕 데이터 로딩 체크 유틸리티
+  const isLoading = (key) => {
+    if (!isStreaming) return false;
+    if (!analysis) return true;
+
+    switch (key) {
+      case "safety":
+        return !analysis.overallScore && !analysis.overallSafety;
+      case "interactions":
+        return (
+          !analysis.keyInteractions &&
+          !analysis.dangerousCombinations &&
+          !analysis.cautionCombinations
+        );
+      case "guide":
+        return !analysis.actionGuide;
+      case "alternatives":
+        return !analysis.alternatives;
+      case "summary":
+        return !analysis.actionSummary && !analysis.summary;
+      default:
+        return false;
+    }
+  };
+
+  // 🆕 로딩 카드 렌더러
+  const renderLoadingCard = (title, message) => (
+    <div className="analysis-card analysis-card--loading">
+      <h2 className="analysis-card__title">{title}</h2>
+      <div className="analysis-card__loading">
+        <div className="loading-dots">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <p>{message}</p>
+      </div>
+    </div>
+  );
+
   // 카드 내용 정의
   const cards = [
     // 1. 종합 안전도 스코어
     {
       id: "safety",
-      content: (
+      content: isLoading("safety") ? (
+        renderLoadingCard(
+          "🎯 종합 안전도",
+          "나의 복용 안전도를 계산 중이에요..."
+        )
+      ) : (
         <div
           className="analysis-card analysis-card--safety"
           style={{ background: getSafetyGradient(analysis.overallSafety) }}
@@ -141,7 +197,7 @@ const StackingCardsSection = ({ analysis, dataSources, containerRef }) => {
           <div className="safety-score">
             <div className="safety-score__circle">
               <span className="safety-score__number">
-                {analysis.overallScore || 75}
+                {analysis.overallScore || 0}
               </span>
               <span className="safety-score__unit">/ 100</span>
             </div>
@@ -165,7 +221,12 @@ const StackingCardsSection = ({ analysis, dataSources, containerRef }) => {
     // 2. 핵심 상호작용
     {
       id: "interactions",
-      content: (
+      content: isLoading("interactions") ? (
+        renderLoadingCard(
+          "⚡ 핵심 상호작용",
+          "약물 간의 충돌 여부를 확인하고 있어요..."
+        )
+      ) : (
         <div className="analysis-card analysis-card--interactions">
           <h2 className="analysis-card__title">⚡ 핵심 상호작용</h2>
           {analysis.keyInteractions?.length > 0 ? (
@@ -237,7 +298,12 @@ const StackingCardsSection = ({ analysis, dataSources, containerRef }) => {
     // 3. 복용 가이드
     {
       id: "guide",
-      content: (
+      content: isLoading("guide") ? (
+        renderLoadingCard(
+          "📌 복용 조정 가이드",
+          "올바른 복용 방법을 정리하고 있어요..."
+        )
+      ) : (
         <div className="analysis-card analysis-card--guide">
           <h2 className="analysis-card__title">📌 복용 조정 가이드</h2>
           {analysis.actionGuide?.length > 0 ? (
@@ -261,7 +327,9 @@ const StackingCardsSection = ({ analysis, dataSources, containerRef }) => {
     // 4. 대안 & 보완 옵션
     {
       id: "alternatives",
-      content: (
+      content: isLoading("alternatives") ? (
+        renderLoadingCard("🔄 추천 대안", "더 안전한 대안을 찾고 있어요...")
+      ) : (
         <div className="analysis-card analysis-card--alternatives">
           <h2 className="analysis-card__title">🔄 추천 대안</h2>
           {analysis.alternatives?.length > 0 ? (
@@ -291,7 +359,12 @@ const StackingCardsSection = ({ analysis, dataSources, containerRef }) => {
     // 5. 한 줄 요약
     {
       id: "summary",
-      content: (
+      content: isLoading("summary") ? (
+        renderLoadingCard(
+          "💡 한 줄 요약",
+          "마지막으로 핵심 요약을 작성 중이에요..."
+        )
+      ) : (
         <div className="analysis-card analysis-card--summary">
           <h2 className="analysis-card__title">💡 한 줄 요약</h2>
           <div className="action-summary">
@@ -355,30 +428,161 @@ const StackingCardsSection = ({ analysis, dataSources, containerRef }) => {
 const MedicineAnalysis = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [analysisResult, setAnalysisResult] = useState(null);
+  const [analysisResult, setAnalysisResult] = useState({
+    analysis: {},
+    dataSources: [],
+  });
   const [medicines, setMedicines] = useState([]);
+
+  // 스트리밍 관련 상태
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamingStages, setStreamingStages] = useState([]);
+  const [streamProgress, setStreamProgress] = useState(0);
+  const [streamError, setStreamError] = useState(null);
+  const abortRef = useRef(null);
 
   // containerRef는 전체 스크롤 영역을 감쌉니다.
   const containerRef = useRef(null);
 
   useEffect(() => {
-    if (location.state?.analysisResult) {
-      setAnalysisResult(location.state.analysisResult);
-      setMedicines(location.state.medicines || []);
-    } else {
-      navigate(-1);
-    }
+    const startAnalysis = async () => {
+      // 1. 이미 분석 결과가 있는 경우 (History 등에서 진입)
+      if (location.state?.analysisResult) {
+        setAnalysisResult(location.state.analysisResult);
+        setMedicines(location.state.medicines || []);
+        return;
+      }
+
+      // 2. 분석 결과가 없는 경우 스트리밍 분석 시작
+      const savedMedicines = location.state?.medicines;
+      if (savedMedicines) {
+        setMedicines(savedMedicines);
+        await startStreamingAnalysis();
+      } else {
+        // 둘 다 없으면 돌아가기
+        navigate(-1);
+      }
+    };
+
+    startAnalysis();
+
+    return () => {
+      if (abortRef.current) abortRef.current();
+    };
   }, [location.state, navigate]);
 
-  if (!analysisResult) {
-    return (
-      <div className="medicine-analysis">
-        <div className="medicine-analysis__loading">
-          <p>분석 결과를 불러오는 중...</p>
-        </div>
-      </div>
-    );
-  }
+  // 스트리밍 분석 시작 함수
+  const startStreamingAnalysis = async () => {
+    setIsStreaming(true);
+    setStreamError(null);
+    setStreamingStages([]);
+
+    const { abort } = analyzeAllMedicinesStream({
+      onStart: (data) => {
+        setStreamingStages(
+          data.stages.map((name, idx) => ({
+            stage: idx + 1,
+            name,
+            status: idx === 0 ? "loading" : "waiting",
+            message:
+              idx === 0 ? data.message || "분석을 준비하고 있어요..." : "",
+          }))
+        );
+        // 초기화
+        setAnalysisResult({
+          analysis: {},
+          dataSources: [],
+        });
+      },
+      onStage: (data) => {
+        setStreamingStages((prev) =>
+          prev.map((s) =>
+            s.stage === data.stage
+              ? { ...s, status: data.status, message: data.message }
+              : s.stage < data.stage
+              ? { ...s, status: "complete" }
+              : s
+          )
+        );
+        const totalStages = 5;
+        const progressPerStage = 100 / totalStages;
+        const baseProgress = (data.stage - 1) * progressPerStage;
+        const stageProgress =
+          data.status === "complete"
+            ? progressPerStage
+            : progressPerStage * 0.5;
+        setStreamProgress(Math.min(baseProgress + stageProgress, 100));
+      },
+      onPartial: (data) => {
+        console.log("[MedicineAnalysis] onPartial 수신:", data.type, data.data);
+        setAnalysisResult((prev) => {
+          const updated = { ...prev };
+          const analysis = { ...(prev.analysis || {}) };
+
+          switch (data.type) {
+            case "safety":
+              analysis.overallSafety =
+                data.data.overallSafety || analysis.overallSafety;
+              analysis.overallScore =
+                data.data.overallScore || analysis.overallScore;
+              analysis.scoreReason =
+                data.data.scoreReason || analysis.scoreReason;
+              break;
+            case "interactions":
+              analysis.keyInteractions =
+                data.data.keyInteractions || analysis.keyInteractions;
+              analysis.dangerousCombinations =
+                data.data.dangerousCombinations ||
+                analysis.dangerousCombinations;
+              analysis.cautionCombinations =
+                data.data.cautionCombinations || analysis.cautionCombinations;
+              break;
+            case "guide":
+              analysis.actionGuide =
+                data.data.actionGuide || analysis.actionGuide;
+              break;
+            case "alternatives":
+              analysis.alternatives =
+                data.data.alternatives || analysis.alternatives;
+              break;
+            case "summary":
+              analysis.actionSummary =
+                data.data.actionSummary || analysis.actionSummary;
+              analysis.summary = data.data.summary || analysis.summary;
+              break;
+            case "sources":
+              updated.dataSources = data.data.sources || updated.dataSources;
+              break;
+          }
+
+          updated.analysis = analysis;
+          return updated;
+        });
+      },
+      onResult: (data) => {
+        if (data.success && data.data) {
+          setAnalysisResult(data.data);
+
+          // 활동 로그 기록 (약물 상호작용 분석 +20일)
+          try {
+            logActivity("medicine_analysis", null, "약물 상호작용 분석");
+          } catch (e) {
+            console.log("[MedicineAnalysis] 활동 로그 기록 실패:", e);
+          }
+        }
+      },
+      onError: (error) => {
+        console.error("[MedicineAnalysis] 스트리밍 에러:", error);
+        setStreamError(error.message);
+        setIsStreaming(false);
+      },
+      onComplete: () => {
+        setIsStreaming(false);
+      },
+    });
+
+    abortRef.current = abort;
+  };
 
   const { analysis, dataSources } = analysisResult;
 
@@ -457,13 +661,22 @@ const MedicineAnalysis = () => {
         <StackingCardsSection
           analysis={analysis}
           dataSources={dataSources}
-          medicines={medicines}
           containerRef={containerRef}
+          isStreaming={isStreaming}
         />
 
         {/* 하단 여백 */}
         <div style={{ height: "100px" }} />
       </div>
+
+      {/* 스트리밍 전용 팝업 (하단 플로팅 바) */}
+      <StreamingPopup
+        isOpen={isStreaming}
+        title="약물 상호작용 분석 중"
+        stages={streamingStages}
+        progress={streamProgress}
+        onComplete={() => setIsStreaming(false)}
+      />
 
       {/* 하단 버튼 */}
       <div className="medicine-analysis__footer">

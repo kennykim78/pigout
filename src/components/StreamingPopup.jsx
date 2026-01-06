@@ -63,14 +63,21 @@ const StreamingPopup = ({
         {/* 현재 진행 단계 (한 줄만) */}
         <div className={`streaming-popup__stage ${fadeClass}`}>
           {currentStage && (
-            <>
-              <span className="streaming-popup__stage-icon">
-                {currentStage.status === "complete" ? "✅" : "🔄"}
-              </span>
-              <span className="streaming-popup__stage-name">
-                {currentStage.name}
-              </span>
-            </>
+            <div className="streaming-popup__stage-content">
+              <div className="streaming-popup__stage-header">
+                <span className="streaming-popup__stage-icon">
+                  {currentStage.status === "complete" ? "✅" : "🔄"}
+                </span>
+                <span className="streaming-popup__stage-name">
+                  {currentStage.name}
+                </span>
+              </div>
+              {currentStage.message && (
+                <p className="streaming-popup__stage-message">
+                  {currentStage.message}
+                </p>
+              )}
+            </div>
           )}
         </div>
 
