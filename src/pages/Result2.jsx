@@ -5,11 +5,12 @@ import imgcook from "../assets/images/img_cook.png";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { analyzeFoodByTextStream } from "../services/api";
+import { analyzeFoodByTextStream, getFoodAnalysis } from "../services/api";
 import { getDeviceId, getUserProfile } from "../utils/deviceId";
 import StreamingPopup from "../components/StreamingPopup";
 import { ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { useAnalysisStore, createUserHash } from "../store/analysisStore";
+import { useMedicineStore } from "../store/medicineStore";
 
 // 🆕 사용자 프로필 컨텍스트 생성 헬퍼
 const formatUserContext = (userProfile, diseases) => {
@@ -1770,23 +1771,22 @@ const Result2 = () => {
           const profile = getUserProfile();
           const savedDiseases = localStorage.getItem("selectedDiseases");
           const diseases = savedDiseases ? JSON.parse(savedDiseases) : [];
-          const userHash = createUserHash(
-            profile?.age,
-            profile?.gender,
-            diseases
-          );
-          // 캐시 저장은 병합 후 별도로 처리 필요 (setDetailedAnalysis 콜백 후)
+          const currentMedicines = useMedicineStore
+            .getState()
+            .getMedicinesNames();
+
+          const currentContext = {
+            age: profile?.age || 0,
+            gender: profile?.gender || "unknown",
+            diseases: diseases,
+            medicines: currentMedicines,
+          };
+
+          // 캐시 저장은 병합 후 별도로 처리
           setTimeout(() => {
-            const mergedData =
-              useAnalysisStore.getState().cache[
-                foodNameParam.toLowerCase().trim()
-              ];
-            if (!mergedData) {
-              // 병합된 결과가 아직 없으면 AI 결과만 저장
-              useAnalysisStore
-                .getState()
-                .setAnalysis(foodNameParam, result, userHash);
-            }
+            useAnalysisStore
+              .getState()
+              .addAnalysis(foodNameParam, result, currentContext);
           }, 100);
         }
         setStreamProgress(100);
@@ -1861,36 +1861,112 @@ const Result2 = () => {
       if (hasRealDetailedAnalysis && !isRuleBasedWithoutDrugInteractions) {
         // 완전한 데이터가 있으면 그대로 사용
         setDetailedAnalysis(da);
+      } else if (location.state.analysisId && !location.state.foodName) {
+        // 🆕 ID는 있는데 음식명이 없는 경우 (히스토리에서 ID로만 온 경우 등 대비)
+        // 하지만 히스토리는 foodName도 같이 줍니다.
+        const fetchById = async () => {
+          try {
+            setIsStreaming(true);
+            const data = await getFoodAnalysis(location.state.analysisId);
+            if (data && data.detailedAnalysis) {
+              setDetailedAnalysis(data.detailedAnalysis);
+              setIsStreaming(false);
+              setStreamProgress(100);
+            } else {
+              // 데이터가 없으면 이름으로 분석 시도
+              if (location.state.foodName)
+                startStreamingAnalysis(location.state.foodName);
+            }
+          } catch (e) {
+            console.error("ID로 분석 결과 조회 실패:", e);
+            if (location.state.foodName)
+              startStreamingAnalysis(location.state.foodName);
+          }
+        };
+        fetchById();
       } else if (location.state.foodName) {
-        // 🆕 규칙 기반 데이터가 있어도 약물 상호작용이 없으면 AI 보완 분석
-        if (isRuleBasedWithoutDrugInteractions) {
-          console.log(
-            "[Result2] 규칙 기반 데이터 있음, AI 약물 상호작용 보완 분석 시작"
-          );
-          // 규칙 기반 데이터를 기본으로 설정 (UI에 먼저 표시)
-          setDetailedAnalysis(da);
-        }
+        const fetchAndAnalyze = async () => {
+          // 🆕 1단계: 로컬 캐시 확인 (인메모리 + localStorage)
+          // 부분 일치(Partail Match) 로직 적용
+          const profile = getUserProfile();
+          const savedDiseases = localStorage.getItem("selectedDiseases");
+          const diseases = savedDiseases ? JSON.parse(savedDiseases) : [];
+          const currentMedicines = useMedicineStore
+            .getState()
+            .getMedicinesNames();
 
-        // 캐시 확인
-        const profile = getUserProfile();
-        const savedDiseases = localStorage.getItem("selectedDiseases");
-        const diseases = savedDiseases ? JSON.parse(savedDiseases) : [];
-        const userHash = createUserHash(
-          profile?.age,
-          profile?.gender,
-          diseases
-        );
-        const cached = useAnalysisStore
-          .getState()
-          .getAnalysis(location.state.foodName, userHash);
+          const currentContext = {
+            age: profile?.age || 0,
+            gender: profile?.gender || "unknown",
+            diseases: diseases,
+            medicines: currentMedicines,
+          };
 
-        if (cached && !isRuleBasedWithoutDrugInteractions) {
-          console.log("[Result2] 캐시 데이터 사용:", location.state.foodName);
-          setDetailedAnalysis(cached);
-        } else {
-          // AI 분석 시작 (규칙 기반 보완 또는 전체 분석)
+          const match = useAnalysisStore
+            .getState()
+            .findAnalysis(location.state.foodName, currentContext);
+
+          // 1-1. 완전 일치 (모든 조건 동일)
+          if (match.exact) {
+            console.log(
+              "[Result2] 완전 일치 캐시 사용:",
+              location.state.foodName
+            );
+            setDetailedAnalysis(match.exact);
+            setStreamProgress(100);
+            setIsStreaming(false);
+            return;
+          }
+
+          // 1-2. 부분 일치 (약물만 다름) -> 우선 보여주고 백그라운드 분석
+          if (match.partial) {
+            console.log(
+              "[Result2] 부분 일치 캐시 사용(약물 변경), 백그라운드 갱신:",
+              location.state.foodName
+            );
+            setDetailedAnalysis(match.partial);
+            // 스트리밍 시작 (약물 상호작용 업데이트)
+            startStreamingAnalysis(location.state.foodName);
+            return;
+          }
+
+          // 🆕 2단계: 만약 analysisId가 있다면 백엔드에서 최신 데이터를 가져와서 확인
+          if (location.state.analysisId) {
+            try {
+              console.log(
+                "[Result2] AnalysisId로 백엔드 데이터 확인:",
+                location.state.analysisId
+              );
+              const data = await getFoodAnalysis(location.state.analysisId);
+              const backendDA = data?.detailedAnalysis;
+
+              const isBackendComplete =
+                backendDA &&
+                (backendDA.drug_food_interactions?.length > 0 ||
+                  backendDA.medicalAnalysis?.drug_food_interactions?.length >
+                    0);
+
+              if (isBackendComplete) {
+                console.log("[Result2] 백엔드 DB 데이터 사용");
+                setDetailedAnalysis(backendDA);
+                // 캐시 업데이트
+                useAnalysisStore
+                  .getState()
+                  .setAnalysis(location.state.foodName, backendDA, userHash);
+                setStreamProgress(100);
+                setIsStreaming(false);
+                return;
+              }
+            } catch (e) {
+              console.warn("백엔드 데이터 조회 실패, AI 분석 진행");
+            }
+          }
+
+          // 🆕 3단계: 둘 다 없으면 AI 분석 시작
           startStreamingAnalysis(location.state.foodName);
-        }
+        };
+
+        fetchAndAnalyze();
       }
 
       return () => {

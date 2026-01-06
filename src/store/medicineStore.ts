@@ -30,6 +30,9 @@ interface MedicineStore {
   // 캐시 관련
   shouldRefetch: () => boolean;
   invalidateCache: () => void;
+
+  // Helpers
+  getMedicinesNames: () => string[];
 }
 
 export const useMedicineStore = create<MedicineStore>((set, get) => ({
@@ -84,4 +87,9 @@ export const useMedicineStore = create<MedicineStore>((set, get) => ({
 
   // 캐시 무효화 (약 추가/삭제 시 호출)
   invalidateCache: () => set({ lastFetchTime: null }),
+
+  getMedicinesNames: () => {
+    const { activeMedicines } = get();
+    return activeMedicines.map((m) => m.medicine_name).filter(Boolean);
+  },
 }));

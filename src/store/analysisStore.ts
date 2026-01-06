@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
 
 interface DetailedAnalysis {
   goodPoints?: string[];
@@ -33,103 +34,161 @@ interface DetailedAnalysis {
   [key: string]: unknown;
 }
 
+// 캐시 유효 시간: 7일
+const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
+// 음식당 최대 캐시 개수 (너무 많이 쌓이는 것 방지)
+const MAX_CACHE_PER_FOOD = 5;
+
+interface UserContext {
+  age: number;
+  gender: string;
+  diseases: string[];
+  medicines: string[];
+}
+
 interface CacheEntry {
   data: DetailedAnalysis;
   timestamp: number;
-  userHash: string; // 사용자 프로필 + 질병 해시
+  context: UserContext;
 }
 
-// 캐시 유효 시간: 30분 (분석 결과는 자주 변하지 않음)
-const CACHE_TTL = 30 * 60 * 1000;
-
 interface AnalysisStore {
-  cache: Record<string, CacheEntry>;
+  // 음식 이름을 키로 하여 여러 상황(Context)의 분석 결과를 배열로 저장
+  cache: Record<string, CacheEntry[]>;
 
   // Actions
-  getAnalysis: (foodName: string, userHash: string) => DetailedAnalysis | null;
-  setAnalysis: (
+  // 정확히 일치하는 데이터나, 부분적으로 일치하는 데이터를 찾아서 반환
+  findAnalysis: (
+    foodName: string,
+    currentContext: UserContext
+  ) => { exact: DetailedAnalysis | null; partial: DetailedAnalysis | null };
+
+  addAnalysis: (
     foodName: string,
     data: DetailedAnalysis,
-    userHash: string
+    context: UserContext
   ) => void;
-  invalidateCache: (foodName?: string) => void;
+
   clearAllCache: () => void;
 }
 
-// 사용자 프로필 해시 생성 헬퍼
-export const createUserHash = (
-  age?: number,
-  gender?: string,
-  diseases?: string[]
-): string => {
-  const parts = [
-    age?.toString() || "0",
-    gender || "unknown",
-    ...(diseases || []).sort(),
-  ];
-  return parts.join("-");
-};
+export const useAnalysisStore = create<AnalysisStore>()(
+  persist(
+    (set, get) => ({
+      cache: {},
 
-export const useAnalysisStore = create<AnalysisStore>((set, get) => ({
-  cache: {},
+      findAnalysis: (foodName, currentContext) => {
+        const { cache } = get();
+        const key = foodName.toLowerCase().trim();
+        const entries = cache[key];
 
-  getAnalysis: (foodName, userHash) => {
-    const { cache } = get();
-    const key = `${foodName.toLowerCase().trim()}`;
-    const entry = cache[key];
+        if (!entries || entries.length === 0) {
+          return { exact: null, partial: null };
+        }
 
-    if (!entry) return null;
+        const now = Date.now();
+        // 유효한 캐시만 필터링 (TTL 체크)
+        const validEntries = entries.filter(
+          (e) => now - e.timestamp <= CACHE_TTL
+        );
 
-    // 캐시 만료 체크
-    if (Date.now() - entry.timestamp > CACHE_TTL) {
-      // 만료된 캐시 삭제
-      set((state) => {
-        const newCache = { ...state.cache };
-        delete newCache[key];
-        return { cache: newCache };
-      });
-      return null;
-    }
+        if (validEntries.length === 0) {
+          // 만료된 데이터 정리
+          set((state) => {
+            const newCache = { ...state.cache };
+            delete newCache[key];
+            return { cache: newCache };
+          });
+          return { exact: null, partial: null };
+        }
 
-    // 사용자 해시가 다르면 캐시 무효 (다른 사용자/질병 조합)
-    if (entry.userHash !== userHash) {
-      return null;
-    }
+        // 1. 완전 일치 찾기 (약물까지 모두 동일)
+        const exactMatch = validEntries.find((entry) => {
+          return (
+            entry.context.age === currentContext.age &&
+            entry.context.gender === currentContext.gender &&
+            JSON.stringify(entry.context.diseases.sort()) ===
+              JSON.stringify(currentContext.diseases.sort()) &&
+            JSON.stringify(entry.context.medicines.sort()) ===
+              JSON.stringify(currentContext.medicines.sort())
+          );
+        });
 
-    console.log(`[AnalysisStore] 캐시 히트: ${foodName}`);
-    return entry.data;
-  },
+        if (exactMatch) {
+          console.log(`[AnalysisStore] 완전 일치 캐시 발견: ${foodName}`);
+          return { exact: exactMatch.data, partial: null };
+        }
 
-  setAnalysis: (foodName, data, userHash) => {
-    const key = `${foodName.toLowerCase().trim()}`;
-    console.log(`[AnalysisStore] 캐시 저장: ${foodName}`);
+        // 2. 부분 일치 찾기 (기본 프로필+질병은 같지만, 약물이 다른 경우)
+        // -> 영양성분, 장단점 등은 재사용 가능
+        const partialMatch = validEntries.find((entry) => {
+          return (
+            entry.context.age === currentContext.age &&
+            entry.context.gender === currentContext.gender &&
+            JSON.stringify(entry.context.diseases.sort()) ===
+              JSON.stringify(currentContext.diseases.sort())
+          );
+        });
 
-    set((state) => ({
-      cache: {
-        ...state.cache,
-        [key]: {
+        if (partialMatch) {
+          console.log(
+            `[AnalysisStore] 부분 일치(약물 변경) 캐시 발견: ${foodName}`
+          );
+          return { exact: null, partial: partialMatch.data };
+        }
+
+        return { exact: null, partial: null };
+      },
+
+      addAnalysis: (foodName, data, context) => {
+        const key = foodName.toLowerCase().trim();
+        const newEntry: CacheEntry = {
           data,
           timestamp: Date.now(),
-          userHash,
-        },
+          context: {
+            ...context,
+            diseases: [...context.diseases].sort(),
+            medicines: [...context.medicines].sort(),
+          },
+        };
+
+        console.log(`[AnalysisStore] 캐시 추가: ${foodName}`);
+
+        set((state) => {
+          const existingEntries = state.cache[key] || [];
+
+          // 중복 엔트리 제거 (동일 context가 있으면 덮어쓰기 위해)
+          const filteredEntries = existingEntries.filter((entry) => {
+            const isSameContext =
+              entry.context.age === context.age &&
+              entry.context.gender === context.gender &&
+              JSON.stringify(entry.context.diseases) ===
+                JSON.stringify(newEntry.context.diseases) &&
+              JSON.stringify(entry.context.medicines) ===
+                JSON.stringify(newEntry.context.medicines);
+            return !isSameContext;
+          });
+
+          // 새 엔트리 추가 (최신이 앞에 오도록)
+          const newEntries = [newEntry, ...filteredEntries].slice(
+            0,
+            MAX_CACHE_PER_FOOD
+          );
+
+          return {
+            cache: {
+              ...state.cache,
+              [key]: newEntries,
+            },
+          };
+        });
       },
-    }));
-  },
 
-  // 특정 음식 캐시 무효화 (또는 전체)
-  invalidateCache: (foodName) => {
-    if (foodName) {
-      const key = `${foodName.toLowerCase().trim()}`;
-      set((state) => {
-        const newCache = { ...state.cache };
-        delete newCache[key];
-        return { cache: newCache };
-      });
-    } else {
-      set({ cache: {} });
+      clearAllCache: () => set({ cache: {} }),
+    }),
+    {
+      name: "pigout-analysis-storage-v2", // 버전 변경 (구조가 바뀌었으므로)
+      storage: createJSONStorage(() => localStorage),
     }
-  },
-
-  // 전체 캐시 삭제 (로그아웃 시 등)
-  clearAllCache: () => set({ cache: {} }),
-}));
+  )
+);
