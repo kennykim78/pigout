@@ -1505,23 +1505,20 @@ const Result2 = () => {
           }))
         );
         // 🆕 스트리밍 시작 시 detailedAnalysis 초기화 (점진적 렌더링 지원)
-        setDetailedAnalysis(
-          (prev) =>
-            prev || {
-              pros: [],
-              cons: [],
-              goodPoints: [],
-              badPoints: [],
-              nutrition: null,
-              riskFactors: {},
-              medicalAnalysis: { drug_food_interactions: [] },
-              recipe: null,
-              alternatives: [],
-              summary: "",
-              expertAdvice: "",
-              mode: "streaming",
-            }
-        );
+        setDetailedAnalysis({
+          pros: [],
+          cons: [],
+          goodPoints: [],
+          badPoints: [],
+          nutrition: null,
+          riskFactors: {},
+          medicalAnalysis: { drug_food_interactions: [] },
+          recipe: null,
+          alternatives: [],
+          summary: "",
+          expertAdvice: "",
+          mode: "streaming",
+        });
       },
       onStage: (data) => {
         setStreamingStages((prev) =>
@@ -1884,8 +1881,8 @@ const Result2 = () => {
         </div>
       )}
 
-      {/* 메인 컨텐츠 */}
-      {!isStreaming && detailedAnalysis && (
+      {/* 메인 컨텐츠 - 스트리밍 중에도 데이터가 있으면 표시 */}
+      {detailedAnalysis && (
         <div className="result2__content" ref={containerRef}>
           {/* 인트로 섹션 */}
           <div className="result2-intro">
