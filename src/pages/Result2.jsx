@@ -1619,9 +1619,12 @@ const Result2 = () => {
       },
       onResult: (data) => {
         if (data.success && data.data) {
-          // 🆕 백엔드 응답 구조 수정: data.data 자체가 상세 분석 데이터
+          // 🆕 백엔드 응답 구조: data.data 내부에 detailedAnalysis가 있음
           const result = data.data;
           setAnalysis(result.briefSummary || result.analysis || result.summary);
+
+          // 🆕 실제 분석 데이터는 result.detailedAnalysis에 있음
+          const analysisData = result.detailedAnalysis || result;
 
           // 🆕 기존 규칙 기반 데이터와 AI 결과 병합
           setDetailedAnalysis((prevData) => {
@@ -1631,22 +1634,42 @@ const Result2 = () => {
               return {
                 ...prevData,
                 // AI에서 가져온 약물 상호작용
-                drug_food_interactions: result.drug_food_interactions || [],
-                medicalAnalysis: result.medicalAnalysis || {
-                  drug_food_interactions: [],
-                },
+                drug_food_interactions:
+                  analysisData.drug_food_interactions ||
+                  result.drug_food_interactions ||
+                  [],
+                medicalAnalysis: analysisData.medicalAnalysis ||
+                  result.medicalAnalysis || {
+                    drug_food_interactions: [],
+                  },
                 // AI 요약/조언 보완
-                expertAdvice: result.expertAdvice || prevData.expertAdvice,
-                summary: result.summary || prevData.summary,
+                expertAdvice:
+                  analysisData.expertAdvice ||
+                  result.expertAdvice ||
+                  prevData.expertAdvice,
+                summary:
+                  analysisData.summary || result.summary || prevData.summary,
                 // 기타 AI 보완 데이터
-                cookingTips: result.cookingTips || prevData.cookingTips,
-                alternatives: result.alternatives || prevData.alternatives,
+                cookingTips:
+                  analysisData.cookingTips ||
+                  result.cookingTips ||
+                  prevData.cookingTips,
+                alternatives:
+                  analysisData.alternatives ||
+                  result.alternatives ||
+                  prevData.alternatives,
                 // 병합 표시
                 mode: "rule-based+ai",
               };
             }
-            // 규칙 기반이 아니면 AI 결과 그대로 사용
-            return result;
+            // 🆕 규칙 기반이 아니면 detailedAnalysis 데이터 사용 (최상위 데이터 병합)
+            return {
+              ...analysisData,
+              // 최상위 result에 있는 추가 데이터도 포함
+              score: result.score,
+              analysis: result.analysis,
+              foodName: result.foodName,
+            };
           });
 
           // 🆕 캐시에 저장 (병합된 결과)
