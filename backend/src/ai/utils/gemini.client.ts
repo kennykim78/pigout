@@ -1138,23 +1138,26 @@ JSON 포맷:
         }
       }
 
+      // 🆕 토큰 최적화: 간결한 프롬프트
       const prompt = `영양 분석 요청
 음식: ${foodName}
 질병: ${diseaseList}
-공개데이터 요약: ${nutritionSummary}
+공개데이터: ${nutritionSummary}
+
+⚠️ 중요: 모든 텍스트는 최대한 간결하게!
 
 JSON만 반환:
 {
   "components": [
-    {"name": "성분", "amount": "함량", "description": "50자 이상 설명"}
+    {"name": "성분명", "amount": "100g당 수치+단위", "description": "1줄 핵심 설명 (20자 이내)"}
   ],
   "riskFactors": {
     "alcohol": false, "highSodium": false, "highPotassium": false,
     "caffeine": false, "citrus": false, "grapefruit": false,
     "dairy": false, "highFat": false, "vitaminK": false, "tyramine": false
   },
-  "riskFactorNotes": {},
-  "nutritionSummary": "200자 이상 요약 (질병과 연결)"
+  "riskFactorNotes": {"키": "1줄 메모"},
+  "nutritionSummary": "핵심만 1-2문장 (50자 이내)"
 }`;
 
       let rawText: string;

@@ -736,7 +736,35 @@ export class FoodService {
         cons: finalAnalysis.badPoints || [],
 
         // 🆕 Result2 스크롤 섹션 필수 필드 추가
-        nutrition: finalAnalysis.nutrition || null, // 🍽️ 영양 정보
+        // 🆕 공공데이터 세부 영양소를 nutrition.details에 병합
+        nutrition: (() => {
+          const baseNutrition = finalAnalysis.nutrition || {};
+
+          // 공공데이터에서 세부 영양소 추출
+          const nutritionItem = nutritionRows?.[0];
+          if (nutritionItem) {
+            return {
+              ...baseNutrition,
+              details: {
+                calories:
+                  parseFloat(nutritionItem.AMT_NUM1) ||
+                  baseNutrition.calories ||
+                  0,
+                protein: parseFloat(nutritionItem.AMT_NUM3) || 0,
+                fat: parseFloat(nutritionItem.AMT_NUM4) || 0,
+                carbs: parseFloat(nutritionItem.AMT_NUM5) || 0,
+                sugar: parseFloat(nutritionItem.AMT_NUM6) || 0,
+                fiber: parseFloat(nutritionItem.AMT_NUM9) || 0,
+                sodium: parseFloat(nutritionItem.AMT_NUM13) || 0,
+                potassium: parseFloat(nutritionItem.AMT_NUM17) || 0,
+              },
+              // 공공데이터 기준 정보
+              servingSize: nutritionItem.SERVING_WT || "100g",
+              dataSource: "식품영양성분DB",
+            };
+          }
+          return baseNutrition;
+        })(),
         recipe: finalAnalysis.recipe || null, // 🥗 스마트 레시피
         alternatives: finalAnalysis.alternatives || [], // 🔄 대체 음식 추천
 
@@ -2366,14 +2394,20 @@ export class FoodService {
         if (sugar >= 20) detailedAnalysis.riskFactors.highSugar = true;
         if (fat >= 15) detailedAnalysis.riskFactors.highFat = true;
 
-        // 3. UI 시각화 데이터 주입
+        // 3. UI 시각화 데이터 주입 (완전한 세부 영양소)
         (detailedAnalysis.nutrition as any).details = {
-          sodium,
-          sugar,
-          fat,
+          calories: parseFloat(pData.AMT_NUM1 || "0"),
           protein: parseFloat(pData.AMT_NUM3 || "0"),
+          fat,
           carbs: parseFloat(pData.AMT_NUM5 || "0"),
+          sugar,
+          fiber: parseFloat(pData.AMT_NUM9 || "0"),
+          sodium,
+          potassium: parseFloat(pData.AMT_NUM17 || "0"),
         };
+        (detailedAnalysis.nutrition as any).servingSize =
+          pData.SERVING_WT || "100g";
+        (detailedAnalysis.nutrition as any).dataSource = "식품영양성분DB";
       }
 
       sendEvent("result", {
