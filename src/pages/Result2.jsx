@@ -99,7 +99,18 @@ const TagCloudSection = ({
     return "장단점이 분명하네요. 적절히 조절해서 드세요.";
   };
 
-  if (allTags.length === 0) return null;
+  // 데이터가 없으면 로딩 플레이스홀더 표시
+  if (allTags.length === 0) {
+    return (
+      <div className="result2-card result2-card--tagcloud result2-card--loading">
+        <h2 className="result2-card__title">장단점 분석</h2>
+        <div className="result2-card__loading">
+          <span className="loading-spinner">⏳</span>
+          <p>분석 중...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="result2-card result2-card--tagcloud">
@@ -587,7 +598,18 @@ const NutritionSection = ({
   userProfile = {},
   diseases = [],
 }) => {
-  if (!nutrition) return null;
+  // 데이터가 없으면 로딩 플레이스홀더 표시
+  if (!nutrition) {
+    return (
+      <div className="result2-card result2-card--nutrition result2-card--loading">
+        <h2 className="result2-card__title">🍽️ 영양 성분 정보</h2>
+        <div className="result2-card__loading">
+          <span className="loading-spinner">⏳</span>
+          <p>영양 정보 분석 중...</p>
+        </div>
+      </div>
+    );
+  }
 
   // 🆕 공공데이터 상세 정보(details)가 있으면 우선 사용
   const finalNutrition = nutrition.details || nutrition;
