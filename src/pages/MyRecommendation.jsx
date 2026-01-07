@@ -351,16 +351,6 @@ const MyRecommendation = () => {
             <p className="summary-text">
               {remedy.summary || remedy.description}
             </p>
-            {remedy.relatedLink && (
-              <a
-                href={remedy.relatedLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="related-link-btn"
-              >
-                📰 관련 글 보기
-              </a>
-            )}
           </div>
         </div>
 
