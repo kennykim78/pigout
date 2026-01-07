@@ -886,16 +886,16 @@ const Medicine = () => {
                       handleAnalyzeAll();
                     }
                   }}
-                  disabled={isAnalyzing}
+                  disabled={isAnalyzingImage}
                 >
-                  {isAnalyzing
+                  {isAnalyzingImage
                     ? "🔄 분석 중..."
                     : analysisResult
                     ? "🔬 상세분석 다시보기"
                     : "🔬 AI 약물 상호작용 상세 분석"}
                 </button>
                 {/* 🆕 분석 결과가 있을 때 '다시 분석하기' 버튼 추가 */}
-                {analysisResult && !isAnalyzing && (
+                {analysisResult && !isAnalyzingImage && (
                   <button
                     className="medicine__reanalyze-btn"
                     onClick={handleAnalyzeAll}
