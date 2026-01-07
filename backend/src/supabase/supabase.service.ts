@@ -522,6 +522,170 @@ export class SupabaseService {
     }
   }
 
+  // ================================================================
+  // 🆕 약물 분석 섹션별 글로벌 캐싱 (5개 섹션)
+  // ================================================================
+
+  /**
+   * 약물 섹션별 캐시 키 생성
+   * - safety, interactions: 약물 조합만
+   * - guide, alternatives: 약물 조합 + 연령대
+   * - summary: 약물 조합 + 연령대 + 성별
+   */
+  generateMedicineSectionCacheKey(
+    sectionType: string,
+    medicineNames: string[],
+    conditions: {
+      ageGroup?: string;
+      gender?: string;
+    }
+  ): string {
+    const sortedMedicines = [...medicineNames].sort().join(",").toLowerCase();
+    let raw = `medicine_${sectionType}|${sortedMedicines}`;
+
+    // 섹션별 조건 추가
+    switch (sectionType) {
+      case "safety":
+      case "interactions":
+        // 약물 조합만
+        break;
+
+      case "guide":
+      case "alternatives":
+        // 약물 조합 + 연령대
+        raw += `|${conditions.ageGroup || "unknown"}`;
+        break;
+
+      case "summary":
+        // 모든 조건
+        raw += `|${conditions.ageGroup || "unknown"}|${
+          conditions.gender || "unknown"
+        }`;
+        break;
+    }
+
+    return crypto.createHash("md5").update(raw).digest("hex");
+  }
+
+  /**
+   * 약물 섹션별 캐시 조회
+   */
+  async getMedicineSectionCache(
+    sectionType: string,
+    medicineNames: string[],
+    conditions: {
+      ageGroup?: string;
+      gender?: string;
+    }
+  ): Promise<any | null> {
+    try {
+      const cacheKey = this.generateMedicineSectionCacheKey(
+        sectionType,
+        medicineNames,
+        conditions
+      );
+
+      const { data, error } = await this.supabase
+        .from("section_cache")
+        .select("*")
+        .eq("cache_key", cacheKey)
+        .gt("expires_at", new Date().toISOString())
+        .single();
+
+      if (error || !data) {
+        return null;
+      }
+
+      // 히트 카운트 증가 (비동기)
+      this.supabase
+        .from("section_cache")
+        .update({
+          hit_count: (data.hit_count || 0) + 1,
+          last_hit_at: new Date().toISOString(),
+        })
+        .eq("id", data.id)
+        .then(() =>
+          console.log(
+            `[MedicineSectionCache] ✅ 캐시 히트: ${sectionType} (${
+              data.hit_count + 1
+            }회)`
+          )
+        );
+
+      return data.section_data;
+    } catch (error) {
+      console.warn(
+        `[MedicineSectionCache] 조회 실패 (${sectionType}):`,
+        error.message
+      );
+      return null;
+    }
+  }
+
+  /**
+   * 약물 섹션별 캐시 저장 (90일 만료)
+   */
+  async saveMedicineSectionCache(
+    sectionType: string,
+    medicineNames: string[],
+    conditions: {
+      ageGroup?: string;
+      gender?: string;
+    },
+    sectionData: any,
+    dataSources: string[] = []
+  ): Promise<void> {
+    try {
+      const cacheKey = this.generateMedicineSectionCacheKey(
+        sectionType,
+        medicineNames,
+        conditions
+      );
+
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 90); // 90일 만료
+
+      const { error } = await this.supabase.from("section_cache").upsert(
+        [
+          {
+            cache_key: cacheKey,
+            section_type: `medicine_${sectionType}`,
+            food_name: medicineNames.join("+").toLowerCase(), // 약물 조합을 food_name에 저장
+            diseases: [],
+            medicines: medicineNames,
+            age_group: conditions.ageGroup || null,
+            gender: conditions.gender || null,
+            section_data: sectionData,
+            data_sources: dataSources,
+            expires_at: expiresAt.toISOString(),
+          },
+        ],
+        {
+          onConflict: "cache_key",
+        }
+      );
+
+      if (error) {
+        console.warn(
+          `[MedicineSectionCache] 저장 실패 (${sectionType}):`,
+          error.message
+        );
+      } else {
+        console.log(
+          `[MedicineSectionCache] 저장 완료: ${sectionType} (키: ${cacheKey.substring(
+            0,
+            8
+          )}...)`
+        );
+      }
+    } catch (error) {
+      console.warn(
+        `[MedicineSectionCache] 저장 오류 (${sectionType}):`,
+        error.message
+      );
+    }
+  }
+
   /**
    * 음식 규칙 조회 (DB에서)
    */

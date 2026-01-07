@@ -1508,7 +1508,7 @@ export class MedicineService {
         message: "AI가 약물 간 상호작용을 분석 중...",
       });
 
-      const analysisResult = await geminiClient.analyzeAllDrugInteractions(
+      const analysisResult: any = await geminiClient.analyzeAllDrugInteractions(
         drugDetails,
         userProfile
       );
@@ -1586,7 +1586,99 @@ export class MedicineService {
         ],
       };
 
-      // 분석 결과를 캐시에 저장 (연령대로 저장)
+      // 🆕 섹션별 글로벌 캐시 저장 (비동기)
+      const medicineNames = medicines.map((m) => m.name);
+      const sectionConditions = { ageGroup, gender: genderStr };
+      const dataSources = ["식품의약품안전처 e약은요 API", "Gemini AI 분석"];
+
+      // 1. 안전도 (약물 조합만)
+      this.supabaseService
+        .saveMedicineSectionCache(
+          "safety",
+          medicineNames,
+          {},
+          {
+            overallSafety: analysisResult.overallSafety,
+            overallScore: analysisResult.overallScore,
+            scoreReason: analysisResult.scoreReason,
+          },
+          dataSources
+        )
+        .catch((e) =>
+          console.warn("[MedicineSectionCache] safety 저장 실패:", e.message)
+        );
+
+      // 2. 상호작용 (약물 조합만)
+      this.supabaseService
+        .saveMedicineSectionCache(
+          "interactions",
+          medicineNames,
+          {},
+          {
+            keyInteractions: analysisResult.keyInteractions || [],
+            dangerousCombinations: analysisResult.dangerousCombinations || [],
+            cautionCombinations: analysisResult.cautionCombinations || [],
+            synergisticEffects: analysisResult.synergisticEffects || [],
+          },
+          dataSources
+        )
+        .catch((e) =>
+          console.warn(
+            "[MedicineSectionCache] interactions 저장 실패:",
+            e.message
+          )
+        );
+
+      // 3. 복용 가이드 (약물 + 연령대)
+      this.supabaseService
+        .saveMedicineSectionCache(
+          "guide",
+          medicineNames,
+          { ageGroup },
+          {
+            actionGuide: analysisResult.actionGuide || [],
+          },
+          dataSources
+        )
+        .catch((e) =>
+          console.warn("[MedicineSectionCache] guide 저장 실패:", e.message)
+        );
+
+      // 4. 대안 추천 (약물 + 연령대)
+      this.supabaseService
+        .saveMedicineSectionCache(
+          "alternatives",
+          medicineNames,
+          { ageGroup },
+          {
+            alternatives: analysisResult.alternatives || [],
+          },
+          dataSources
+        )
+        .catch((e) =>
+          console.warn(
+            "[MedicineSectionCache] alternatives 저장 실패:",
+            e.message
+          )
+        );
+
+      // 5. 한줄 요약 (약물 + 연령대 + 성별)
+      this.supabaseService
+        .saveMedicineSectionCache(
+          "summary",
+          medicineNames,
+          sectionConditions,
+          {
+            actionSummary: analysisResult.actionSummary,
+            summary: analysisResult.summary,
+          },
+          dataSources
+        )
+        .catch((e) =>
+          console.warn("[MedicineSectionCache] summary 저장 실패:", e.message)
+        );
+
+      // 기존 전체 분석 결과 캐시 저장 (연령대로 저장) - 호환성 유지
       try {
         await client.from("medicine_analysis_cache").insert({
           cache_key: cacheKey,
