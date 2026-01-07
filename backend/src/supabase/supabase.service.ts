@@ -323,6 +323,205 @@ export class SupabaseService {
     }
   }
 
+  // ================================================================
+  // 🆕 섹션별 글로벌 캐싱 (8개 섹션)
+  // ================================================================
+
+  /**
+   * 섹션별 캐시 키 생성
+   * - nutrition, recipe: 음식명만
+   * - pros_cons, alternatives: 음식명 + 질병
+   * - drug_interactions, timing_guide: 음식명 + 약물
+   * - serving_size: 음식명 + 질병 + 나이/성별
+   * - summary: 음식명 + 질병 + 약물 + 나이/성별
+   */
+  generateSectionCacheKey(
+    sectionType: string,
+    foodName: string,
+    conditions: {
+      diseases?: string[];
+      medicines?: string[];
+      ageGroup?: string;
+      gender?: string;
+    }
+  ): string {
+    const normalizedFood = foodName.trim().toLowerCase();
+    let raw = `${sectionType}|${normalizedFood}`;
+
+    // 섹션별 조건 추가
+    switch (sectionType) {
+      case "nutrition":
+      case "recipe":
+        // 음식명만
+        break;
+
+      case "pros_cons":
+      case "alternatives":
+        // 음식명 + 질병
+        const sortedDiseases1 = [...(conditions.diseases || [])]
+          .sort()
+          .join(",")
+          .toLowerCase();
+        raw += `|${sortedDiseases1}`;
+        break;
+
+      case "drug_interactions":
+      case "timing_guide":
+        // 음식명 + 약물
+        const sortedMedicines = [...(conditions.medicines || [])]
+          .sort()
+          .join(",")
+          .toLowerCase();
+        raw += `|${sortedMedicines}`;
+        break;
+
+      case "serving_size":
+        // 음식명 + 질병 + 나이/성별
+        const sortedDiseases2 = [...(conditions.diseases || [])]
+          .sort()
+          .join(",")
+          .toLowerCase();
+        raw += `|${sortedDiseases2}|${conditions.ageGroup || "unknown"}|${
+          conditions.gender || "unknown"
+        }`;
+        break;
+
+      case "summary":
+        // 모든 조건
+        const sortedDiseases3 = [...(conditions.diseases || [])]
+          .sort()
+          .join(",")
+          .toLowerCase();
+        const sortedMedicines2 = [...(conditions.medicines || [])]
+          .sort()
+          .join(",")
+          .toLowerCase();
+        raw += `|${sortedDiseases3}|${sortedMedicines2}|${
+          conditions.ageGroup || "unknown"
+        }|${conditions.gender || "unknown"}`;
+        break;
+    }
+
+    return crypto.createHash("md5").update(raw).digest("hex");
+  }
+
+  /**
+   * 섹션별 캐시 조회
+   */
+  async getSectionCache(
+    sectionType: string,
+    foodName: string,
+    conditions: {
+      diseases?: string[];
+      medicines?: string[];
+      ageGroup?: string;
+      gender?: string;
+    }
+  ): Promise<any | null> {
+    try {
+      const cacheKey = this.generateSectionCacheKey(
+        sectionType,
+        foodName,
+        conditions
+      );
+
+      const { data, error } = await this.supabase
+        .from("section_cache")
+        .select("*")
+        .eq("cache_key", cacheKey)
+        .gt("expires_at", new Date().toISOString())
+        .single();
+
+      if (error || !data) {
+        return null;
+      }
+
+      // 히트 카운트 증가 (비동기)
+      this.supabase
+        .from("section_cache")
+        .update({
+          hit_count: (data.hit_count || 0) + 1,
+          last_hit_at: new Date().toISOString(),
+        })
+        .eq("id", data.id)
+        .then(() =>
+          console.log(
+            `[SectionCache] ✅ 캐시 히트: ${sectionType}/${foodName} (${
+              data.hit_count + 1
+            }회)`
+          )
+        );
+
+      return data.section_data;
+    } catch (error) {
+      console.warn(`[SectionCache] 조회 실패 (${sectionType}):`, error.message);
+      return null;
+    }
+  }
+
+  /**
+   * 섹션별 캐시 저장 (90일 만료)
+   */
+  async saveSectionCache(
+    sectionType: string,
+    foodName: string,
+    conditions: {
+      diseases?: string[];
+      medicines?: string[];
+      ageGroup?: string;
+      gender?: string;
+    },
+    sectionData: any,
+    dataSources: string[] = []
+  ): Promise<void> {
+    try {
+      const cacheKey = this.generateSectionCacheKey(
+        sectionType,
+        foodName,
+        conditions
+      );
+
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 90); // 90일 만료
+
+      const { error } = await this.supabase.from("section_cache").upsert(
+        [
+          {
+            cache_key: cacheKey,
+            section_type: sectionType,
+            food_name: foodName.trim().toLowerCase(),
+            diseases: conditions.diseases || [],
+            medicines: conditions.medicines || [],
+            age_group: conditions.ageGroup || null,
+            gender: conditions.gender || null,
+            section_data: sectionData,
+            data_sources: dataSources,
+            expires_at: expiresAt.toISOString(),
+          },
+        ],
+        {
+          onConflict: "cache_key",
+        }
+      );
+
+      if (error) {
+        console.warn(
+          `[SectionCache] 저장 실패 (${sectionType}):`,
+          error.message
+        );
+      } else {
+        console.log(
+          `[SectionCache] 저장 완료: ${sectionType}/${foodName} (키: ${cacheKey.substring(
+            0,
+            8
+          )}...)`
+        );
+      }
+    } catch (error) {
+      console.warn(`[SectionCache] 저장 오류 (${sectionType}):`, error.message);
+    }
+  }
+
   /**
    * 음식 규칙 조회 (DB에서)
    */

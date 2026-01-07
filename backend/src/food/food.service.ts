@@ -2422,7 +2422,139 @@ export class FoodService {
         },
       });
 
-      // 캐시 저장 (비동기)
+      // 🆕 섹션별 글로벌 캐시 저장 (비동기)
+      // 연령대 계산
+      const ageGroup = profileInfo?.age
+        ? profileInfo.age < 20
+          ? "10대"
+          : profileInfo.age < 30
+          ? "20대"
+          : profileInfo.age < 40
+          ? "30대"
+          : profileInfo.age < 50
+          ? "40대"
+          : profileInfo.age < 60
+          ? "50대"
+          : profileInfo.age < 70
+          ? "60대"
+          : "70대+"
+        : "미입력";
+
+      const sectionConditions = {
+        diseases,
+        medicines: medicineNames,
+        ageGroup,
+        gender: profileInfo?.gender || "unknown",
+      };
+
+      // 1. 영양 정보 (음식명만)
+      this.supabaseService
+        .saveSectionCache(
+          "nutrition",
+          foodName,
+          {},
+          detailedAnalysis.nutrition,
+          Array.from(dataSourceSet)
+        )
+        .catch((e) =>
+          console.warn("[SectionCache] nutrition 저장 실패:", e.message)
+        );
+
+      // 2. 레시피 (음식명만)
+      this.supabaseService
+        .saveSectionCache(
+          "recipe",
+          foodName,
+          {},
+          detailedAnalysis.recipe,
+          Array.from(dataSourceSet)
+        )
+        .catch((e) =>
+          console.warn("[SectionCache] recipe 저장 실패:", e.message)
+        );
+
+      // 3. 장단점 (음식명 + 질병)
+      this.supabaseService
+        .saveSectionCache(
+          "pros_cons",
+          foodName,
+          { diseases },
+          { pros: detailedAnalysis.pros, cons: detailedAnalysis.cons },
+          Array.from(dataSourceSet)
+        )
+        .catch((e) =>
+          console.warn("[SectionCache] pros_cons 저장 실패:", e.message)
+        );
+
+      // 4. 대안 추천 (음식명 + 질병)
+      this.supabaseService
+        .saveSectionCache(
+          "alternatives",
+          foodName,
+          { diseases },
+          detailedAnalysis.alternatives || [],
+          Array.from(dataSourceSet)
+        )
+        .catch((e) =>
+          console.warn("[SectionCache] alternatives 저장 실패:", e.message)
+        );
+
+      // 5. 약물 상호작용 (음식명 + 약물)
+      this.supabaseService
+        .saveSectionCache(
+          "drug_interactions",
+          foodName,
+          { medicines: medicineNames },
+          detailedAnalysis.medicalAnalysis?.drug_food_interactions || [],
+          Array.from(dataSourceSet)
+        )
+        .catch((e) =>
+          console.warn("[SectionCache] drug_interactions 저장 실패:", e.message)
+        );
+
+      // 6. 섭취 타이밍 가이드 (음식명 + 약물)
+      this.supabaseService
+        .saveSectionCache(
+          "timing_guide",
+          foodName,
+          { medicines: medicineNames },
+          finalAnalysis.timingGuide || null,
+          Array.from(dataSourceSet)
+        )
+        .catch((e) =>
+          console.warn("[SectionCache] timing_guide 저장 실패:", e.message)
+        );
+
+      // 7. 맞춤 권장 섭취량 (음식명 + 질병 + 나이/성별)
+      this.supabaseService
+        .saveSectionCache(
+          "serving_size",
+          foodName,
+          { diseases, ageGroup, gender: profileInfo?.gender || "unknown" },
+          finalAnalysis.servingSize || null,
+          Array.from(dataSourceSet)
+        )
+        .catch((e) =>
+          console.warn("[SectionCache] serving_size 저장 실패:", e.message)
+        );
+
+      // 8. 종합 분석 (모든 조건)
+      this.supabaseService
+        .saveSectionCache(
+          "summary",
+          foodName,
+          sectionConditions,
+          {
+            summary: detailedAnalysis.summary,
+            expertAdvice: detailedAnalysis.expertAdvice,
+          },
+          Array.from(dataSourceSet)
+        )
+        .catch((e) =>
+          console.warn("[SectionCache] summary 저장 실패:", e.message)
+        );
+
+      // 기존 전체 캐시도 유지 (호환성)
       const cacheKey = this.supabaseService.generateCacheKey(
         foodName,
         diseases,

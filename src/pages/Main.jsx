@@ -14,7 +14,7 @@ import {
   API_BASE_URL,
 } from "../services/api";
 import { useMedicineStore } from "../store/medicineStore";
-import { useAnalysisStore, createUserHash } from "../store/analysisStore";
+import { useAnalysisStore } from "../store/analysisStore";
 import { getUserProfile } from "../utils/deviceId";
 
 const Main = () => {

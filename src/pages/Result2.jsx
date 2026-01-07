@@ -9,7 +9,7 @@ import { analyzeFoodByTextStream, getFoodAnalysis } from "../services/api";
 import { getDeviceId, getUserProfile } from "../utils/deviceId";
 import StreamingPopup from "../components/StreamingPopup";
 import { ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { useAnalysisStore, createUserHash } from "../store/analysisStore";
+import { useAnalysisStore } from "../store/analysisStore";
 import { useMedicineStore } from "../store/medicineStore";
 
 // 🆕 사용자 프로필 컨텍스트 생성 헬퍼
