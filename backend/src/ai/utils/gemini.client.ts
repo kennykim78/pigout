@@ -3007,4 +3007,122 @@ ${interactions.substring(0, 500)}
       };
     }
   }
+
+  /**
+   * [New] 약물 정보 통합 분석 (속도 최적화: 1회 호출로 모든 정보 추출)
+   * 서술형 대신 키워드/단답형 위주로 추출하여 토큰 절약
+   */
+  async analyzeMedicineComprehensive(
+    medicineName: string,
+    entpName: string,
+    publicData?: any
+  ): Promise<{
+    mainIngredient: string;
+    drugClass: string;
+    components: Array<{ name: string; description: string }>;
+    schedule: {
+      timesPerDay: number;
+      timeSlots: string[];
+      dosagePerTime: string;
+      recommendation: string;
+    };
+    enhancedInfo: {
+      category: string;
+      tags: string[];
+      riskLevel: string;
+      foodInteractions: { avoid: string[]; caution: string[]; reason: string };
+      keyPrecautions: string[];
+      summarizedInfo: {
+        efficacy: string;
+        usage: string;
+        sideEffects: string;
+        precautions: string;
+        interactions: string;
+      };
+    };
+  }> {
+    try {
+      console.log(`[AI 통합 분석] 시작: ${medicineName}`);
+      const publicDataStr = publicData
+        ? JSON.stringify(publicData).substring(0, 3000)
+        : "정보 없음";
+
+      const prompt = `당신은 약물 분석 전문가입니다. 다음 약물의 핵심 정보를 분석하여 JSON으로 반환하세요.
+**서술형 설명을 줄이고, 핵심 키워드와 요약 데이터 위주로 작성하여 응답 속도를 높이세요.**
+
+약물명: ${medicineName}
+제조사: ${entpName}
+공공데이터: ${publicDataStr}
+
+# 분석 요구사항
+1. 공공데이터를 최우선으로 반영하되, 없으면 약물명으로 전문 지식을 활용해 보완하세요.
+2. 각 필드는 최대한 간결하게 작성하세요. (서술형 지양)
+
+# JSON 출력 형식
+{
+  "mainIngredient": "주성분 이름 (한글)",
+  "drugClass": "약물 분류 (예: NSAID 소염진통제)",
+  "components": [
+    { "name": "성분명", "description": "역할(5어절 이내)" }
+  ],
+  "schedule": {
+    "timesPerDay": 0 (1일 복용 횟수, 숫자),
+    "timeSlots": ["morning", "afternoon", "evening"] 중 해당되는 것들,
+    "dosagePerTime": "1회 복용량 (예: 1정)",
+    "recommendation": "복용법 요약 (50자 이내)"
+  },
+  "enhancedInfo": {
+    "category": "일반의약품/전문의약품/건강기능식품",
+    "tags": ["태그1", "태그2"],
+    "riskLevel": "high" | "medium" | "low",
+    "foodInteractions": {
+      "avoid": ["절대 피할 음식 키워드"],
+      "caution": ["주의할 음식 키워드"],
+      "reason": "이유 요약 (1문장)"
+    },
+    "keyPrecautions": ["핵심 주의사항1", "핵심 주의사항2"],
+    "summarizedInfo": {
+      "efficacy": "핵심 효능 (1문장)",
+      "usage": "핵심 용법 (1문장)",
+      "sideEffects": "주요 부작용 나열 (단어 위주, 최대 5개)",
+      "precautions": "주요 주의사항 나열 (단어 위주, 최대 5개)",
+      "interactions": "주요 상호작용 나열 (단어 위주, 최대 5개)"
+    }
+  }
+}`;
+
+      const rawText = await this.generateText(prompt);
+      const result = this.extractJsonObject(rawText);
+      console.log(`[AI 통합 분석] 완료: ${medicineName}`);
+      return result;
+    } catch (error) {
+      console.error(`[AI 통합 분석] 실패:`, error);
+      // 기본값 반환
+      return {
+        mainIngredient: medicineName,
+        drugClass: "정보 없음",
+        components: [],
+        schedule: {
+          timesPerDay: 1, // Fallback default
+          timeSlots: ["morning"],
+          dosagePerTime: "1정",
+          recommendation: "의사 또는 약사와 상담하세요.",
+        },
+        enhancedInfo: {
+          category: "기타",
+          tags: [],
+          riskLevel: "low",
+          foodInteractions: { avoid: [], caution: [], reason: "" },
+          keyPrecautions: [],
+          summarizedInfo: {
+            efficacy: "정보 없음",
+            usage: "정보 없음",
+            sideEffects: "정보 없음",
+            precautions: "정보 없음",
+            interactions: "정보 없음",
+          },
+        },
+      };
+    }
+  }
 }

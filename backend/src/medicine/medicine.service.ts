@@ -458,31 +458,96 @@ export class MedicineService {
    */
   async addMedicineFromSearch(userId: string, medicineData: any) {
     const client = this.supabaseService.getClient();
-
     const itemName = medicineData.itemName || medicineData.name;
     const entpName = medicineData.entpName || medicineData.manufacturer;
     const itemSeq = medicineData.itemSeq;
+    const isHealthFood =
+      medicineData.isHealthFood || medicineData._isHealthFunctionalFood;
 
-    console.log(`[약 등록] ${itemName} (${entpName}), itemSeq: ${itemSeq}`);
+    console.log(
+      `[약 등록(Fast Track)] ${itemName} (${entpName}) - 기본 저장 후 백그라운드 분석 시작`
+    );
 
-    // 🔥 등록 시점에 상세정보 조회 (검색 시에는 기본 정보만 받았으므로 항상 조회)
+    // 1️⃣ 기본 정보로 먼저 DB 저장 (Fast Track)
+    // 분석 상태를 'pending'으로 설정하여 프론트엔드에서 로딩/대기 UI 표시 가능하도록 함
+    const basicQrData = {
+      itemSeq,
+      itemName,
+      entpName,
+      _isHealthFunctionalFood: isHealthFood,
+      _analysisStatus: "pending", // 분석 대기 상태
+    };
+
+    const recordData = {
+      user_id: userId,
+      name: itemName,
+      drug_class: entpName, // 임시로 제조사명 사용 (AI 분석 후 업데이트)
+      dosage: medicineData.dosage || null,
+      frequency: medicineData.frequency || null,
+      qr_code_data: JSON.stringify(basicQrData),
+      is_active: true,
+    };
+
+    const { data, error } = await client
+      .from("medicine_records")
+      .insert(recordData)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("[약 등록 실패 (기본 저장)]:", error);
+      throw error;
+    }
+
+    // 2️⃣ 백그라운드 분석 실행 (비동기 - await 없음)
+    // 사용자에게는 즉시 응답을 보내고, 분석은 백그라운드에서 진행
+    this.processBackgroundAnalysis(data.id, userId, medicineData).catch(
+      (err) => {
+        console.error(`⚠️ [백그라운드 분석 에러] ID: ${data.id}`, err);
+      }
+    );
+
+    console.log(`[약 등록(Fast Track) 완료] ID: ${data.id} - 응답 반환`);
+    return {
+      success: true,
+      medicineRecord: data,
+      message: "약 등록이 완료되었습니다. 상세 분석이 진행 중입니다.",
+    };
+  }
+
+  /**
+   * [백그라운드] 약물 상세 정보 조회 및 AI 통합 분석 수행
+   * 분석 완료 후 DB 레코드 업데이트
+   */
+  async processBackgroundAnalysis(
+    recordId: string,
+    userId: string,
+    medicineData: any
+  ) {
+    const client = this.supabaseService.getClient();
+    const itemName = medicineData.itemName || medicineData.name;
+    const entpName = medicineData.entpName || medicineData.manufacturer;
+    const itemSeq = medicineData.itemSeq;
+    const isHealthFood =
+      medicineData.isHealthFood || medicineData._isHealthFunctionalFood;
+
+    console.log(
+      `🔄 [백그라운드 분석 시작] ID: ${recordId}, Name: ${itemName} - 상세 조회 및 AI 분석`
+    );
+
+    // 1. 상세 정보 조회 (API)
     let detailedData = { ...medicineData };
-
-    // ✅ 검색 결과에 상세 정보가 없으면 무조건 API 조회
     const needsDetailFetch =
-      !detailedData.efcyQesitm ||
-      !detailedData.useMethodQesitm ||
-      detailedData.efcyQesitm.length < 50;
+      !detailedData.efcyQesitm || detailedData.efcyQesitm.length < 50;
 
-    // 문자열 'null'을 실제 null로 정규화
-    const normalizeDetailFields = () => {
-      const normalize = (v: any) => {
-        if (v === undefined || v === null) return null;
-        if (typeof v === "string" && v.trim().toLowerCase() === "null")
-          return null;
-        return v;
-      };
-
+    // 데이터 정규화 함수
+    const normalize = (v: any) => {
+      if (v === undefined || v === null) return null;
+      if (typeof v === "string" && v.trim().toLowerCase() === "null")
+        return null;
+      return v;
+    };
+    const normalizeInternal = () => {
       detailedData.efcyQesitm = normalize(detailedData.efcyQesitm);
       detailedData.useMethodQesitm = normalize(detailedData.useMethodQesitm);
       detailedData.atpnWarnQesitm = normalize(detailedData.atpnWarnQesitm);
@@ -494,37 +559,14 @@ export class MedicineService {
       );
     };
 
-    normalizeDetailFields();
-
     if (needsDetailFetch && itemSeq) {
-      console.log(`[약 등록] 상세정보 조회 시작 → itemSeq: ${itemSeq}`);
       try {
-        // 건강기능식품인 경우
         if (detailedData._isHealthFunctionalFood) {
           const healthFoodDetail =
             await this.externalApiClient.getHealthFoodDetail(itemSeq);
-          if (healthFoodDetail) {
-            detailedData.efcyQesitm =
-              healthFoodDetail.efcyQesitm || detailedData.efcyQesitm;
-            detailedData.useMethodQesitm =
-              healthFoodDetail.useMethodQesitm || detailedData.useMethodQesitm;
-            detailedData.atpnWarnQesitm =
-              healthFoodDetail.atpnWarnQesitm || detailedData.atpnWarnQesitm;
-            detailedData.atpnQesitm =
-              healthFoodDetail.atpnQesitm || detailedData.atpnQesitm;
-            detailedData.intrcQesitm =
-              healthFoodDetail.intrcQesitm || detailedData.intrcQesitm;
-            detailedData.seQesitm =
-              healthFoodDetail.seQesitm || detailedData.seQesitm;
-            detailedData.depositMethodQesitm =
-              healthFoodDetail.depositMethodQesitm ||
-              detailedData.depositMethodQesitm;
-
-            console.log(`✅ [약 등록] 건강기능식품 상세정보 조회 완료`);
-          }
+          if (healthFoodDetail) Object.assign(detailedData, healthFoodDetail);
         } else {
-          // 의약품인 경우
-          // 1️⃣ e약은요 API 상세정보 조회 시도
+          // 의약품
           const eDrugDetail = await this.externalApiClient.getMedicineInfo(
             itemName,
             1
@@ -540,16 +582,12 @@ export class MedicineService {
               detailedData.useMethodQesitm = detail.useMethodQesitm;
             if (detail.atpnWarnQesitm)
               detailedData.atpnWarnQesitm = detail.atpnWarnQesitm;
-            if (detail.atpnQesitm) detailedData.atpnQesitm = detail.atpnQesitm;
             if (detail.intrcQesitm)
               detailedData.intrcQesitm = detail.intrcQesitm;
             if (detail.seQesitm) detailedData.seQesitm = detail.seQesitm;
             if (detail.depositMethodQesitm)
               detailedData.depositMethodQesitm = detail.depositMethodQesitm;
-
-            console.log(`✅ [약 등록] e약은요 상세정보 조회 완료`);
           } else {
-            // 2️⃣ 허가정보 API 상세정보 조회
             const detailApiData =
               await this.externalApiClient.getDrugApprovalDetail(itemSeq);
             if (detailApiData) {
@@ -561,189 +599,110 @@ export class MedicineService {
                 detailApiData.NB_DOC_DATA || detailedData.atpnWarnQesitm;
               detailedData.seQesitm =
                 detailApiData.SE_DOC_DATA || detailedData.seQesitm;
-              detailedData.depositMethodQesitm =
-                detailApiData.DEPOSIT_METHOD_QESITM ||
-                detailedData.depositMethodQesitm;
-
-              console.log(`✅ [약 등록] 허가정보 상세정보 조회 완료`);
             }
           }
         }
-
-        console.log(`✅ [약 등록] 최종 상세정보:`, {
-          efcyQesitm: detailedData.efcyQesitm
-            ? `있음(${detailedData.efcyQesitm.length}자)`
-            : "null",
-          useMethodQesitm: detailedData.useMethodQesitm
-            ? `있음(${detailedData.useMethodQesitm.length}자)`
-            : "null",
-        });
-      } catch (detailError) {
-        console.warn(`⚠️ [약 등록] 상세정보 조회 실패:`, detailError.message);
+      } catch (e) {
+        console.warn(`⚠️ [백그라운드] 상세정보 조회 실패 (무시): ${e.message}`);
       }
-    } else {
-      // 상세 조회를 하지 않은 경우에도 정규화 상태 로그
-      console.log(`ℹ️ [약 등록] 상세조회 생략 - 캐시/검색 데이터 사용`, {
-        efcyQesitm: detailedData.efcyQesitm
-          ? `있음(${detailedData.efcyQesitm.length}자)`
-          : "null",
-        useMethodQesitm: detailedData.useMethodQesitm
-          ? `있음(${detailedData.useMethodQesitm.length}자)`
-          : "null",
-      });
     }
 
-    // 🆕 AI를 통한 약물 성분 추출 (분석 컴포넌트에서 사용)
-    let componentData = {
-      mainIngredient: itemName,
-      drugClass: "알 수 없음",
-      components: [],
-    };
+    normalizeInternal();
+
+    // 2. AI 통합 분석 (최적화된 1회 호출 메서드 사용)
+    let aiResult: any = null;
     try {
       const { GeminiClient } = await import("../ai/utils/gemini.client");
       const geminiApiKey = process.env.GEMINI_API_KEY;
       if (geminiApiKey) {
         const geminiClient = new GeminiClient(geminiApiKey);
-        componentData = await geminiClient.extractMedicineComponents(
+        aiResult = await geminiClient.analyzeMedicineComprehensive(
           itemName,
-          detailedData.efcyQesitm,
-          entpName
-        );
-        console.log(`✅ [약 등록] AI 성분 추출 완료:`, {
-          mainIngredient: componentData.mainIngredient,
-          drugClass: componentData.drugClass,
-          componentsCount: componentData.components.length,
-        });
-      }
-    } catch (componentError) {
-      console.warn(`⚠️ [약 등록] AI 성분 추출 실패:`, componentError.message);
-    }
-
-    // 🧠 등록 시점 AI 약품 정보 분석 (공공데이터를 보강하여 캐시)
-    let aiAnalyzedInfo: any = null;
-    let aiScheduleInfo: any = null;
-    let enhancedInfo: any = null;
-    try {
-      const geminiApiKey = process.env.GEMINI_API_KEY;
-      if (geminiApiKey) {
-        const { GeminiClient } = await import("../ai/utils/gemini.client");
-        const geminiClient = new GeminiClient(geminiApiKey);
-
-        // 약품 정보 분석
-        aiAnalyzedInfo = await geminiClient.analyzeMedicineInfo(
-          itemName,
+          entpName,
           detailedData
         );
-        console.log(`✅ [약 등록] AI 약품 정보 분석 완료 (요약 저장)`);
-
-        // 복용 시간대 분석 (용법용량 정보가 없거나 불완전한 경우)
-        if (
-          !detailedData.useMethodQesitm ||
-          detailedData.useMethodQesitm.length < 10
-        ) {
-          aiScheduleInfo = await geminiClient.analyzeMedicineSchedule(
-            itemName,
-            detailedData
-          );
-          console.log(`✅ [약 등록] AI 복용 시간대 분석 완료:`, aiScheduleInfo);
-        }
-
-        // 🆕 토큰 절약을 위한 강화 정보 생성 (음식 상호작용, 카테고리, 핵심 주의사항)
-        enhancedInfo = await geminiClient.generateMedicineEnhancedInfo({
-          itemName,
-          efcyQesitm: detailedData.efcyQesitm,
-          useMethodQesitm: detailedData.useMethodQesitm,
-          atpnWarnQesitm: detailedData.atpnWarnQesitm,
-          atpnQesitm: detailedData.atpnQesitm,
-          intrcQesitm: detailedData.intrcQesitm,
-          seQesitm: detailedData.seQesitm,
-          depositMethodQesitm: detailedData.depositMethodQesitm,
-          aiAnalyzedInfo,
-        });
         console.log(
-          `✅ [약 등록] 토큰 절약 강화 정보 생성 완료 - 카테고리: ${enhancedInfo.category}`
+          `✅ [백그라운드] AI 분석 완료 (성분: ${aiResult.mainIngredient})`
         );
       }
-    } catch (aiErr) {
-      console.warn("⚠️ [약 등록] AI 분석 실패:", aiErr.message);
+    } catch (e) {
+      console.warn(`⚠️ [백그라운드] AI 분석 실패:`, e.message);
     }
 
-    // AI 분석 결과 기반으로 dosage, frequency 설정
-    let dosage = medicineData.dosage || null;
-    let frequency = medicineData.frequency || null;
+    // 3. DB 업데이트
+    // frequency 문자열 생성
+    let frequencyStr = medicineData.frequency || null;
+    if (aiResult?.schedule?.timesPerDay) {
+      frequencyStr = `1일 ${aiResult.schedule.timesPerDay}회`;
+    }
+    const finalDosage =
+      aiResult?.schedule?.dosagePerTime || medicineData.dosage || null;
 
-    if (aiScheduleInfo) {
-      // AI가 분석한 복용 시간대 정보 활용
-      dosage = aiScheduleInfo.dosagePerTime;
-      frequency = `1일 ${aiScheduleInfo.timesPerDay}회`;
+    const qrCodeData = {
+      itemSeq: itemSeq,
+      itemName: itemName,
+      entpName: entpName,
+      _isHealthFunctionalFood: isHealthFood,
+
+      // 상세 정보
+      efcyQesitm: detailedData.efcyQesitm || null,
+      useMethodQesitm: detailedData.useMethodQesitm || null,
+      atpnWarnQesitm: detailedData.atpnWarnQesitm || null,
+      atpnQesitm: detailedData.atpnQesitm || null,
+      intrcQesitm: detailedData.intrcQesitm || null,
+      seQesitm: detailedData.seQesitm || null,
+      depositMethodQesitm: detailedData.depositMethodQesitm || null,
+
+      // AI 분석 결과
+      mainIngredient: aiResult?.mainIngredient || itemName,
+      drugClass: aiResult?.drugClass || "정보 없음",
+      components: aiResult?.components || [],
+
+      // 기존 호환성 필드
+      aiAnalyzedInfo: aiResult?.enhancedInfo?.summarizedInfo || null,
+      aiScheduleInfo: aiResult?.schedule || null,
+
+      // 신규 필드
+      enhancedInfo: aiResult?.enhancedInfo || null,
+
+      // 상태 완료
+      _analysisStatus: "done",
+    };
+
+    const updateData = {
+      drug_class: aiResult?.drugClass || entpName,
+      dosage: finalDosage,
+      frequency: frequencyStr,
+      qr_code_data: JSON.stringify(qrCodeData),
+    };
+
+    const { error } = await client
+      .from("medicine_records")
+      .update(updateData)
+      .eq("id", recordId);
+
+    if (error) {
+      console.error(
+        `⚠️ [백그라운드] DB 업데이트 실패 (ID: ${recordId}):`,
+        error
+      );
+    } else {
       console.log(
-        `✅ [약 등록] AI 기반 복용 정보 설정: ${dosage}, ${frequency}`
+        `✨ [백그라운드] 분석 완료 및 DB 업데이트 성공 (ID: ${recordId})`
       );
     }
 
-    // DB 저장 (기본 필드만, API 상세 정보와 AI 분석은 qr_code_data JSON에 저장)
-    const recordData = {
-      user_id: userId,
-      name: itemName,
-      drug_class: entpName,
-      dosage: dosage,
-      frequency: frequency,
-      // 모든 API 상세 정보를 qr_code_data JSON에 포함 (🆕 성분 정보 + 복용 시간대 + 강화 정보 추가)
-      qr_code_data: JSON.stringify({
-        itemSeq: itemSeq,
-        itemName: itemName,
-        entpName: entpName,
-        efcyQesitm: detailedData.efcyQesitm || null,
-        useMethodQesitm: detailedData.useMethodQesitm || null,
-        atpnWarnQesitm: detailedData.atpnWarnQesitm || null,
-        atpnQesitm: detailedData.atpnQesitm || null,
-        intrcQesitm: detailedData.intrcQesitm || null,
-        seQesitm: detailedData.seQesitm || null,
-        depositMethodQesitm: detailedData.depositMethodQesitm || null,
-        // 🆕 AI 추출 성분 정보
-        mainIngredient: componentData.mainIngredient,
-        drugClass: componentData.drugClass,
-        components: componentData.components,
-        // 🆕 AI 약품 상세 분석 캐시
-        aiAnalyzedInfo,
-        // 🆕 AI 복용 시간대 분석 캐시
-        aiScheduleInfo,
-        // 🆕 토큰 절약 강화 정보 (음식 상호작용, 카테고리, 핵심 주의사항)
-        enhancedInfo,
-      }),
-      is_active: true,
-    };
-
-    const { data, error } = await client
-      .from("medicine_records")
-      .insert(recordData)
-      .select()
-      .single();
-
-    if (error) {
-      console.error("[약 등록 실패]:", error);
-      throw error;
-    }
-
-    // 🆕 약품 정보를 공용 캐시에 저장 (상세정보 포함)
+    // 캐시 저장
     if (itemSeq && entpName) {
       try {
         await this.supabaseService.saveMedicineDetailCache(
           itemSeq,
           entpName,
           detailedData,
-          "의약품(등록시조회)"
+          "의약품(백그라운드)"
         );
-      } catch (err) {
-        console.warn("[약 캐시 저장 오류]:", err.message);
-      }
+      } catch (err) {}
     }
-
-    console.log(`[약 등록 완료] ID: ${data.id}`);
-    return {
-      success: true,
-      medicineRecord: data,
-    };
   }
 
   /**
