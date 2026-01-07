@@ -61,3 +61,5 @@ local-storage-debug.json
 
 # Git keep placeholders except real files
 !*README.md
+.vercel
+.env*.local

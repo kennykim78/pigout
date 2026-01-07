@@ -18,23 +18,26 @@
 
   &__header-content {
     display: flex;
-    flex-direction: column;
+    flex-direction: row; // 🆕 가로 배치
+    justify-content: space-between; // 🆕 양쪽 정렬
     align-items: center;
     gap: 8px;
   }
 
   &__title {
     font-family: $font-family;
-    font-size: $font-size-large;
+    font-size: $font-size-medium; // 🆕 16px (기존 large 18px에서 축소)
     font-weight: $font-weight-semibold;
     color: $color-black;
     margin: 0;
     line-height: 1.4;
+    flex: 1;
+    text-align: center;
   }
 
   &__medicine-count {
     font-family: $font-family;
-    font-size: $font-size-base;
+    font-size: 12px; // 🆕 소형 텍스트
     color: rgba($color-black, 0.7);
     margin: 0;
   }
@@ -419,38 +422,40 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 12px;
-    margin-top: 24px;
+    margin-top: 20px;
+    margin-bottom: 32px; // 🆕 복용시간표와 간격
   }
 
   &__tag {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     padding: 14px 16px;
-    border-radius: $border-radius-lg;
-    border: 2px solid $color-black;
+    border-radius: 18px;
+    border: 1px solid rgba(0, 0, 0, 0.06); // 🆕 아주 연한 테두리
     font-family: $font-family;
-    font-size: $font-size-base;
-    font-weight: $font-weight-semibold;
+    font-size: 13px;
+    font-weight: 600;
     color: $color-black;
     cursor: pointer;
     transition: all 0.2s ease;
     position: relative;
     background: $color-white;
-    box-shadow: $shadow-default;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); // 🆕 부드러운 그림자
 
     &--medicine {
       background: $color-white;
     }
 
     &--healthfood {
-      background: linear-gradient(135deg, #fffef0 0%, #fffbf0 100%);
-      border-color: $color-primary-orange;
+      background: linear-gradient(135deg, #fff 0%, #f8fff8 100%);
+      border-color: rgba(#51cf66, 0.2);
     }
 
     &:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      border-color: rgba(0, 0, 0, 0.1);
     }
 
     &:active {
@@ -977,24 +982,34 @@
   // AI 분석 섹션
   // ==========================================
   &__analyze-section {
-    margin: 30px 0;
-    padding: 20px;
+    margin: 0 0 24px 0;
+    padding: 24px;
     background: $color-white;
-    border: 2px solid $color-black;
-    border-radius: 16px;
+    border-radius: 20px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    text-align: center;
   }
 
   &__analyze-all-btn {
     width: 100%;
     padding: 16px;
-    background: $color-black;
+    background: linear-gradient(
+      135deg,
+      $color-black 0%,
+      lighten($color-black, 10%) 100%
+    );
     color: $color-white;
     border: none;
-    border-radius: 12px;
+    border-radius: 16px;
     font-size: 16px;
     font-weight: 700;
     cursor: pointer;
     transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
 
     &:disabled {
       opacity: 0.6;
@@ -1010,13 +1025,14 @@
     width: 100%;
     margin-top: 12px;
     padding: 14px;
-    background: $color-white;
+    background: #f8f9fa;
     color: $color-black;
-    border: 2px solid $color-black;
-    border-radius: 12px;
+    border: none;
+    border-radius: 16px;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
+    transition: all 0.2s ease;
     transition: all 0.2s ease;
     display: flex;
     align-items: center;

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useMedicineStore } from "../store/medicineStore";
 import {
   getMyMedicines,
@@ -19,8 +19,89 @@ import ImageSourceModal from "../components/ImageSourceModal";
 import MedicineAnalyzedInfo from "../components/MedicineAnalyzedInfo";
 import "./Medicine.scss";
 
+// 🆕 로컬 개발 및 테스트용 Mock 데이터
+const MOCK_MEDICINES = [
+  {
+    id: "mock-1",
+    itemName: "타이레놀정500mg",
+    entpName: "(주)한국존슨앤드존슨",
+    efcyQesitm: "해열 및 진통 효과 (감기, 두통, 치통, 근육통)",
+    useMethodQesitm: "성인 1회 1~2정씩 1일 3~4회(4~6시간 마다) 필요시 복용",
+    atpnWarnQesitm: "술을 마실 때 간 손상 위험이 있으니 주의하세요.",
+    seQesitm: "구역, 구토, 어지러움 등이 나타날 수 있습니다.",
+    depositMethodQesitm: "실온(1~30℃) 보관, 차광기밀용기",
+    qr_code_data: JSON.stringify({
+      enhancedInfo: {
+        category: "일반의약품",
+        riskLevel: "low",
+        foodInteractions: {
+          avoid: ["술", "알코올"],
+          caution: ["자몽"],
+        },
+        summarizedInfo: {
+          efficacy: "해열 및 진통 효과",
+          usage: "1회 1-2정, 하루 최대 8정",
+          sideEffects: "간 손상 위험, 발진",
+          storageMethod: "실온 보관",
+        },
+        keyPrecautions: ["음주 피하기", "하루 8정 초과 금지"],
+      },
+    }),
+  },
+  {
+    id: "mock-2",
+    itemName: "아로나민 골드정",
+    entpName: "일동제약(주)",
+    efcyQesitm: "비타민 B1, B2, B6, C, E 보급 (육체피로, 눈의피로)",
+    useMethodQesitm: "성인 1일 1회 1정 식후 복용",
+    atpnWarnQesitm: "장기 복용 시 요량이 변할 수 있습니다.",
+    qr_code_data: JSON.stringify({
+      enhancedInfo: {
+        category: "일반의약품(비타민제)",
+        summarizedInfo: {
+          efficacy: "피로회복 및 영양 보충",
+          usage: "하루 1정 식후 복용",
+          sideEffects: "위장장애, 구역",
+          storageMethod: "실온 보관",
+        },
+      },
+    }),
+  },
+];
+
+const MOCK_ANALYSIS_RESULT = {
+  analysis: {
+    overallSafety: "caution",
+    overallScore: 75,
+    summary:
+      "전반적으로 안전하지만, 타이레놀과 아로나민 복용 시 음주는 주의해야 합니다.",
+    dangerousCombinations: [],
+    cautionCombinations: [
+      {
+        drug1: "타이레놀정500mg",
+        drug2: "알코올",
+        interaction: "간 독성 위험이 매우 높아집니다.",
+        recommendation: "금주를 권장합니다.",
+      },
+    ],
+    synergisticEffects: [
+      {
+        drugs: ["타이레놀정500mg", "아로나민 골드정"],
+        benefit: "통증 완화 및 영양 보충",
+        description: "감기 기운이 있을 때 회복을 도와줍니다.",
+      },
+    ],
+    recommendations: [
+      "타이레놀은 필요할 때만 복용하세요.",
+      "아로나민은 꾸준히 식후에 복용하는 것이 좋습니다.",
+    ],
+  },
+  dataSources: ["식약처 의약품 통합정보시스템", "AI 분석 (Gemini 2.0)"],
+};
+
 const Medicine = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const {
     medicines,
     setMedicines,
@@ -67,11 +148,21 @@ const Medicine = () => {
   const cameraInputRef = useRef(null);
 
   useEffect(() => {
+    // 🆕 URL 파라미터에서 mock 모드 확인
+    const queryParams = new URLSearchParams(location.search);
+    if (queryParams.get("mock") === "true") {
+      console.log("[Medicine] 🛠 Mock 테스트 모드 활성화");
+      setMedicines(MOCK_MEDICINES);
+      setAnalysisResult(MOCK_ANALYSIS_RESULT);
+      setLoading(false);
+      return;
+    }
+
     // 캐시 만료 시에만 API 호출
     if (shouldRefetch()) {
       loadMedicines();
     }
-  }, []);
+  }, [location.search]);
 
   const loadMedicines = async () => {
     setLoading(true);
@@ -812,62 +903,6 @@ const Medicine = () => {
             </div>
           ) : (
             <div>
-              {/* 상호작용 요약 문구 (Result2 스타일) */}
-              <div
-                className={`medicine__status-banner ${
-                  medicines.some(
-                    (m) =>
-                      m.drug_class?.includes("주의") ||
-                      m.drug_class?.includes("경고")
-                  )
-                    ? "medicine__status-banner--warning"
-                    : ""
-                }`}
-              >
-                {medicines.some(
-                  (m) =>
-                    m.drug_class?.includes("주의") ||
-                    m.drug_class?.includes("경고")
-                ) ? (
-                  <>
-                    <span className="medicine__status-icon">⚠️</span>
-                    <p className="medicine__status-text">
-                      복용 중인 약에 <strong>주의가 필요한 조합</strong>이
-                      있어요!
-                      <br />
-                      <span className="medicine__status-sub">
-                        식사와 함께 복용 시 주의해주세요.
-                      </span>
-                    </p>
-                  </>
-                ) : medicines.length >= 3 ? (
-                  <>
-                    <span className="medicine__status-icon">📊</span>
-                    <p className="medicine__status-text">
-                      <strong>{medicines.length}개</strong>의 약을 관리
-                      중이에요.
-                      <br />
-                      <span className="medicine__status-sub">
-                        약물 상호작용 분석으로 안전하게 복용하세요!
-                      </span>
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <span className="medicine__status-icon">✅</span>
-                    <p className="medicine__status-text">
-                      복용 중인 약이 <strong>안전하게</strong> 관리되고 있어요!
-                    </p>
-                  </>
-                )}
-              </div>
-
-              {/* 복용 시간표 (등록 데이터 기반) */}
-              <MedicineSchedule
-                medicines={medicines}
-                onUpdateSchedule={handleUpdateSchedule}
-              />
-
               {/* AI 종합 분석 버튼 */}
               <div className="medicine__analyze-section">
                 <button
@@ -1120,6 +1155,12 @@ const Medicine = () => {
                   );
                 })}
               </div>
+
+              {/* 복용 시간표 (등록 데이터 기반) */}
+              <MedicineSchedule
+                medicines={medicines}
+                onUpdateSchedule={handleUpdateSchedule}
+              />
             </div>
           )}
         </div>

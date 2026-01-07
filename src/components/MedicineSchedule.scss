@@ -1,4 +1,4 @@
-@import '../styles/variables';
+@import "../styles/variables";
 
 .medicine-schedule-container {
   margin-bottom: 24px;
@@ -7,10 +7,13 @@
     margin-bottom: 16px;
 
     h3 {
-      margin: 0 0 8px 0;
+      margin: 0 0 4px 0;
       color: #333;
-      font-size: $font-size-large;
-      font-weight: 600;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
   }
 
@@ -21,9 +24,9 @@
   }
 
   .empty-schedule {
-    background: linear-gradient(135deg, #fffef0 0%, #fffbf0 100%);
-    border: 2px dashed #f5d547;
-    border-radius: 8px;
+    background: #fdfdfd;
+    border: 2px dashed #eee;
+    border-radius: 16px;
     padding: 40px 20px;
     text-align: center;
     color: #999;
@@ -34,240 +37,137 @@
     }
   }
 
-  // 슬라이더 컨테이너
-  .schedule-slider {
+  // 🆕 가로 스크롤 카드 레이아웃
+  .schedule-scroller {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-    position: relative;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    gap: 16px;
+    padding: 10px 0 20px;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
-  // 이전/다음 버튼
-  .schedule-nav-btn {
-    background: #f5d547;
-    border: none;
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    font-size: $font-size-large;
-    font-weight: bold;
-    color: #333;
-    cursor: pointer;
+  .schedule-card {
+    flex: 0 0 85%;
+    scroll-snap-align: center;
+    background: $color-white;
+    border-radius: 24px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
     transition: all 0.3s ease;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 8px rgba(245, 213, 71, 0.3);
-
-    &:hover {
-      background: #f5e071;
-      transform: scale(1.1);
-      box-shadow: 0 4px 12px rgba(245, 213, 71, 0.4);
-    }
-
-    &:active {
-      transform: scale(0.95);
-    }
-  }
-
-  // 현재 시간대 표시 영역
-  .schedule-current {
-    flex: 1;
-    background: linear-gradient(135deg, #fffef0 0%, #fffbf0 100%);
-    border: 2px solid #f5d547;
-    border-radius: 12px;
-    padding: 20px;
-    min-height: 140px;
-    box-shadow: 0 2px 8px rgba(245, 213, 71, 0.1);
-  }
-
-  .schedule-time-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid rgba(245, 213, 71, 0.3);
-  }
-
-  .schedule-icon {
-    font-size: $font-size-large;
-    flex-shrink: 0;
-  }
-
-  .schedule-time-info {
-    flex: 1;
-
-    .schedule-label {
-      margin: 0 0 4px 0;
-      font-size: $font-size-large;
-      font-weight: 700;
-      color: #333;
-    }
-
-    .schedule-time {
-      margin: 0;
-      font-size: $font-size-small;
-      color: #666;
-    }
-  }
-
-  .medicine-count {
-    background: #f5d547;
-    color: #333;
-    padding: 4px 12px;
-    border-radius: 16px;
-    font-size: $font-size-small;
-    font-weight: 600;
-    flex-shrink: 0;
-  }
-
-  // 🆕 시간대별 위험도 인디케이터
-  .schedule-risk-indicator {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
-    border-radius: 12px;
-    font-size: $font-size-small;
-    font-weight: 600;
-    white-space: nowrap;
-    flex-shrink: 0;
-
-    &--safe {
-      background: rgba(76, 175, 80, 0.2);
-      color: #2e7d32;
-    }
-
-    &--caution {
-      background: rgba(255, 152, 0, 0.2);
-      color: #e65100;
-      animation: pulse 2s ease-in-out infinite;
-    }
-
-    &--danger {
-      background: rgba(244, 67, 54, 0.2);
-      color: #c62828;
-      animation: pulse 1s ease-in-out infinite;
-    }
-  }
-
-  @keyframes pulse {
-    0%, 100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.7;
-    }
-  }
-
-  // 약품 태그 컨테이너 (가로 나열)
-  .medicine-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    min-height: 40px;
-  }
-
-  // 개별 약품 태그
-  .medicine-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: white;
-    border: 1px solid #f5d547;
-    border-radius: 20px;
-    padding: 6px 14px;
-    transition: all 0.2s ease;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-
-    &:hover {
-      background: #fffef0;
-      border-color: #f5e071;
-      box-shadow: 0 2px 6px rgba(245, 213, 71, 0.2);
-      transform: translateY(-1px);
-    }
-
-    .medicine-tag-name {
-      font-size: 13px;
-      font-weight: 600;
-      color: #333;
-    }
-
-    .medicine-tag-dosage {
-      font-size: 12px;
-      color: #666;
-      background: rgba(245, 213, 71, 0.2);
-      padding: 2px 8px;
-      border-radius: 10px;
-    }
-  }
-
-  .empty-message {
-    color: #999;
-    font-size: 14px;
-    text-align: center;
-    padding: 20px;
-  }
-
-  // 시간대 인디케이터 (하단 탭)
-  .schedule-indicators {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 16px;
-  }
-
-  .schedule-indicator {
-    background: white;
-    border: 2px solid #e0e0e0;
-    border-radius: 8px;
-    padding: 8px 16px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    color: #666;
-
-    &:hover {
-      border-color: #f5d547;
-      background: #fffef0;
-    }
 
     &.active {
-      background: #f5d547;
-      border-color: #f5d547;
-      color: #333;
-      font-weight: 600;
-      box-shadow: 0 2px 6px rgba(245, 213, 71, 0.3);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+      background: $color-white;
     }
 
-    .indicator-icon {
-      font-size: 16px;
+    .schedule-card-header {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+
+      .schedule-icon {
+        font-size: 24px;
+      }
+
+      .schedule-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+
+        .schedule-label {
+          font-size: 16px;
+          font-weight: 700;
+          color: $color-black;
+        }
+
+        .schedule-time {
+          font-size: 11px;
+          color: rgba($color-black, 0.5);
+        }
+      }
+
+      .schedule-count {
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: rgba($color-black, 0.05);
+        color: rgba($color-black, 0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+
+        &.has-items {
+          background: $color-primary-orange;
+          color: $color-white;
+        }
+      }
     }
 
-    .indicator-label {
-      font-size: 13px;
+    .schedule-card-body {
+      padding: 16px;
+      min-height: 100px;
+
+      .medicine-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .medicine-chip {
+        padding: 8px 14px;
+        background: #f8f9fa;
+        border-radius: 16px;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: $color-white;
+          border-color: $color-primary-orange;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .med-name {
+          font-size: 13px;
+          font-weight: 600;
+          color: $color-black;
+        }
+
+        .med-dose {
+          font-size: 11px;
+          color: $color-primary-orange;
+          background: rgba($color-primary-orange, 0.1);
+          padding: 2px 6px;
+          border-radius: 10px;
+        }
+      }
+
+      .empty-slot-msg {
+        text-align: center;
+        color: rgba($color-black, 0.2);
+        font-size: 13px;
+        padding: 20px 0;
+      }
     }
   }
 
-  .schedule-guide {
-    background: rgba(54, 162, 235, 0.05);
-    border-left: 3px solid #36a2eb;
-    border-radius: 6px;
-    padding: 12px 16px;
-    margin-top: 8px;
-
-    .guide-text {
-      margin: 0;
-      font-size: 12px;
-      color: #555;
-      line-height: 1.5;
-    }
+  .schedule-spacer {
+    flex: 0 0 20px;
   }
 }
 
@@ -396,15 +296,16 @@
 
 .schedule-editor-modal {
   background: white;
-  border-radius: 20px;
-  max-width: 480px;
+  border-radius: 28px;
+  max-width: 440px;
   width: 100%;
   max-height: 90vh;
   overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  animation: slideUp 0.3s ease-out;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   flex-direction: column;
+  border: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 @keyframes slideUp {
@@ -422,9 +323,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  background: linear-gradient(135deg, #fffef0 0%, #fffbf0 100%);
+  padding: 24px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  background: white;
 
   h3 {
     margin: 0;
@@ -434,29 +335,24 @@
     display: flex;
     align-items: center;
     gap: 8px;
-
-    &::before {
-      content: '⏰';
-      font-size: 20px;
-    }
   }
 
-  .schedule-editor-close {
-    background: rgba(0, 0, 0, 0.05);
+  button {
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    background: #f1f3f5;
     border: none;
-    border-radius: 50%;
-    width: 32px;
-    height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
     font-size: 18px;
-    color: #666;
+    color: rgba(#333, 0.4);
+    cursor: pointer;
     transition: all 0.2s ease;
 
     &:hover {
-      background: rgba(0, 0, 0, 0.1);
+      background: #e9ecef;
       color: #333;
       transform: rotate(90deg);
     }
@@ -470,22 +366,20 @@
 }
 
 .schedule-editor-medicine {
-  background: linear-gradient(135deg, #f5d547 0%, #f5e071 100%);
-  border-radius: 12px;
+  background: #f8f9fa;
+  border-radius: 16px;
   padding: 16px;
   margin-bottom: 24px;
   text-align: center;
-  box-shadow: 0 2px 8px rgba(245, 213, 71, 0.2);
 
-  strong {
+  .med-title {
     font-size: 16px;
     font-weight: 700;
     color: #333;
-    display: block;
-
-    &::before {
-      content: '💊 ';
-    }
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
   }
 }
 
@@ -549,28 +443,27 @@
   }
 
   &.selected {
-    background: linear-gradient(135deg, #f5d547 0%, #f5e071 100%);
-    border-color: #f5d547;
-    box-shadow: 0 4px 16px rgba(245, 213, 71, 0.3);
+    background: $color-black;
+    border-color: $color-black;
 
     .slot-icon {
-      transform: scale(1.2);
-      animation: bounce 0.5s ease;
+      transform: scale(1.15);
     }
 
     .slot-label {
-      color: #333;
+      color: white;
       font-weight: 700;
     }
 
     .slot-time {
-      color: #555;
+      color: rgba(white, 0.7);
     }
   }
 }
 
 @keyframes bounce {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1.2);
   }
   50% {
@@ -612,9 +505,9 @@
 .schedule-editor-footer {
   display: flex;
   gap: 12px;
-  padding: 16px 24px;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
-  background: #fafafa;
+  padding: 20px 24px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  background: white;
 }
 
 .schedule-editor-btn {
@@ -628,13 +521,12 @@
   transition: all 0.2s ease;
 
   &-cancel {
-    background: white;
-    border: 2px solid #e0e0e0;
+    background: #f1f3f5;
+    border: none;
     color: #666;
 
     &:hover {
-      background: #f5f5f5;
-      border-color: #d0d0d0;
+      background: #e9ecef;
       color: #333;
     }
 
@@ -644,12 +536,12 @@
   }
 
   &-save {
-    background: linear-gradient(135deg, #f5d547 0%, #f5e071 100%);
-    color: #333;
-    box-shadow: 0 4px 12px rgba(245, 213, 71, 0.3);
+    background: $color-black;
+    color: white;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 
     &:hover {
-      box-shadow: 0 6px 16px rgba(245, 213, 71, 0.4);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
       transform: translateY(-2px);
     }
 
@@ -730,4 +622,3 @@
     font-size: 14px;
   }
 }
-

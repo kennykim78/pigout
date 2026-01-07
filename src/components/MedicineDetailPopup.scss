@@ -1,4 +1,5 @@
-@import '../styles/variables';
+@import "../styles/variables";
+@import "../styles/mixins";
 
 .medicine-detail-popup-overlay {
   position: fixed;
@@ -6,11 +7,12 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 1000;
+  z-index: 2000;
   animation: fadeIn 0.2s ease-out;
   padding: 16px;
 }
@@ -26,31 +28,29 @@
 
 .medicine-detail-popup {
   background: white;
-  border-radius: 12px;
-  width: 90%;
-  max-width: 500px;
-  max-height: 80vh;
+  border-radius: 28px;
+  width: 100%;
+  max-width: 440px;
+  max-height: 85vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-  animation: slideUp 0.3s ease-out;
-
-  @media (max-width: 600px) {
-    max-height: 90vh;
-    width: 95%;
-  }
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.05);
 
   @media (max-width: 480px) {
-    max-height: 95vh;
-    width: 98%;
-    border-radius: 8px;
+    max-height: 90vh;
+    border-radius: 24px 24px 0 0;
+    align-self: flex-end;
+    margin-bottom: -16px; // Adjust for overlay padding
   }
 }
 
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(40px);
   }
   to {
     opacity: 1;
@@ -58,444 +58,238 @@
   }
 }
 
-.medicine-detail-header {
+// ========================================
+// 🆕 팝업 헤더
+// ========================================
+.popup-header {
+  padding: 24px 24px 20px;
+  background: white;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
-  padding: 20px;
-  border-bottom: 2px solid #f5d547;
-  background: linear-gradient(135deg, #fffef0 0%, #fffbf0 100%);
+  gap: 16px;
+  position: relative;
 
-  div {
+  .popup-titles {
     flex: 1;
+
+    .popup-category {
+      font-size: 11px;
+      font-weight: 700;
+      color: $color-primary-orange;
+      background: rgba($color-primary-orange, 0.1);
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .popup-medicine-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: $color-black;
+      margin: 0 0 6px 0;
+      line-height: 1.3;
+      letter-spacing: -0.03em;
+    }
+
+    .popup-entp-name {
+      font-size: 13px;
+      color: rgba($color-black, 0.4);
+      margin: 0;
+      font-weight: 500;
+    }
   }
 
-  .medicine-detail-title {
-    margin: 0 0 6px 0;
-    color: #333;
-    font-size: $font-size-large;
-    font-weight: 700;
-    word-break: break-word;
-  }
-
-  .medicine-detail-company {
-    margin: 0;
-    color: #999;
-    font-size: $font-size-small;
-  }
-
-  .medicine-detail-close {
-    background: none;
+  .popup-close-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    background: #f1f3f5;
     border: none;
-    font-size: $font-size-large;
-    cursor: pointer;
-    color: #333;
-    padding: 0;
-    width: 32px;
-    height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
+    font-size: 18px;
+    color: rgba($color-black, 0.4);
+    cursor: pointer;
     transition: all 0.2s ease;
     flex-shrink: 0;
 
     &:hover {
-      background: rgba(245, 213, 71, 0.2);
-      transform: scale(1.1);
-    }
-  }
-
-  @media (max-width: 600px) {
-    padding: 16px;
-    gap: 8px;
-
-    .medicine-detail-title {
-      font-size: $font-size-medium;
-    }
-
-    .medicine-detail-close {
-      font-size: $font-size-large;
-      width: 28px;
-      height: 28px;
-    }
-  }
-
-  @media (max-width: 480px) {
-    padding: 12px;
-
-    .medicine-detail-title {
-      font-size: 14px;
-    }
-
-    .medicine-detail-company {
-      font-size: 12px;
+      background: #e9ecef;
+      color: $color-black;
+      transform: rotate(90deg);
     }
   }
 }
 
-.medicine-detail-body {
-  flex: 1;
+// ========================================
+// 🆕 바디 & 스크롤
+// ========================================
+.popup-scroll-body {
+  padding: 0 24px 30px;
   overflow-y: auto;
-  padding: 16px;
-  background: #fafafa;
+  flex: 1;
 
   &::-webkit-scrollbar {
-    width: 6px;
+    width: 4px;
   }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
   &::-webkit-scrollbar-thumb {
-    background: #ddd;
-    border-radius: 3px;
-
-    &:hover {
-      background: #999;
-    }
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 2px;
   }
 
-  .medicine-detail-section {
-    margin-bottom: 16px;
-    background: white;
-    border-radius: 8px;
-    border: 1px solid #f0f0f0;
-    overflow: hidden;
-
-    // 효능·효과, 용법·용량 강조 스타일
-    &.highlight {
-      border: 2px solid #f5d547;
-      box-shadow: 0 2px 8px rgba(245, 213, 71, 0.15);
-
-      .section-title {
-        background: linear-gradient(135deg, #f5d547 0%, #f5e071 100%);
-        color: #333;
-        font-weight: 700;
-      }
-    }
-
-    // 🆕 상호작용 경고 스타일
-    &--warning {
-      border: 2px solid #ff9800;
-      box-shadow: 0 2px 12px rgba(255, 152, 0, 0.2);
-
-      .section-title {
-        background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%);
-        color: #fff;
-        font-weight: 700;
-      }
-    }
-
-    // 🆕 정보 스타일
-    &--info {
-      border: 1px solid #e0e0e0;
-      background: #fafafa;
-
-      .section-title {
-        background: #f5f5f5;
-        color: #666;
-      }
-    }
-
-    .section-title {
-      margin: 0;
-      padding: 12px 16px;
-      background: linear-gradient(135deg, #fffef0 0%, #fffbf0 100%);
-      border-bottom: 1px solid #f5d547;
-      color: #333;
-      font-size: $font-size-base;
-      font-weight: 600;
-    }
-
-    .section-content {
-      padding: 12px 16px;
-
-      .info-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 8px 0;
-        border-bottom: 1px solid #f0f0f0;
-
-        &:last-child {
-          border-bottom: none;
-        }
-
-        .info-label {
-          color: #666;
-          font-size: $font-size-small;
-          font-weight: 500;
-          flex-shrink: 0;
-        }
-
-        .info-value {
-          color: #333;
-          font-size: $font-size-small;
-          text-align: right;
-          flex: 1;
-        }
-      }
-
-      // 🆕 상호작용 경고 아이템
-      .interaction-warning-item {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 10px;
-        background: rgba(255, 152, 0, 0.1);
-        border-radius: 8px;
-        margin-bottom: 8px;
-
-        &:last-child {
-          margin-bottom: 0;
-        }
-
-        .interaction-icon {
-          font-size: $font-size-large;
-          flex-shrink: 0;
-        }
-
-        .interaction-info {
-          flex: 1;
-
-          strong {
-            display: block;
-            font-size: $font-size-base;
-            color: #333;
-            margin-bottom: 4px;
-          }
-
-          p {
-            margin: 0;
-            font-size: $font-size-small;
-            color: #666;
-            line-height: 1.4;
-          }
-        }
-      }
-
-      // 🆕 다른 약품 목록
-      .other-medicines-list {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 12px;
-      }
-
-      .other-medicine-tag {
-        background: #f5d547;
-        color: #333;
-        padding: 4px 12px;
-        border-radius: 16px;
-        font-size: $font-size-small;
-        font-weight: 500;
-      }
-
-      .other-medicine-more {
-        background: #e0e0e0;
-        color: #666;
-        padding: 4px 12px;
-        border-radius: 16px;
-        font-size: $font-size-small;
-      }
-
-      .no-interaction-text {
-        margin: 0;
-        font-size: $font-size-small;
-        color: #4caf50;
-        text-align: center;
-      }
-    }
-
-    .medicine-text {
-      margin: 0;
-      color: #333;
-      font-size: $font-size-small;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-word;
-
-      &.warning-text {
-        background: rgba(255, 193, 7, 0.1);
-        padding: 8px;
-        border-left: 3px solid #ff9800;
-        color: #d84315;
-      }
-    }
-  }
-
-  .medicine-detail-empty {
-    text-align: center;
-    padding: 40px 20px;
-    color: #999;
-
-    p {
-      margin: 0;
-      font-size: $font-size-base;
-    }
-
-    .empty-hint {
-      margin-top: 8px;
-      font-size: $font-size-small;
-      color: #bbb;
-    }
-  }
-
-  @media (max-width: 600px) {
-    padding: 12px;
-
-    .medicine-detail-section {
-      margin-bottom: 12px;
-      border-radius: 6px;
-
-      .section-title {
-        padding: 10px 12px;
-        font-size: 13px;
-      }
-
-      .section-content {
-        padding: 10px 12px;
-
-        .info-row {
-          padding: 6px 0;
-          gap: 8px;
-
-          .info-label,
-          .info-value {
-            font-size: 12px;
-          }
-        }
-      }
-
-      .medicine-text {
-        font-size: 12px;
-      }
-    }
-  }
-
-  @media (max-width: 480px) {
-    padding: 8px;
-
-    .medicine-detail-section {
-      margin-bottom: 10px;
-
-      .section-title {
-        padding: 8px 10px;
-        font-size: 12px;
-      }
-
-      .section-content {
-        padding: 8px 10px;
-
-        .info-row {
-          padding: 4px 0;
-          gap: 6px;
-
-          .info-label,
-          .info-value {
-            font-size: 11px;
-          }
-        }
-      }
-
-      .medicine-text {
-        font-size: 11px;
-        line-height: 1.5;
-      }
-    }
-
-    .medicine-detail-empty {
-      padding: 30px 16px;
-
-      p {
-        font-size: 12px;
-      }
-    }
-  }
-}
-
-.medicine-detail-footer {
-  padding: 16px;
-  border-top: 1px solid #f0f0f0;
-  background: white;
-  display: flex;
-  gap: 8px;
-
-  .medicine-detail-close-btn {
-    flex: 1;
-    padding: 12px 16px;
-    background: #f5d547;
+  .popup-divider {
     border: none;
-    border-radius: 6px;
-    color: #333;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: #e8c830;
-      transform: translateY(-1px);
-      box-shadow: 0 2px 8px rgba(245, 213, 71, 0.3);
-    }
-
-    &:active {
-      transform: translateY(0);
-    }
-  }
-
-  @media (max-width: 600px) {
-    padding: 12px;
-
-    .medicine-detail-close-btn {
-      padding: 10px 12px;
-      font-size: 13px;
-    }
-  }
-
-  @media (max-width: 480px) {
-    padding: 8px;
-
-    .medicine-detail-close-btn {
-      padding: 8px 10px;
-      font-size: 12px;
-    }
+    height: 1.5px;
+    background: rgba($color-black, 0.04);
+    margin: 24px 0;
   }
 }
 
 // ========================================
-// 🆕 기본 정보 그리드 스타일
+// 🆕 정보 블록 (효능, 용법)
 // ========================================
-.medicine-info-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.medicine-info-item {
-  padding: 8px;
-  background: rgba(245, 213, 71, 0.05);
-  border-radius: 6px;
-  border-left: 3px solid #f5d547;
+.popup-main-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 24px;
+  padding-top: 10px;
+
+  .info-block {
+    .block-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: rgba($color-black, 0.8);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .block-text {
+      font-size: 14px;
+      color: #495057;
+      line-height: 1.7;
+      margin: 0;
+      word-break: keep-all;
+
+      &.main-highlight {
+        font-weight: 600;
+        color: #212529;
+        font-size: 15px;
+        background: rgba($color-primary-yellow, 0.15);
+        padding: 12px 16px;
+        border-radius: 16px;
+        border-left: 4px solid $color-primary-yellow;
+      }
+    }
+  }
 }
 
-.medicine-info-label {
-  font-size: 12px;
-  color: #999;
-  font-weight: 500;
+// ========================================
+// 🆕 태그 섹션 (주의사항, 부작용)
+// ========================================
+.popup-tag-section {
+  margin-bottom: 28px;
+
+  .tag-section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: $color-black;
+    margin: 0 0 14px 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .popup-tags-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .popup-tag {
+    padding: 8px 16px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+
+    &.tag-caution {
+      background: #fff9db;
+      color: #f08c00;
+      border: 1px solid rgba(#f08c00, 0.1);
+    }
+
+    &.tag-danger {
+      background: #fff5f5;
+      color: #fa5252;
+      border: 1px solid rgba(#fa5252, 0.1);
+    }
+
+    &.tag-interaction {
+      background: #f8f0fc;
+      color: #ae3ec9;
+      border: 1px solid rgba(#ae3ec9, 0.1);
+    }
+  }
+
+  .popup-text-fallback {
+    font-size: 14px;
+    color: #495057;
+    line-height: 1.6;
+    margin: 0;
+    padding: 12px 16px;
+    background: #f8f9fa;
+    border-radius: 14px;
+  }
+
+  .empty-text {
+    font-size: 13px;
+    color: rgba($color-black, 0.3);
+    margin: 0;
+    font-style: italic;
+    padding: 0 4px;
+  }
 }
 
-.medicine-info-value {
-  font-size: 13px;
-  color: #333;
-  font-weight: 600;
-  word-break: break-word;
+// ========================================
+// 🆕 보관법 박스
+// ========================================
+.popup-storage-box {
+  background: #e7f5ff;
+  border-radius: 16px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+
+  .icon {
+    font-size: 20px;
+  }
+
+  .text {
+    font-size: 14px;
+    color: #1971c2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
 }
 
+@media (max-width: 480px) {
+  .popup-header {
+    padding: 20px 20px 16px;
+  }
+  .popup-scroll-body {
+    padding: 0 20px 24px;
+  }
+  .block-text.main-highlight {
+    font-size: 14px !important;
+  }
+}
