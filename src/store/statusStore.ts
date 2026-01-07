@@ -7,9 +7,17 @@ interface HistoryItem {
   id: string;
   type: string;
   name: string;
-  change: number;
+  lifeChangeDays: number;
   date: string;
   time: string;
+  referenceId?: string;
+  imageUrl?: string;
+}
+
+interface DayGroup {
+  date: string;
+  items: HistoryItem[];
+  dailyTotal: number;
 }
 
 interface StatusData {
@@ -22,7 +30,7 @@ interface StatusData {
 
 interface StatusStore {
   statusData: StatusData | null;
-  historyList: HistoryItem[];
+  historyList: DayGroup[];
   isLoading: boolean;
   hasMore: boolean;
   offset: number;
@@ -30,11 +38,13 @@ interface StatusStore {
 
   // Actions
   setStatusData: (data: StatusData) => void;
-  setHistoryList: (list: HistoryItem[]) => void;
-  appendHistory: (items: HistoryItem[]) => void;
+  setHistoryList: (
+    list: DayGroup[] | ((prev: DayGroup[]) => DayGroup[])
+  ) => void;
+  appendHistory: (items: DayGroup[]) => void;
   setLoading: (loading: boolean) => void;
   setHasMore: (hasMore: boolean) => void;
-  setOffset: (offset: number) => void;
+  setOffset: (offset: number | ((prev: number) => number)) => void;
 
   // 캐시 관련
   shouldRefetch: () => boolean;
@@ -57,7 +67,14 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
     }),
 
   setHistoryList: (historyList) =>
-    set({ historyList: Array.isArray(historyList) ? historyList : [] }),
+    set((state) => ({
+      historyList:
+        typeof historyList === "function"
+          ? historyList(state.historyList)
+          : Array.isArray(historyList)
+          ? historyList
+          : [],
+    })),
 
   appendHistory: (items) =>
     set((state) => ({
@@ -66,7 +83,10 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
 
   setLoading: (isLoading) => set({ isLoading }),
   setHasMore: (hasMore) => set({ hasMore }),
-  setOffset: (offset) => set({ offset }),
+  setOffset: (offset) =>
+    set((state) => ({
+      offset: typeof offset === "function" ? offset(state.offset) : offset,
+    })),
 
   // 캐시 만료 여부 확인 (true = 새로 fetch 필요)
   shouldRefetch: () => {

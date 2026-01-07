@@ -1382,8 +1382,8 @@ export class MedicineService {
         .eq("cache_key", cacheKey)
         .gte(
           "created_at",
-          new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-        ) // 7일 이내
+          new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()
+        ) // 90일 이내
         .order("created_at", { ascending: false })
         .limit(1)
         .single();

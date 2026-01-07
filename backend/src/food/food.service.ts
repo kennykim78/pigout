@@ -1719,6 +1719,108 @@ export class FoodService {
 
       const medicineNames = medicines?.map((m) => m.name) || [];
 
+      // 🆕 [데이터 고속도로] 모든 조건(음식+질병+약물+나이/성별)이 완벽히 일치하는 전체 캐시 먼저 확인
+      const fullCacheKey = this.supabaseService.generateCacheKey(
+        foodName,
+        diseases,
+        medicineNames,
+        "full"
+      );
+
+      const { data: fullCachedData } = await supabase
+        .from("cached_analysis")
+        .select("detailed_analysis, analysis")
+        .eq("cache_key", fullCacheKey)
+        .eq("analysis_mode", "full")
+        .gte(
+          "created_at",
+          new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()
+        ) // 90일 이내인 경우만
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .single();
+
+      if (fullCachedData) {
+        console.log(
+          `[Stream] 완벽 일치 캐시 적중! 즉시 결과를 반환합니다. (키: ${fullCacheKey.substring(
+            0,
+            8
+          )}...)`
+        );
+        const detailedAnalysis = fullCachedData.detailed_analysis;
+
+        // 즉시 완료 단계로 건너뛰기
+        sendEvent("stage", {
+          stage: 5,
+          name: "완료",
+          status: "complete",
+          message: "최근 분석한 결과를 찾았습니다 (분석 생략)",
+        });
+
+        // 🆕 UI를 즉시 그리기 위해 partial 데이터들을 명시적으로 보냄 (분석 로직과 동일 순서)
+        // 1. 장단점
+        sendEvent("partial", {
+          type: "pros_cons",
+          data: {
+            pros: detailedAnalysis.pros || detailedAnalysis.goodPoints || [],
+            cons: detailedAnalysis.cons || detailedAnalysis.badPoints || [],
+          },
+        });
+        // 2. 영양 정보
+        if (detailedAnalysis.nutrition) {
+          sendEvent("partial", {
+            type: "nutrition",
+            data: {
+              nutrition: detailedAnalysis.nutrition,
+              riskFactors: detailedAnalysis.riskFactors || {},
+            },
+          });
+        }
+        // 3. 약물 상호작용
+        if (detailedAnalysis.medicalAnalysis) {
+          sendEvent("partial", {
+            type: "interactions",
+            data: {
+              drug_food_interactions:
+                detailedAnalysis.medicalAnalysis.drug_food_interactions || [],
+            },
+          });
+        }
+        // 4. 레시피 및 대안
+        sendEvent("partial", {
+          type: "recipe",
+          data: {
+            recipe: detailedAnalysis.recipe || null,
+            alternatives: detailedAnalysis.alternatives || [],
+          },
+        });
+        // 5. 종합 요약
+        sendEvent("partial", {
+          type: "summary",
+          data: {
+            summary: fullCachedData.analysis || detailedAnalysis.summary,
+            expertAdvice:
+              detailedAnalysis.expertAdvice || detailedAnalysis.summary,
+          },
+        });
+
+        // 최종 결과 전송
+        sendEvent("result", {
+          success: true,
+          data: {
+            id: "full-cache-" + Date.now(),
+            foodName,
+            score: detailedAnalysis.score || 75,
+            analysis: fullCachedData.analysis,
+            detailedAnalysis,
+            createdAt: new Date().toISOString(),
+          },
+        });
+
+        console.log("=== 스트리밍 분석 캐시로 조기 완료 ===");
+        return;
+      }
+
       sendEvent("stage", {
         stage: 2,
         name: "준비",
