@@ -250,6 +250,7 @@ $color-safe: #3b82f6;
     gap: 24px;
     background: #f8f9fa;
     scroll-snap-align: start; // 스냅 포인트로 진입 허용
+    .result2-card {padding: 20px;}
   }
   // 면책 조항
   &__disclaimer {
@@ -314,12 +315,12 @@ $card-height: 85vh;
     position: relative;
     display: flex;
     flex-direction: column;
-    width: 85%; // 레퍼런스는 70%이지만 모바일 고려하여 85%
+    width: 90%; 
     max-width: 440px;
-    min-height: 70vh; // 모든 카드 동일 높이
+    min-height: 75vh; // 모든 카드 동일 높이
     padding: 24px;
     background: $result2-card-bg;
-    border-radius: 25px; // 레퍼런스: rounded-[25px]
+    border-radius: 25px; 
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
     transform-origin: top center;
     justify-content: center;
@@ -372,7 +373,6 @@ $card-height: 85vh;
 .result2-card {
   background: $result2-card-bg;
   border-radius: 24px;
-  padding: 32px 24px;
   box-shadow: $result2-shadow;
   width: 100%;
   max-width: 440px;
@@ -584,28 +584,28 @@ $card-height: 85vh;
 
     // 다양한 크기 (Slido 스타일)
     &--xs {
-      font-size: 12px;
-      padding: 6px 12px;
+      font-size: clamp(10px, 3vw, 12px);
+      padding: 1.5vw 3vw;
     }
 
     &--sm {
-      font-size: 14px;
-      padding: 8px 14px;
+      font-size: clamp(12px, 3.5vw, 14px);
+      padding: 2vw 4vw;
     }
 
     &--md {
-      font-size: 16px;
-      padding: 10px 18px;
+      font-size: clamp(14px, 4vw, 16px);
+      padding: 2.5vw 4.5vw;
     }
 
     &--lg {
-      font-size: 20px;
-      padding: 12px 22px;
+      font-size: clamp(16px, 5vw, 20px);
+      padding: 3vw 5vw;
     }
 
     &--xl {
-      font-size: 24px;
-      padding: 14px 28px;
+      font-size: clamp(18px, 6vw, 24px);
+      padding: 3.5vw 6vw;
     }
   }
 
@@ -621,6 +621,27 @@ $card-height: 85vh;
 // ==========================================
 // 2. 장단점 분석결과
 // ==========================================
+
+// 📱 모바일 대응 가로 2열 이상 유지 시도
+@media (max-width: 480px) {
+  .wordcloud {
+    gap: 8px;
+    padding: 12px 4px;
+
+    &__tag {
+      max-width: 46%; // 강제로 2열 이상 나오도록 너비 제한
+      justify-content: center;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      flex-wrap: wrap;
+
+      .wordcloud__icon {
+        font-size: 1.1em;
+      }
+    }
+  }
+}
+
 .summary-chart {
   display: flex;
   flex-direction: column;
@@ -697,11 +718,87 @@ $card-height: 85vh;
     margin: -16px 0 20px;
   }
 
-  // 🆕 2column 그리드
-  &__grid--2col {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+  // 🆕 3column 슬라이더 (가로 스크롤)
+  &__grid--slider {
+    display: flex;
+    overflow-x: auto;
+    gap: 10px;
+    padding: 4px 0;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+
+    // 스크롤바 숨김
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+
+    // 🆕 페이지 그룹 (3개씩 묶음)
+    .nutrition__page {
+      flex: 0 0 100%;
+      display: flex;
+      gap: 10px;
+      scroll-snap-align: start;
+      box-sizing: border-box;
+    }
+
+    // 🆕 개별 아이템 (페이지 내부에서 3컬럼 분할)
+    .nutrition__item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 8px;
+      box-sizing: border-box;
+      min-width: 0;
+      position: relative;
+
+      .nutrition__icon {
+        font-size: 28px;
+        margin: 0;
+      }
+
+      .nutrition__info {
+        align-items: center;
+        text-align: center;
+      }
+
+      .nutrition__number {
+        font-size: $result2-font-large;
+      }
+
+      // 우측 상태 아이콘(빨강/초록 점) 위치 조정
+      span[style*="margin-left: auto"] {
+        margin: 0 !important;
+        position: absolute;
+        top: 8px;
+        right: 8px;
+      }
+    }
+  }
+
+  // 🆕 슬라잉 페이징 (도트)
+  &__pagination {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 12px;
+
+    .pagination-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #e5e7eb;
+      transition: all 0.3s ease;
+
+      &.active {
+        background: $result2-accent;
+        width: 12px;
+        border-radius: 4px;
+      }
+    }
   }
 
   &__item {
@@ -892,6 +989,52 @@ $card-height: 85vh;
       margin: 0;
     }
   }
+
+  &--slider {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 0;
+    padding: 4px 0;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+
+    .drug-item {
+      flex: 0 0 100%;
+      scroll-snap-align: start;
+      box-sizing: border-box;
+      border-left: none; // 슬라이더에서는 왼쪽 보더가 어색할 수 있음
+      border-radius: 16px;
+    }
+  }
+}
+
+// 🆕 약물 슬라이더 페이징
+.drug-pagination {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+
+  .pagination-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e5e7eb;
+    transition: all 0.3s ease;
+
+    &.active {
+      background: $result2-accent;
+      width: 12px;
+      border-radius: 4px;
+    }
+  }
 }
 
 .drug-item {
@@ -919,6 +1062,7 @@ $card-height: 85vh;
     align-items: center;
     gap: 12px;
     margin-bottom: 8px;
+    flex-direction: column;
   }
 
   &__badge {
@@ -1263,17 +1407,25 @@ $card-height: 85vh;
 
 .timing-grid {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .timing-item {
-  padding: 16px;
-  border-radius: 16px;
+  flex: 1;
+  min-width: 100px;
+  padding: 16px 8px;
+  border-radius: 20px;
   transition: transform 0.2s;
+  display: flex;
+  flex-direction: column; // 세로형 카드
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  text-align: center;
 
   &:hover {
-    transform: translateX(4px);
+    transform: translateY(-4px);
   }
 
   &--good {
@@ -1286,29 +1438,30 @@ $card-height: 85vh;
     border: 1px solid #fecaca;
   }
 
-  &__header {
+  &__icon {
+    font-size: 28px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 8px;
-  }
-
-  &__icon {
-    font-size: 24px;
+    justify-content: center;
+    margin-bottom: 2px;
   }
 
   &__time {
-    font-size: $result2-font-medium;
+    font-size: $result2-font-small;
     font-weight: 700;
     color: $result2-accent;
+    line-height: 1.2;
   }
 
   &__badge {
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 12px;
-    margin-left: auto;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 
     &--good {
       background: #22c55e;
@@ -1319,13 +1472,6 @@ $card-height: 85vh;
       background: #ef4444;
       color: #fff;
     }
-  }
-
-  &__reason {
-    font-size: $result2-font-small;
-    color: $result2-text-secondary;
-    margin: 0;
-    line-height: 1.5;
   }
 }
 
@@ -1346,6 +1492,7 @@ $card-height: 85vh;
     padding: 14px;
     border-radius: 12px;
     margin-bottom: 8px;
+    flex-direction: column;
 
     &--danger {
       background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
@@ -1381,10 +1528,72 @@ $card-height: 85vh;
   }
 
   &__drugs {
-    font-size: $result2-font-small;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+
+    &--scroll {
+      flex-wrap: wrap; // 🆕 스크롤 대신 줄바꿈
+      overflow: visible; // 🆕 넘침 방지 해제
+      padding-bottom: 0;
+    }
+  }
+
+  &--slider {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 0;
+    padding: 4px 0;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+
+    .timing-medicine__item {
+      flex: 0 0 100%;
+      scroll-snap-align: start;
+      box-sizing: border-box;
+      margin-bottom: 0;
+    }
+  }
+
+  // 🆕 페이징 스타일
+  .timing-medicine-pagination {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 12px;
+
+    .pagination-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #e5e7eb;
+      transition: all 0.3s ease;
+
+      &.active {
+        background: $result2-accent;
+        width: 12px;
+        border-radius: 4px;
+      }
+    }
+  }
+
+  &__drug-tag {
+    font-size: 12px;
     font-weight: 600;
     color: $result2-accent;
-    margin: 0 0 4px;
+    background: rgba(255, 255, 255, 0.6);
+    padding: 3px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+    border: 1px solid rgba(0, 0, 0, 0.05);
   }
 
   &__guide {
@@ -1401,7 +1610,52 @@ $card-height: 85vh;
 .portion-section {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
+
+  .portion-slider {
+    display: flex;
+    overflow-x: auto;
+    gap: 0;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    padding: 4px 0;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .portion-slide {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+  }
+
+  .portion-pagination {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 8px;
+
+    .pagination-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #e5e7eb;
+      transition: all 0.3s ease;
+
+      &.active {
+        background: $result2-accent;
+        width: 12px;
+        border-radius: 4px;
+      }
+    }
+  }
 }
 
 .portion-main {

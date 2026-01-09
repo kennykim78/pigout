@@ -155,6 +155,16 @@ const TimingGuideSection = ({
   diseases = [],
   foodName = "",
 }) => {
+  const scrollRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const handleScroll = () => {
+    if (!scrollRef.current) return;
+    const { scrollLeft, clientWidth } = scrollRef.current;
+    const index = Math.round(scrollLeft / clientWidth);
+    setActiveIndex(index);
+  };
+
   // 최적 섭취 시간대 계산
   const getOptimalTiming = () => {
     const timings = [];
@@ -248,7 +258,7 @@ const TimingGuideSection = ({
       guides.push({
         type: "danger",
         icon: "🚨",
-        medicines: dangerDrugs.map((d) => d.medicine_name).join(", "),
+        medicines: dangerDrugs.map((d) => d.medicine_name),
         guide: "이 약을 드시는 동안은 섭취를 피해주세요",
         interval: "섭취 금지",
       });
@@ -258,7 +268,7 @@ const TimingGuideSection = ({
       guides.push({
         type: "caution",
         icon: "⚠️",
-        medicines: cautionDrugs.map((d) => d.medicine_name).join(", "),
+        medicines: cautionDrugs.map((d) => d.medicine_name),
         guide: "약 복용 전후 2시간 이상 간격을 두세요",
         interval: "2시간+",
       });
@@ -285,7 +295,6 @@ const TimingGuideSection = ({
 
     return "특별한 시간 제한 없이 드셔도 됩니다.";
   };
-
   const timings = getOptimalTiming();
   const medicineGuides = getMedicineTimingGuide();
 
@@ -318,20 +327,17 @@ const TimingGuideSection = ({
                 timing.recommended ? "timing-item--good" : "timing-item--bad"
               }`}
             >
-              <div className="timing-item__header">
-                <span className="timing-item__icon">{timing.icon}</span>
-                <span className="timing-item__time">{timing.time}</span>
-                <span
-                  className={`timing-item__badge ${
-                    timing.recommended
-                      ? "timing-item__badge--good"
-                      : "timing-item__badge--bad"
-                  }`}
-                >
-                  {timing.recommended ? "추천" : "비추천"}
-                </span>
-              </div>
-              <p className="timing-item__reason">{timing.reason}</p>
+              <span className="timing-item__icon">{timing.icon}</span>
+              <span className="timing-item__time">{timing.time}</span>
+              <span
+                className={`timing-item__badge ${
+                  timing.recommended
+                    ? "timing-item__badge--good"
+                    : "timing-item__badge--bad"
+                }`}
+              >
+                {timing.recommended ? "추천" : "비추천"}
+              </span>
             </div>
           ))}
         </div>
@@ -339,27 +345,60 @@ const TimingGuideSection = ({
         {medicineGuides && (
           <div className="timing-medicine">
             <h3 className="timing-medicine__title">💊 약 복용 시 주의</h3>
-            {medicineGuides.map((guide, idx) => (
-              <div
-                key={idx}
-                className={`timing-medicine__item timing-medicine__item--${guide.type}`}
-              >
-                <div className="timing-medicine__header">
-                  <span className="timing-medicine__icon">{guide.icon}</span>
-                  <span className="timing-medicine__interval">
-                    {guide.interval}
-                  </span>
+            <div
+              className={`timing-medicine-container ${
+                medicineGuides.length > 1 ? "timing-medicine--slider" : ""
+              }`}
+              ref={scrollRef}
+              onScroll={handleScroll}
+            >
+              {medicineGuides.map((guide, idx) => (
+                <div
+                  key={idx}
+                  className={`timing-medicine__item timing-medicine__item--${guide.type}`}
+                >
+                  <div className="timing-medicine__header">
+                    <span className="timing-medicine__icon">{guide.icon}</span>
+                    <span className="timing-medicine__interval">
+                      {guide.interval}
+                    </span>
+                  </div>
+                  <div className="timing-medicine__content">
+                    <div
+                      className={`timing-medicine__drugs ${
+                        guide.medicines.length > 1
+                          ? "timing-medicine__drugs--scroll"
+                          : ""
+                      }`}
+                    >
+                      {guide.medicines.map((med, mIdx) => (
+                        <span key={mIdx} className="timing-medicine__drug-tag">
+                          {med}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="timing-medicine__guide">{guide.guide}</p>
+                  </div>
                 </div>
-                <div className="timing-medicine__content">
-                  <p className="timing-medicine__drugs">{guide.medicines}</p>
-                  <p className="timing-medicine__guide">{guide.guide}</p>
-                </div>
+              ))}
+            </div>
+
+            {/* 🆕 약물 가이드 슬라이더 페이징 */}
+            {medicineGuides.length > 1 && (
+              <div className="timing-medicine-pagination">
+                {medicineGuides.map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`pagination-dot ${
+                      activeIndex === idx ? "active" : ""
+                    }`}
+                  />
+                ))}
               </div>
-            ))}
+            )}
           </div>
         )}
       </div>
-      <p className="result2-card__analysis">{getTimingComment()}</p>
     </div>
   );
 };
@@ -373,6 +412,16 @@ const PersonalizedPortionSection = ({
   foodName = "",
   diseaseAnalysis = {}, // 🆕 질병별 상세 분석 정보
 }) => {
+  const scrollRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const handleScroll = () => {
+    if (!scrollRef.current) return;
+    const { scrollLeft, clientWidth } = scrollRef.current;
+    const index = Math.round(scrollLeft / clientWidth);
+    setActiveIndex(index);
+  };
+
   // 사용자 맞춤 권장량 계산
   const calculateRecommendedPortion = () => {
     const baseAmount = servingSize?.amount || 100;
@@ -578,91 +627,117 @@ const PersonalizedPortionSection = ({
     <div className="result2-card result2-card--portion">
       <h2 className="result2-card__title">📏 맞춤 권장 섭취량</h2>
       <div className="portion-section">
-        <div className="portion-main">
-          <div className="portion-main__amount">
-            <span className="portion-main__number">{portion.amount}</span>
-            <span className="portion-main__unit">{portion.unit}</span>
-          </div>
-          <p className="portion-main__label">1회 권장량</p>
-          {portion.multiplier < 1 && (
-            <p className="portion-main__note">
-              일반 기준({portion.originalAmount}
-              {portion.unit})의
-              {Math.round(portion.multiplier * 100)}%
-            </p>
-          )}
-          {portion.reasons.length > 0 && (
-            <div className="portion-main__reasons">
-              {portion.reasons.map((reason, idx) => (
-                <span key={idx} className="portion-main__reason-tag">
-                  {reason}
+        <div className="portion-slider" ref={scrollRef} onScroll={handleScroll}>
+          {/* 첫 번째 슬라이드: 권장량 및 빈도 */}
+          <div className="portion-slide">
+            <div className="portion-main">
+              <div className="portion-main__amount">
+                <span className="portion-main__number">{portion.amount}</span>
+                <span className="portion-main__unit">{portion.unit}</span>
+              </div>
+              <p className="portion-main__label">1회 권장량</p>
+              {portion.multiplier < 1 && (
+                <p className="portion-main__note">
+                  일반 기준({portion.originalAmount}
+                  {portion.unit})의
+                  {Math.round(portion.multiplier * 100)}%
+                </p>
+              )}
+              {portion.reasons.length > 0 && (
+                <div className="portion-main__reasons">
+                  {portion.reasons.map((reason, idx) => (
+                    <span key={idx} className="portion-main__reason-tag">
+                      {reason}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="portion-frequency">
+              <div className="portion-frequency__header">
+                <span className="portion-frequency__icon">{freq.icon}</span>
+                <span className="portion-frequency__value">
+                  {freq.frequency}
                 </span>
-              ))}
+              </div>
+              <p className="portion-frequency__note">{freq.note}</p>
+            </div>
+
+            {/* 🆕 diseaseAnalysis 상세 정보 표시 (첫 슬라이드에 함께 포함) */}
+            {diseaseAnalysis && Object.keys(diseaseAnalysis).length > 0 && (
+              <div className="portion-disease-info">
+                <h4 className="portion-disease-info__title">질병별 분석</h4>
+                <div className="portion-disease-info__list">
+                  {Object.entries(diseaseAnalysis).map(
+                    ([disease, info], idx) => (
+                      <div
+                        key={idx}
+                        className={`portion-disease-info__item portion-disease-info__item--${info.risk}`}
+                      >
+                        <span className="portion-disease-info__disease">
+                          {info.risk === "warning"
+                            ? "⚠️"
+                            : info.risk === "caution"
+                            ? "⚡"
+                            : info.risk === "recommend"
+                            ? "👍"
+                            : "✅"}{" "}
+                          {disease}
+                        </span>
+                        <span className="portion-disease-info__reason">
+                          {info.reason}
+                        </span>
+                      </div>
+                    )
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 두 번째 슬라이드: 일일 권장량 대비 */}
+          {dailyValues.length > 0 && (
+            <div className="portion-slide">
+              <div className="portion-daily">
+                <h3 className="portion-daily__title">일일 권장량 대비</h3>
+                <div className="portion-daily__grid">
+                  {dailyValues.map((item, idx) => (
+                    <div key={idx} className="portion-daily__item">
+                      <span className="portion-daily__icon">{item.icon}</span>
+                      <span className="portion-daily__name">{item.name}</span>
+                      <div className="portion-daily__bar">
+                        <div
+                          className="portion-daily__fill"
+                          style={{ width: `${Math.min(item.percent, 100)}%` }}
+                        />
+                      </div>
+                      <span
+                        className={`portion-daily__percent ${
+                          item.percent > 50
+                            ? "portion-daily__percent--high"
+                            : ""
+                        }`}
+                      >
+                        {item.percent}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </div>
 
-        <div className="portion-frequency">
-          <div className="portion-frequency__header">
-            <span className="portion-frequency__icon">{freq.icon}</span>
-            <span className="portion-frequency__value">{freq.frequency}</span>
-          </div>
-          <p className="portion-frequency__note">{freq.note}</p>
-        </div>
-
-        {/* 🆕 diseaseAnalysis 상세 정보 표시 */}
-        {diseaseAnalysis && Object.keys(diseaseAnalysis).length > 0 && (
-          <div className="portion-disease-info">
-            <h4 className="portion-disease-info__title">질병별 분석</h4>
-            <div className="portion-disease-info__list">
-              {Object.entries(diseaseAnalysis).map(([disease, info], idx) => (
-                <div
-                  key={idx}
-                  className={`portion-disease-info__item portion-disease-info__item--${info.risk}`}
-                >
-                  <span className="portion-disease-info__disease">
-                    {info.risk === "warning"
-                      ? "⚠️"
-                      : info.risk === "caution"
-                      ? "⚡"
-                      : info.risk === "recommend"
-                      ? "👍"
-                      : "✅"}{" "}
-                    {disease}
-                  </span>
-                  <span className="portion-disease-info__reason">
-                    {info.reason}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
+        {/* 🆕 페이징 도트 */}
         {dailyValues.length > 0 && (
-          <div className="portion-daily">
-            <h3 className="portion-daily__title">일일 권장량 대비</h3>
-            <div className="portion-daily__grid">
-              {dailyValues.map((item, idx) => (
-                <div key={idx} className="portion-daily__item">
-                  <span className="portion-daily__icon">{item.icon}</span>
-                  <span className="portion-daily__name">{item.name}</span>
-                  <div className="portion-daily__bar">
-                    <div
-                      className="portion-daily__fill"
-                      style={{ width: `${Math.min(item.percent, 100)}%` }}
-                    />
-                  </div>
-                  <span
-                    className={`portion-daily__percent ${
-                      item.percent > 50 ? "portion-daily__percent--high" : ""
-                    }`}
-                  >
-                    {item.percent}%
-                  </span>
-                </div>
-              ))}
-            </div>
+          <div className="portion-pagination">
+            <span
+              className={`pagination-dot ${activeIndex === 0 ? "active" : ""}`}
+            />
+            <span
+              className={`pagination-dot ${activeIndex === 1 ? "active" : ""}`}
+            />
           </div>
         )}
       </div>
@@ -679,6 +754,17 @@ const NutritionSection = ({
   userProfile = {},
   diseases = [],
 }) => {
+  const scrollRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const handleScroll = () => {
+    if (!scrollRef.current) return;
+    const { scrollLeft, clientWidth } = scrollRef.current;
+    // 한 화면(3개 아이템)을 한 페이지로 계산
+    const pageIndex = Math.round(scrollLeft / clientWidth);
+    setActiveIndex(pageIndex);
+  };
+
   // 데이터가 없으면 로딩 플레이스홀더 표시
   if (!nutrition || Object.keys(nutrition).length === 0) {
     return (
@@ -863,83 +949,116 @@ const NutritionSection = ({
 
       {/* 세부 영양소가 있는 경우에만 그리드 표시 */}
       {hasDetailedNutrition ? (
-        <div className="nutrition__grid nutrition__grid--2col">
-          {nutritionData.map((item) => {
-            // Status가 없으면 즉석 계산 (기존 데이터 호환)
-            const status =
-              item.status ||
-              getStatus(
-                item.name === "칼로리"
-                  ? "calories"
-                  : item.name === "나트륨"
-                  ? "sodium"
-                  : item.name === "당류"
-                  ? "sugar"
-                  : item.name === "지방"
-                  ? "fat"
-                  : "neutral",
-                item.value
-              );
+        <>
+          <div
+            className="nutrition__grid nutrition__grid--slider"
+            ref={scrollRef}
+            onScroll={handleScroll}
+          >
+            {/* 🆕 3개씩 그룹화하여 슬라이드 구성 */}
+            {Array.from({ length: Math.ceil(nutritionData.length / 3) }).map(
+              (_, pageIdx) => (
+                <div key={pageIdx} className="nutrition__page">
+                  {nutritionData
+                    .slice(pageIdx * 3, pageIdx * 3 + 3)
+                    .map((item) => {
+                      const status =
+                        item.status ||
+                        getStatus(
+                          item.name === "칼로리"
+                            ? "calories"
+                            : item.name === "나트륨"
+                            ? "sodium"
+                            : item.name === "당류"
+                            ? "sugar"
+                            : item.name === "지방"
+                            ? "fat"
+                            : "neutral",
+                          item.value
+                        );
 
-            return (
-              <div
-                key={item.name}
-                className={`nutrition__item ${
-                  status === "bad"
-                    ? "nutrition__item--danger"
-                    : status === "good"
-                    ? "nutrition__item--safe"
-                    : ""
-                } ${item.highlight ? "nutrition__item--warning" : ""}`}
-                style={
-                  status === "bad"
-                    ? {
-                        backgroundColor: "#fff5f5",
-                        border: "1px solid #ffc9c9",
-                      }
-                    : status === "good"
-                    ? {
-                        backgroundColor: "#f0fff4",
-                        border: "1px solid #c6f6d5",
-                      }
-                    : {}
-                }
-              >
-                <span className="nutrition__icon">{item.icon}</span>
-                <div className="nutrition__info">
-                  <span className="nutrition__name">{item.name}</span>
-                  <div className="nutrition__value">
-                    <span className="nutrition__number">{item.value || 0}</span>
-                    <span className="nutrition__unit">{item.unit}</span>
-                  </div>
+                      return (
+                        <div
+                          key={item.name}
+                          className={`nutrition__item ${
+                            status === "bad"
+                              ? "nutrition__item--danger"
+                              : status === "good"
+                              ? "nutrition__item--safe"
+                              : ""
+                          } ${
+                            item.highlight ? "nutrition__item--warning" : ""
+                          }`}
+                          style={
+                            status === "bad"
+                              ? {
+                                  backgroundColor: "#fff5f5",
+                                  border: "1px solid #ffc9c9",
+                                }
+                              : status === "good"
+                              ? {
+                                  backgroundColor: "#f0fff4",
+                                  border: "1px solid #c6f6d5",
+                                }
+                              : {}
+                          }
+                        >
+                          <span className="nutrition__icon">{item.icon}</span>
+                          <div className="nutrition__info">
+                            <span className="nutrition__name">{item.name}</span>
+                            <div className="nutrition__value">
+                              <span className="nutrition__number">
+                                {item.value || 0}
+                              </span>
+                              <span className="nutrition__unit">
+                                {item.unit}
+                              </span>
+                            </div>
+                          </div>
+                          {/* 상태 뱃지 */}
+                          {status === "bad" && (
+                            <span
+                              style={{
+                                fontSize: "12px",
+                                color: "red",
+                                marginLeft: "auto",
+                              }}
+                            >
+                              🔴
+                            </span>
+                          )}
+                          {status === "good" && (
+                            <span
+                              style={{
+                                fontSize: "12px",
+                                color: "green",
+                                marginLeft: "auto",
+                              }}
+                            >
+                              🟢
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
                 </div>
-                {/* 상태 뱃지 */}
-                {status === "bad" && (
-                  <span
-                    style={{
-                      fontSize: "12px",
-                      color: "red",
-                      marginLeft: "auto",
-                    }}
-                  >
-                    🔴
-                  </span>
-                )}
-                {status === "good" && (
-                  <span
-                    style={{
-                      fontSize: "12px",
-                      color: "green",
-                      marginLeft: "auto",
-                    }}
-                  >
-                    🟢
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
+              )
+            )}
+          </div>
+          {/* 🆕 슬라이딩 페이징 (3개 1묶음 그룹화) */}
+          <div className="nutrition__pagination">
+            {Array.from({ length: Math.ceil(nutritionData.length / 3) }).map(
+              (_, idx) => (
+                <span
+                  key={idx}
+                  className={`pagination-dot ${
+                    activeIndex === idx ? "active" : ""
+                  }`}
+                />
+              )
+            )}
+          </div>
+        </>
       ) : (
         /* 세부 영양소가 없을 때 summary만 표시 */
         nutrition.summary && (
@@ -969,6 +1088,16 @@ const DrugInteractionSection = ({
   userProfile = {},
   diseases = [],
 }) => {
+  const scrollRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const handleScroll = () => {
+    if (!scrollRef.current) return;
+    const { scrollLeft, clientWidth } = scrollRef.current;
+    const index = Math.round(scrollLeft / clientWidth);
+    setActiveIndex(index);
+  };
+
   // 약물 관련 위험 성분 (약과 상호작용 가능성 있는 식품 성분)
   const drugRelatedRisks = {
     alcohol: {
@@ -1032,7 +1161,6 @@ const DrugInteractionSection = ({
     }
     return "약물 상호작용 문제 없이 드실 수 있습니다.";
   };
-
   const hasAnyInteraction = interactions && interactions.length > 0;
   const hasDrugRisks = detectedDrugRisks.length > 0;
 
@@ -1164,50 +1292,55 @@ const DrugInteractionSection = ({
         </div>
       )}
 
-      {/* 약물별 상호작용 */}
+      {/* 약물별 상호작용 슬라이더 */}
       {hasAnyInteraction && (
-        <div className="drug-section">
-          {dangerDrugs.map((drug, idx) => (
-            <div key={`danger-${idx}`} className="drug-item drug-item--danger">
-              <div className="drug-item__header">
-                <span className="drug-item__badge">🚨 위험</span>
-                <span className="drug-item__name">{drug.medicine_name}</span>
+        <>
+          <div
+            className="drug-section drug-section--slider"
+            ref={scrollRef}
+            onScroll={handleScroll}
+          >
+            {interactions.map((drug, idx) => (
+              <div
+                key={idx}
+                className={`drug-item drug-item--${drug.risk_level}`}
+              >
+                <div className="drug-item__header">
+                  <span className="drug-item__badge">
+                    {drug.risk_level === "danger"
+                      ? "🚨 위험"
+                      : drug.risk_level === "caution"
+                      ? "⚠️ 주의"
+                      : "✅ 안전"}
+                  </span>
+                  <span className="drug-item__name">{drug.medicine_name}</span>
+                </div>
+                <p className="drug-item__message">
+                  {drug.interaction_description ||
+                    drug.recommendation ||
+                    (drug.risk_level === "danger"
+                      ? "섭취를 피해주세요."
+                      : drug.risk_level === "caution"
+                      ? "주의해서 섭취하세요."
+                      : "안전하게 섭취할 수 있습니다.")}
+                </p>
               </div>
-              <p className="drug-item__message">
-                {drug.interaction_description ||
-                  drug.recommendation ||
-                  "섭취를 피해주세요."}
-              </p>
+            ))}
+          </div>
+          {/* 🆕 슬라이딩 페이징 (도트) */}
+          {interactions.length > 1 && (
+            <div className="drug-pagination">
+              {interactions.map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`pagination-dot ${
+                    activeIndex === idx ? "active" : ""
+                  }`}
+                />
+              ))}
             </div>
-          ))}
-          {cautionDrugs.map((drug, idx) => (
-            <div
-              key={`caution-${idx}`}
-              className="drug-item drug-item--caution"
-            >
-              <div className="drug-item__header">
-                <span className="drug-item__badge">⚠️ 주의</span>
-                <span className="drug-item__name">{drug.medicine_name}</span>
-              </div>
-              <p className="drug-item__message">
-                {drug.interaction_description ||
-                  drug.recommendation ||
-                  "주의해서 섭취하세요."}
-              </p>
-            </div>
-          ))}
-          {safeDrugs.map((drug, idx) => (
-            <div key={`safe-${idx}`} className="drug-item drug-item--safe">
-              <div className="drug-item__header">
-                <span className="drug-item__badge">✅ 안전</span>
-                <span className="drug-item__name">{drug.medicine_name}</span>
-              </div>
-              <p className="drug-item__message">
-                {drug.interaction_description || "안전하게 섭취할 수 있습니다."}
-              </p>
-            </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
 
       {/* 하단 요약문 - 상단 요약 배너와 중복으로 삭제됨 */}
@@ -1361,8 +1494,8 @@ const StackingCard = ({
   // 전체 스크롤 진행률(progress)에서 이 카드의 range 구간만큼 scale 변환
   const scale = useTransform(progress, range, [1, targetScale]);
 
-  // Top 위치: 레퍼런스 공식 적용 (상단에서 -5vh 시작, 카드당 25px 간격)
-  const topStyle = `calc(-5vh + ${index * 25}px)`;
+  // Top 위치: 사용자의 요청에 따라 calc(0px - 10vh) 기반으로 변경하되 스택 간격 유지
+  const topStyle = `calc(0px - 10vh + ${index * 25}px)`;
 
   // 🆕 순차적 등장 애니메이션 설정
   const cardVariants = {
@@ -1528,8 +1661,13 @@ const MOCK_ANALYSIS_DATA = {
   summary: "삼겹살은 고단백 식품이지만 포화지방이 많아 적당량 섭취가 중요해요!",
   expertAdvice:
     "현재 복용 중인 고지혈증 약과 큰 충돌은 없으나, 과도한 지방 섭취는 약효를 저해할 수 있으니 쌈 채소를 듬뿍 곁들여 드셔유~",
-  pros: ["고단백", "비타민 B1", "필수 아미노산"],
-  cons: ["포화지방", "고칼로리", "나트륨"],
+  pros: ["고단백", "비타민 B1", "필수 아미노산", "면역력 강화", "철분 풍부"],
+  cons: ["포화지방", "고칼로리", "나트륨", "콜레스테롤"],
+  riskFactors: {
+    highFat: true,
+    highCalories: true,
+    caffeine: false,
+  },
   nutrition: {
     calories: 450,
     protein: 25,
@@ -1537,6 +1675,8 @@ const MOCK_ANALYSIS_DATA = {
     carbs: 2,
     sugar: 0,
     sodium: 150,
+    fiber: 1,
+    potassium: 300,
   },
   servingSize: { amount: "200", unit: "g" },
   medicalAnalysis: {
@@ -1547,6 +1687,48 @@ const MOCK_ANALYSIS_DATA = {
         interaction_description:
           "지방 함량이 높은 식사는 약물 흡수율에 영향을 줄 수 있습니다. 2시간 간격을 권장합니다.",
         recommendation: "식사 후 충분한 간격을 두고 약을 복용하세요.",
+      },
+      {
+        medicine_name: "와파린 (혈액응고저지제)",
+        risk_level: "danger",
+        interaction_description:
+          "비타민 K가 풍부한 채소와 함께 섭취 시 약효가 떨어질 수 있습니다.",
+        recommendation:
+          "일정한 양의 채소 섭취를 유지하거나 전문가와 상의하세요.",
+      },
+      {
+        medicine_name: "아스피린 (항혈소판제)",
+        risk_level: "safe",
+        interaction_description:
+          "음식물 섭취가 약물 흡수에 큰 영향을 주지 않습니다.",
+        recommendation: "정해진 시간에 복용하세요.",
+      },
+      {
+        medicine_name: "메트포르민 (당뇨약)",
+        risk_level: "caution",
+        interaction_description:
+          "고지방 식단은 위장 장애 가능성을 높일 수 있습니다.",
+        recommendation: "식사 도중 또는 직후에 복용하세요.",
+      },
+      {
+        medicine_name: "암로디핀 (고혈압약)",
+        risk_level: "safe",
+        interaction_description:
+          "삼겹살과의 직접적인 상호작용은 보고되지 않았습니다.",
+        recommendation: "규칙적으로 복용하세요.",
+      },
+      {
+        medicine_name: "타이레놀 (해열진통제)",
+        risk_level: "caution",
+        interaction_description:
+          "음주와 병행 시 간 손상 위험이 있으니 주의하세요.",
+        recommendation: "식사 여부와 상관없이 복용 가능하나 음주는 피하세요.",
+      },
+      {
+        medicine_name: "센트룸 (종합비타민)",
+        risk_level: "safe",
+        interaction_description: "영양소 흡수를 도와줄 수 있습니다.",
+        recommendation: "식사 후 복용이 흡수에 더 유리합니다.",
       },
     ],
   },
@@ -2154,7 +2336,7 @@ const Result2 = () => {
             <div className="result2-intro__line"></div>
 
             <div className="result2-intro__scroll-down">
-              <span>Scroll Down</span>
+              {/* <span>Scroll Down</span> */}
               <span className="material-symbols-rounded">
                 keyboard_double_arrow_down
               </span>
@@ -2227,8 +2409,13 @@ const Result2 = () => {
               className="result2__disclaimer"
             >
               <p>
-                ※ 본 결과는 AI 분석 및 공공데이터를 기반으로 하며, 의학적 진단을
-                대체할 수 없습니다.
+                ※ 본 결과는 식품의약품안전처 의약품 정보,
+                건강보험심사평가원 DUR 정보 및 농촌진흥청 영양 성분 DB 등 국가
+                공공데이터 기반으로 PigAI가 정밀하게 분석한 통합
+                리포트입니다. <br />다만, AI의 분석은 의학적 소견이나 전문적인 진단을
+                대체할 수 없으므로 실제 식이 조절 및 복약 시에는 결과를
+                과신하기보다 반드시 전문의나 약사 등 의료 전문가의 조언을
+                받으시기 바랍니다.
               </p>
             </motion.div>
           </div>
