@@ -9,7 +9,7 @@ const IntroSplash = () => {
 
   useEffect(() => {
     // 테스트용: 자동 이동 비활성화
-
+    /* 
     const timer = setTimeout(() => {
       // 1. 나이/성별 정보 확인
       const userProfile = getUserProfile();
@@ -36,24 +36,49 @@ const IntroSplash = () => {
     }, 5000); // 5초로 단축
 
     return () => clearTimeout(timer);
+    */
   }, [navigate]);
 
   return (
     <div className="intro-splash">
       <div className="intro-splash__container">
         <div className="intro-splash__logo-section">
-          <img
-            src={pigoutLogo}
-            alt="PIGOUT Logo"
-            className="intro-splash__logo"
-          />
+          <div className="intro-splash__logo-mask">
+            {/* SVG 필터 정의 - Goo/Morphing 효과 (Main과 동일) */}
+            <svg style={{ position: "absolute", width: 0, height: 0 }}>
+              <defs>
+                <filter id="splash-goo-filter">
+                  <feGaussianBlur
+                    in="SourceGraphic"
+                    stdDeviation="12"
+                    result="blur"
+                  />
+                  <feColorMatrix
+                    in="blur"
+                    mode="matrix"
+                    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"
+                    result="goo"
+                  />
+                  <feBlend in="SourceGraphic" in2="goo" />
+                </filter>
+              </defs>
+            </svg>
+
+            <div className="intro-splash__logo-aurora">
+              <div className="intro-splash__gradient-container">
+                <div className="intro-splash__gradient-bubble intro-splash__gradient-bubble--1"></div>
+                <div className="intro-splash__gradient-bubble intro-splash__gradient-bubble--2"></div>
+                <div className="intro-splash__gradient-bubble intro-splash__gradient-bubble--3"></div>
+                <div className="intro-splash__gradient-bubble intro-splash__gradient-bubble--4"></div>
+                <div className="intro-splash__gradient-bubble intro-splash__gradient-bubble--5"></div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="intro-splash__text-section">
           <h1 className="intro-splash__tagline">
-            음식은 병이 되기도, 약이 되기도 합니다.
-            <br />
-            건강하고 즐거운 식사생활의 시작, PIGOUT
+            건강하고 즐거운 식사의 시작
           </h1>
         </div>
 

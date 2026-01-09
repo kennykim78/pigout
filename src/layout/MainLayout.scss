@@ -1,4 +1,4 @@
-@import '../styles/variables';
+@import "../styles/variables";
 
 .main-layout {
   min-height: 100vh;
@@ -7,7 +7,7 @@
 
   &__content {
     flex: 1;
-    padding-bottom: 70px; // BottomNav 높이만큼 여백
+    // padding-bottom: 70px; // 제거: 개별 페이지(Main, Medicine 등)에서 자체적으로 패딩 관리
     overflow-y: auto;
   }
 }

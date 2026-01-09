@@ -3,13 +3,15 @@
 
 .main {
   width: 100%;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   background-color: $color-primary-yellow;
-  padding: 40px 36px 100px;
+  padding: 24px 36px 90px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 
   &__content {
     max-width: 412px;
@@ -24,13 +26,13 @@
     color: $color-black;
     text-align: center;
     line-height: 1.4;
-    margin-bottom: 40px;
+    margin-bottom: 24px;
   }
 
   &__action-section {
     @include flex-column;
     align-items: center;
-    gap: 24px;
+    gap: 16px;
   }
 
   &__camera-circle {
