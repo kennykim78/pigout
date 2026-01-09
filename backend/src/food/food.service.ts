@@ -1905,6 +1905,17 @@ export class FoodService {
 
         // 🆕 partial 이벤트: 영양 정보 전송
         if (foodRule.nutrients) {
+          // 🆕 사용자 질병에 해당하는 disease_analysis 추출
+          const userDiseaseAnalysis: Record<string, any> = {};
+          if (foodRule.diseaseAnalysis && diseases.length > 0) {
+            for (const disease of diseases) {
+              if (foodRule.diseaseAnalysis[disease]) {
+                userDiseaseAnalysis[disease] =
+                  foodRule.diseaseAnalysis[disease];
+              }
+            }
+          }
+
           sendEvent("partial", {
             type: "nutrition",
             data: {
@@ -1916,12 +1927,17 @@ export class FoodService {
                 sodium: parseFloat(foodRule.nutrients?.sodium) || 0,
                 sugar: parseFloat(foodRule.nutrients?.sugar) || 0,
                 fiber: parseFloat(foodRule.nutrients?.fiber) || 0,
+                potassium: parseFloat(foodRule.nutrients?.potassium) || 0,
+                servingSize: foodRule.nutrients?.servingSize || "100g",
+                dataSource: "food_rules DB",
               },
               riskFactors: {
                 highSodium: parseFloat(foodRule.nutrients?.sodium) > 400,
                 highSugar: parseFloat(foodRule.nutrients?.sugar) > 10,
                 highFat: parseFloat(foodRule.nutrients?.fat) > 15,
               },
+              // 🆕 질병별 맞춤 분석 정보 (food_rules DB)
+              diseaseAnalysis: userDiseaseAnalysis,
             },
           });
         }
@@ -2386,12 +2402,33 @@ export class FoodService {
         },
       });
 
-      // 🆕 partial 이벤트: 영양 정보 전송
+      // 🆕 partial 이벤트: 영양 정보 전송 (공공데이터 상세 정보 포함)
       if (finalAnalysis.nutrition) {
+        // 🆕 공공데이터가 있으면 상세 영양 정보 보강 (PersonalizedPortionSection용)
+        let enrichedNutrition = { ...finalAnalysis.nutrition };
+        if (nutritionRows && nutritionRows.length > 0) {
+          const pData = nutritionRows[0];
+          enrichedNutrition = {
+            ...enrichedNutrition,
+            calories:
+              Math.round(parseFloat(pData.AMT_NUM1 || "0")) ||
+              enrichedNutrition.calories,
+            protein: parseFloat(pData.AMT_NUM3 || "0"),
+            carbs: parseFloat(pData.AMT_NUM5 || "0"),
+            fat: parseFloat(pData.AMT_NUM4 || "0"),
+            sodium: parseFloat(pData.AMT_NUM13 || "0"),
+            sugar: parseFloat(pData.AMT_NUM8 || "0"),
+            fiber: parseFloat(pData.AMT_NUM9 || "0"),
+            potassium: parseFloat(pData.AMT_NUM17 || "0"),
+            servingSize: pData.SERVING_WT || "100g",
+            dataSource: "식품영양성분DB",
+          };
+        }
+
         sendEvent("partial", {
           type: "nutrition",
           data: {
-            nutrition: finalAnalysis.nutrition,
+            nutrition: enrichedNutrition,
             riskFactors:
               finalAnalysis.riskFactors || foodAnalysis.riskFactors || {},
           },

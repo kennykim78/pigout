@@ -738,6 +738,60 @@ export class SupabaseService {
     }
   }
 
+  /**
+   * 🆕 모든 음식 규칙 데이터 조회 (마이그레이션용)
+   */
+  async getAllFoodRules(): Promise<any[]> {
+    try {
+      const { data, error } = await this.supabase
+        .from("food_rules")
+        .select("*")
+        .order("food_name");
+
+      if (error || !data) {
+        console.error("[FoodRule] 전체 조회 실패:", error?.message);
+        return [];
+      }
+
+      console.log(`[FoodRule] 전체 ${data.length}개 조회 완료`);
+      return data;
+    } catch (error) {
+      console.warn("[FoodRule] 전체 조회 오류:", error.message);
+      return [];
+    }
+  }
+
+  /**
+   * 🆕 food_rules nutrients를 숫자형으로 마이그레이션
+   * 기존: { calories: "130kcal/100g", protein: "2.7g", ... }
+   * 변경: { calories: 130, protein: 2.7, ..., servingSize: "100g" }
+   */
+  async migrateFoodRuleNutrients(
+    foodName: string,
+    numericNutrients: any
+  ): Promise<boolean> {
+    try {
+      const { error } = await this.supabase
+        .from("food_rules")
+        .update({ nutrients: numericNutrients })
+        .eq("food_name", foodName);
+
+      if (error) {
+        console.error(
+          `[FoodRule] ${foodName} 마이그레이션 실패:`,
+          error.message
+        );
+        return false;
+      }
+
+      console.log(`[FoodRule] ✅ ${foodName} 마이그레이션 완료`);
+      return true;
+    } catch (error) {
+      console.error(`[FoodRule] ${foodName} 마이그레이션 오류:`, error.message);
+      return false;
+    }
+  }
+
   // ================================================================
   // Phase 2: 연령대 기반 음식 분석 캐시 (약물 제외)
   // ================================================================

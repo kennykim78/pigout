@@ -1,0 +1,175 @@
+{
+  "sampleData": {
+    "id": "501e5f72-51c0-4c47-b868-86d23f7019b9",
+    "food_name": "갈비",
+    "base_score": 55,
+    "summary": "기름진 맛과 달콤한 양념이 어우러진 갈비는 외식 메뉴 1순위입니다. 하지만 뼈에 붙은 지방과 양념의 당분이 건강에는 부담입니다.",
+    "pros": "고단백, 맛(기호성), 철분",
+    "cons": "높은 포화지방, 고칼로리, 높은 당분/나트륨, 탄 부분(발암)",
+    "expert_advice": "양념 갈비보다는 생갈비가 낫고, 탄 부분은 반드시 잘라내고 드세요.",
+    "nutrients": {
+      "fat": 18,
+      "carbs": 10,
+      "fiber": 0,
+      "sugar": 8,
+      "sodium": 350,
+      "protein": 15,
+      "calories": 250,
+      "potassium": 200,
+      "servingSize": "100g"
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "risk": "warning",
+        "reason": "달콤한 양념과 지방이 혈당 조절을 방해합니다.",
+        "scoreModifier": -20
+      },
+      "빈혈": {
+        "risk": "safe",
+        "reason": "철분이 풍부합니다.",
+        "scoreModifier": 5
+      },
+      "통풍": {
+        "risk": "caution",
+        "reason": "붉은 고기 과다 섭취는 통풍 발작 원인입니다.",
+        "scoreModifier": -15
+      },
+      "간질환": {
+        "risk": "caution",
+        "reason": "지방이 많아 지방간 환자는 주의하세요.",
+        "scoreModifier": -5
+      },
+      "고혈압": {
+        "risk": "caution",
+        "reason": "양념의 나트륨 함량이 높습니다.",
+        "scoreModifier": -10
+      },
+      "고지혈증": {
+        "risk": "warning",
+        "reason": "갈비는 지방 함량이 매우 높은 부위입니다.",
+        "scoreModifier": -25
+      },
+      "신장질환": {
+        "risk": "caution",
+        "reason": "단백질과 나트륨 주의가 필요합니다.",
+        "scoreModifier": -10
+      },
+      "심장질환": {
+        "risk": "warning",
+        "reason": "포화지방이 심혈관 질환 위험을 높입니다.",
+        "scoreModifier": -20
+      },
+      "위장질환": {
+        "risk": "caution",
+        "reason": "기름기가 많아 소화가 느릴 수 있습니다.",
+        "scoreModifier": -5
+      },
+      "갑상선질환": {
+        "risk": "safe",
+        "reason": "특이 영향 없습니다.",
+        "scoreModifier": 0
+      }
+    },
+    "created_at": "2025-12-01T02:28:11.637174+00:00",
+    "updated_at": "2026-01-09T01:55:27.503459+00:00",
+    "warnings": [
+      "높은 지방 함량(18.0g) - 고지혈증 주의",
+      "🚨 당뇨 위험: 달콤한 양념과 지방이 혈당 조절을 방해합니다.",
+      "⚠️ 고혈압 주의: 양념의 나트륨 함량이 높습니다.",
+      "🚨 고지혈증 위험: 갈비는 지방 함량이 매우 높은 부위입니다.",
+      "⚠️ 신장질환 주의: 단백질과 나트륨 주의가 필요합니다.",
+      "⚠️ 통풍 주의: 붉은 고기 과다 섭취는 통풍 발작 원인입니다.",
+      "⚠️ 간질환 주의: 지방이 많아 지방간 환자는 주의하세요.",
+      "🚨 심장질환 위험: 포화지방이 심혈관 질환 위험을 높입니다.",
+      "⚠️ 위장질환 주의: 기름기가 많아 소화가 느릴 수 있습니다."
+    ],
+    "cooking_tips": [
+      "기름기를 제거하거나 튀기는 대신 굽거나 찌는 조리법을 선택하세요",
+      "훌륭한 단백질 공급원(15.0g)입니다",
+      "근육 유지와 면역력 강화에 도움이 됩니다",
+      "💡 전문가 조언: 양념 갈비보다는 생갈비가 낫고, 탄 부분은 반드시 잘라내고 드세요."
+    ]
+  },
+  "dbColumns": [
+    "id",
+    "food_name",
+    "base_score",
+    "summary",
+    "pros",
+    "cons",
+    "expert_advice",
+    "nutrients",
+    "disease_analysis",
+    "created_at",
+    "updated_at",
+    "warnings",
+    "cooking_tips"
+  ],
+  "result2ExpectedStructure": {
+    "pros": "string[] - 장점 태그 배열 (예: ['고단백', '비타민B풍부'])",
+    "cons": "string[] - 단점 태그 배열 (예: ['나트륨주의', '고칼로리'])",
+    "goodPoints": "string[] - pros의 별칭",
+    "badPoints": "string[] - cons의 별칭",
+    "nutrition": {
+      "calories": "number - 칼로리 (kcal)",
+      "protein": "number - 단백질 (g)",
+      "carbs": "number - 탄수화물 (g)",
+      "fat": "number - 지방 (g)",
+      "sodium": "number - 나트륨 (mg)",
+      "sugar": "number - 당류 (g)",
+      "fiber": "number - 식이섬유 (g)",
+      "potassium": "number - 칼륨 (mg)",
+      "summary": "string - 영양 요약",
+      "highlight": "string - 주요 특징",
+      "servingSize": "string - 1회 제공량 (예: '100g')"
+    },
+    "servingSize": {
+      "amount": "number - 수량 (예: 100)",
+      "unit": "string - 단위 (예: 'g')"
+    },
+    "riskFactors": {
+      "highSodium": "boolean - 고나트륨",
+      "highSugar": "boolean - 고당류",
+      "highFat": "boolean - 고지방",
+      "highCholesterol": "boolean - 고콜레스테롤",
+      "caffeine": "boolean - 카페인 함유",
+      "alcohol": "boolean - 알코올 함유"
+    },
+    "medicalAnalysis": {
+      "drug_food_interactions": "Array<{medicine_name, risk_level, interaction_description, recommendation}>"
+    },
+    "recipe": {
+      "substitutes": "string - 대체 재료 팁",
+      "cookingMethod": "string - 건강한 조리법",
+      "intakeGuide": "string - 섭취 가이드",
+      "searchKeyword": "string - YouTube 검색 키워드",
+      "videoId": "string - YouTube 비디오 ID (optional)"
+    },
+    "alternatives": "Array<{name, reason, imageUrl}>",
+    "summary": "string - 종합 요약",
+    "expertAdvice": "string - 전문가 조언",
+    "warnings": "string[] - 경고 메시지",
+    "cookingTips": "string[] - 조리 팁"
+  },
+  "issues": [],
+  "recommendations": [
+    {
+      "priority": "높음",
+      "item": "riskFactors 자동 생성",
+      "description": "nutrients 기반으로 highSodium, highFat, highSugar 등을 자동 계산",
+      "location": "food.service.ts - food_rules 분기에서 partial 이벤트 전송 시"
+    },
+    {
+      "priority": "중간",
+      "item": "servingSize 객체 변환",
+      "description": "nutrients.servingSize ('100g') → {amount: 100, unit: 'g'} 변환",
+      "location": "food.service.ts 또는 Result2.jsx"
+    },
+    {
+      "priority": "낮음",
+      "item": "pros/cons 배열 변환",
+      "description": "이미 처리됨 - split('\\n')으로 배열화",
+      "location": "food.service.ts"
+    }
+  ]
+}

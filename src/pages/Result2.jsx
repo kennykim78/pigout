@@ -360,13 +360,14 @@ const TimingGuideSection = ({
   );
 };
 
-// 🆕 3. 개인 맞춤 권장 섭취량 컴포넌트
+// 🆕 5. 맞춤 권장 섭취량 컴포넌트 (사용자 프로필 기반)
 const PersonalizedPortionSection = ({
   nutrition = {},
   servingSize = {},
   userProfile = {},
   diseases = [],
   foodName = "",
+  diseaseAnalysis = {}, // 🆕 질병별 상세 분석 정보
 }) => {
   // 사용자 맞춤 권장량 계산
   const calculateRecommendedPortion = () => {
@@ -384,28 +385,41 @@ const PersonalizedPortionSection = ({
       reasons.push("대사량 감소 고려");
     }
 
-    // 질병별 조정
-    if (
-      diseases?.includes("당뇨") &&
-      (nutrition?.carbs > 30 || nutrition?.sugar > 10)
-    ) {
-      multiplier *= 0.7;
-      reasons.push("혈당 관리");
-    }
+    // 🆕 diseaseAnalysis 기반 조정 (food_rules DB에서 제공)
+    if (diseaseAnalysis && Object.keys(diseaseAnalysis).length > 0) {
+      for (const [disease, info] of Object.entries(diseaseAnalysis)) {
+        if (info.risk === "warning") {
+          multiplier *= 0.7;
+          reasons.push(info.reason || `${disease} 주의`);
+        } else if (info.risk === "caution") {
+          multiplier *= 0.85;
+          reasons.push(info.reason || `${disease} 고려`);
+        }
+      }
+    } else {
+      // 기존 로직 (diseaseAnalysis가 없을 경우)
+      if (
+        diseases?.includes("당뇨") &&
+        (nutrition?.carbs > 30 || nutrition?.sugar > 10)
+      ) {
+        multiplier *= 0.7;
+        reasons.push("혈당 관리");
+      }
 
-    if (diseases?.includes("고혈압") && nutrition?.sodium > 500) {
-      multiplier *= 0.7;
-      reasons.push("나트륨 제한");
-    }
+      if (diseases?.includes("고혈압") && nutrition?.sodium > 500) {
+        multiplier *= 0.7;
+        reasons.push("나트륨 제한");
+      }
 
-    if (diseases?.includes("고지혈증") && nutrition?.fat > 15) {
-      multiplier *= 0.7;
-      reasons.push("지방 제한");
-    }
+      if (diseases?.includes("고지혈증") && nutrition?.fat > 15) {
+        multiplier *= 0.7;
+        reasons.push("지방 제한");
+      }
 
-    if (diseases?.includes("신장질환") && nutrition?.potassium > 300) {
-      multiplier *= 0.6;
-      reasons.push("칼륨 제한");
+      if (diseases?.includes("신장질환") && nutrition?.potassium > 300) {
+        multiplier *= 0.6;
+        reasons.push("칼륨 제한");
+      }
     }
 
     const recommendedAmount = Math.round(baseAmount * multiplier);
@@ -431,43 +445,30 @@ const PersonalizedPortionSection = ({
     const hasHighSugar = nutrition?.sugar > 15;
     const hasHighCalories = nutrition?.calories > 500;
 
-    const riskCount = [
-      hasHighSodium,
-      hasHighFat,
-      hasHighSugar,
-      hasHighCalories,
-    ].filter(Boolean).length;
-
-    if (riskCount >= 3) {
-      frequency = "주 1회";
-      icon = "🔴";
-      note = "특별한 날에만 드세요";
-    } else if (riskCount >= 2) {
-      frequency = "주 2-3회";
-      icon = "🟡";
-      note = "적당히 즐기세요";
-    } else if (riskCount >= 1) {
-      frequency = "주 3-4회";
-      icon = "🟢";
-      note = "괜찮은 편이에요";
-    } else {
-      frequency = "매일 OK";
-      icon = "✅";
-      note = "규칙적으로 드셔도 좋아요";
+    // 🆕 diseaseAnalysis 기반 빈도 조정
+    let hasWarning = false;
+    let hasCaution = false;
+    if (diseaseAnalysis) {
+      for (const info of Object.values(diseaseAnalysis)) {
+        if (info.risk === "warning") hasWarning = true;
+        if (info.risk === "caution") hasCaution = true;
+      }
     }
 
-    // 질병이 있으면 한 단계 낮춤
-    if (diseases?.length > 0 && riskCount >= 1) {
-      if (frequency === "매일 OK") {
-        frequency = "주 3-4회";
-        icon = "🟢";
-      } else if (frequency === "주 3-4회") {
-        frequency = "주 2-3회";
-        icon = "🟡";
-      } else if (frequency === "주 2-3회") {
-        frequency = "주 1-2회";
-        icon = "🟡";
-      }
+    if (hasWarning) {
+      frequency = "주 1-2회";
+      icon = "🔴";
+      note = "등록된 질병에 주의가 필요한 음식이에요";
+    } else if (hasCaution || hasHighSodium || hasHighFat) {
+      frequency = "주 2-3회";
+      icon = "🟡";
+      note = "자주 드시기보다 가끔 즐기세요";
+    } else if (hasHighSugar || hasHighCalories) {
+      frequency = "주 3-4회";
+      icon = "🟡";
+      note = "적당히 조절해서 드세요";
+    } else {
+      note = "균형 잡힌 식단의 일부로 드세요";
     }
 
     return { frequency, icon, note };
@@ -520,9 +521,23 @@ const PersonalizedPortionSection = ({
     return percentages;
   };
 
-  // 🆕 하이브리드 코멘트
+  // 🆕 diseaseAnalysis 기반 맞춤 코멘트
   const getPortionComment = () => {
     const portion = calculateRecommendedPortion();
+
+    // 🆕 diseaseAnalysis에서 recommend 타입 찾기
+    const recommendedReasons = [];
+    if (diseaseAnalysis) {
+      for (const [disease, info] of Object.entries(diseaseAnalysis)) {
+        if (info.risk === "recommend") {
+          recommendedReasons.push(`${disease}에 도움이 될 수 있어요`);
+        }
+      }
+    }
+
+    if (recommendedReasons.length > 0) {
+      return recommendedReasons[0];
+    }
 
     if (portion.multiplier < 0.7) {
       return `건강 상태를 고려해 ${Math.round(
@@ -590,6 +605,35 @@ const PersonalizedPortionSection = ({
           </div>
           <p className="portion-frequency__note">{freq.note}</p>
         </div>
+
+        {/* 🆕 diseaseAnalysis 상세 정보 표시 */}
+        {diseaseAnalysis && Object.keys(diseaseAnalysis).length > 0 && (
+          <div className="portion-disease-info">
+            <h4 className="portion-disease-info__title">질병별 분석</h4>
+            <div className="portion-disease-info__list">
+              {Object.entries(diseaseAnalysis).map(([disease, info], idx) => (
+                <div
+                  key={idx}
+                  className={`portion-disease-info__item portion-disease-info__item--${info.risk}`}
+                >
+                  <span className="portion-disease-info__disease">
+                    {info.risk === "warning"
+                      ? "⚠️"
+                      : info.risk === "caution"
+                      ? "⚡"
+                      : info.risk === "recommend"
+                      ? "👍"
+                      : "✅"}{" "}
+                    {disease}
+                  </span>
+                  <span className="portion-disease-info__reason">
+                    {info.reason}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {dailyValues.length > 0 && (
           <div className="portion-daily">
@@ -1475,6 +1519,7 @@ const StackingCardsSection = ({
           userProfile={userProfile}
           diseases={diseases}
           foodName={foodName}
+          diseaseAnalysis={detailedAnalysis.diseaseAnalysis}
         />
       ),
     },
@@ -1674,6 +1719,22 @@ const Result2 = () => {
               updated.nutrition = data.data.nutrition || updated.nutrition;
               updated.riskFactors =
                 data.data.riskFactors || updated.riskFactors;
+              // 🆕 질병별 맞춤 분석 정보 (food_rules DB)
+              if (data.data.diseaseAnalysis) {
+                updated.diseaseAnalysis = data.data.diseaseAnalysis;
+              }
+              // 🆕 servingSize 업데이트 (공공데이터에서 제공될 경우)
+              if (data.data.nutrition?.servingSize) {
+                const servingStr = data.data.nutrition.servingSize;
+                // "100g" 형태를 {amount: 100, unit: "g"}로 변환
+                const match = servingStr.match(/(\d+)\s*(\w+)/);
+                if (match) {
+                  updated.servingSize = {
+                    amount: parseInt(match[1], 10),
+                    unit: match[2],
+                  };
+                }
+              }
               break;
             case "drug_interactions":
               updated.medicalAnalysis = {

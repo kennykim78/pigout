@@ -61,6 +61,7 @@ interface NutrientInfo {
   sodium: string;
   potassium: string;
   sugar: string;
+  servingSize?: string; // 🆕 1회 제공량 (예: "100g", "200ml")
 }
 
 interface RuleFoodData {
