@@ -42,20 +42,24 @@ const TagCloudSection = ({
   userProfile = {},
   diseases = [],
 }) => {
+  // 🆕 최대 6개로 제한 (장점 3개 + 단점 3개)
+  const limitedPros = (pros || []).slice(0, 3);
+  const limitedCons = (cons || []).slice(0, 3);
+
   const allTags = [
-    ...(pros || []).map((text, idx) => ({
+    ...limitedPros.map((text, idx) => ({
       text,
       type: "good",
       id: `good-${idx}`,
     })),
-    ...(cons || []).map((text, idx) => ({
+    ...limitedCons.map((text, idx) => ({
       text,
       type: "bad",
       id: `bad-${idx}`,
     })),
   ];
 
-  const sizes = ["xs", "sm", "md", "lg", "xl"];
+  const sizes = ["sm", "md", "lg"]; // 🆕 크기 단순화 (6개에 맞게)
 
   const getSize = (idx, text) => {
     const seed = text.length + idx;
@@ -950,41 +954,7 @@ const NutritionSection = ({
         )
       )}
 
-      {/* 🆕 좋은 성분 / 주의 성분 태그 */}
-      {(goodComponents.length > 0 || cautionComponents.length > 0) && (
-        <div className="nutrition__tags">
-          {goodComponents.length > 0 && (
-            <div className="nutrition__tag-group">
-              <span className="nutrition__tag-label">👍 좋은 점</span>
-              <div className="nutrition__tag-list">
-                {goodComponents.map((item) => (
-                  <span
-                    key={item.key}
-                    className="nutrition__tag nutrition__tag--good"
-                  >
-                    {item.icon} {item.label}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-          {cautionComponents.length > 0 && (
-            <div className="nutrition__tag-group">
-              <span className="nutrition__tag-label">⚠️ 주의할 점</span>
-              <div className="nutrition__tag-list">
-                {cautionComponents.map((item) => (
-                  <span
-                    key={item.key}
-                    className="nutrition__tag nutrition__tag--caution"
-                  >
-                    {item.icon} {item.label}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      {/* 좋은 성분 / 주의 성분 태그 - 상위 TagCloudSection과 중복으로 삭제됨 */}
 
       <p className="result2-card__analysis">{getNutritionAnalysis()}</p>
     </div>
@@ -1240,7 +1210,7 @@ const DrugInteractionSection = ({
         </div>
       )}
 
-      <p className="result2-card__analysis">{getInteractionAnalysis()}</p>
+      {/* 하단 요약문 - 상단 요약 배너와 중복으로 삭제됨 */}
     </div>
   );
 };
