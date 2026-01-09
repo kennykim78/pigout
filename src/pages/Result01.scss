@@ -223,10 +223,6 @@
     background-color: $color-black;
     color: $color-white;
   }
-  &__recommendations {
-    @include flex-column;
-    gap: 20px;
-  }
 
   // Full analysis overlay styles
   &__full-overlay {

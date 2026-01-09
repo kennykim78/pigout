@@ -1,121 +1,236 @@
-@import '../styles/variables';
-@import '../styles/mixins';
+@import "../styles/variables";
+@import "../styles/mixins";
 
 .main {
-  width: 100%; min-height: 100vh; background-color: $color-primary-yellow; padding: 20px 36px 20px;
+  width: 100%;
+  min-height: 100vh;
+  background-color: $color-primary-yellow;
+  padding: 40px 36px 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 
-  &__header {
+  &__content {
     max-width: 412px;
-    margin: 0 auto 20px;
-    display: flex;
-    justify-content: flex-end;
-    padding: 10px 0;
+    margin: 0 auto;
+    width: 100%;
   }
 
-  &__settings-button {
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 8px;
-    display: flex;
+  &__title {
+    font-family: $font-family;
+    font-size: $font-size-large;
+    font-weight: $font-weight-semibold;
+    color: $color-black;
+    text-align: center;
+    line-height: 1.4;
+    margin-bottom: 40px;
+  }
+
+  &__action-section {
+    @include flex-column;
     align-items: center;
-    justify-content: center;
-    transition: transform 0.2s ease;
-
-    &:hover {
-      transform: scale(1.1);
-    }
-
-    &:active {
-      transform: scale(0.95);
-    }
-
-    .material-symbols-rounded {
-      font-size: 32px;
-      color: $color-black;
-    }
+    gap: 24px;
   }
 
-  &__content { max-width: 412px; margin: 0 auto; }
-  &__title { font-family: $font-family; font-size: $font-size-large; font-weight: $font-weight-semibold; color: $color-black; text-align: center; line-height: 1.4; margin-bottom: 40px; }
-  &__action-section { @include flex-column; align-items: center; gap: 24px; margin-bottom: 60px; }
-  &__camera-circle { width: 100%; @include flex-center; }
-  &__camera-outer { width: 319px; height: 319px; background-color: $color-primary-red; border-radius: 50%; @include flex-center; box-shadow: $shadow-default; }
-  &__camera-inner { width: 175px; height: 175px; background-color: $color-white; border-radius: 50%; position: relative; @include flex-center; box-shadow: $shadow-default; }
-  &__pig-image { position: absolute; top: -70px; width: 160px; height: 160px; z-index: 0;}
-  &__camera-button {
-    width: 100px; height: 100px; background-color: $color-black; border: none; border-radius: 50%; @include flex-column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: $shadow-default; transition: transform 0.2s ease; position: relative; z-index: 1;
-
-    &:hover { transform: scale(1.05); }
-    svg { width: 33px; height: 30px; }
-    .material-symbols-rounded { 
-      font-size: 32px; 
-      color: $color-white;
-      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 48;
-    }
-    span:not(.material-symbols-rounded) { font-family: $font-family; font-size: $font-size-medium; font-weight: $font-weight-medium; color: $color-white; }
+  &__camera-circle {
+    width: 100%;
+    @include flex-center;
   }
-  &__divider { font-family: $font-family; font-size: $font-size-large; font-weight: $font-weight-semibold; color: $color-black; text-align: center; margin: 20px 0; }
-  &__voice-button {
-    width: 101px; height: 101px; background-color: $color-black; border: none; border-radius: 50%; @include flex-column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: $shadow-default; transition: transform 0.2s ease;
 
-    &:hover { transform: scale(1.05); }
-    svg { width: 22px; height: 29px; }
-    .material-symbols-rounded { 
-      font-size: 32px; 
-      color: $color-white;
-      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 48;
-    }
-    span:not(.material-symbols-rounded) { font-family: $font-family; font-size: $font-size-medium; font-weight: $font-weight-medium; color: $color-white; }
-  }
-  &__input-wrapper {
+  &__camera-outer {
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    @include flex-center;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
     position: relative;
-    width: 340px;
-  }
-  &__input {
-    width: 100%; height: 54px; background-color: $color-white; border: 1px solid $color-black; border-radius: $border-radius-lg; padding: 15px 80px 15px 20px; font-family: $font-family; font-size: $font-size-medium; font-weight: $font-weight-medium; color: $color-gray; box-shadow: $shadow-default; outline: none;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    background: #0a0a0a;
 
-    &::placeholder { color: $color-gray; }
-    &:focus { color: $color-black; }
-  }
-  &__save-button {
-    position: absolute; right: 8px; top: 50%; transform: translateY(-50%); height: 38px; padding: 0 20px; background-color: $color-black; border: none; border-radius: 30px; font-family: $font-family; font-size: $font-size-medium; font-weight: $font-weight-medium; color: $color-white; cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
+    &--has-image {
+      background: transparent;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 
-    &:hover:not(:disabled) { background-color: lighten($color-black, 10%); }
-    &:active:not(:disabled) { transform: translateY(-50%) scale(0.95); }
-    &:disabled { opacity: 0.5; cursor: not-allowed; }
+      .main__gradient-container {
+        display: none;
+      }
+    }
   }
 
-  &__preview-overlay {
-    position: fixed;
+  // 그라데이션 버블 컨테이너 - SVG 필터 적용
+  &__gradient-container {
+    position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.8);
-    @include flex-center;
-    z-index: 1000;
-    animation: fadeIn 0.3s ease;
+    filter: url(#goo-filter);
+    overflow: hidden;
+    border-radius: 50%;
   }
 
-  &__preview-modal {
+  // 개별 그라데이션 버블
+  &__gradient-bubble {
+    position: absolute;
+    border-radius: 50%;
+    mix-blend-mode: hard-light;
+    opacity: 0.9;
+
+    // 버블 1 - 큰 퍼플
+    &--1 {
+      width: 180px;
+      height: 180px;
+      background: radial-gradient(
+        circle at 50% 50%,
+        #8b45a0 0%,
+        #4a1942 50%,
+        transparent 70%
+      );
+      top: -20%;
+      left: -10%;
+      animation: bubbleFloat1 8s ease-in-out infinite;
+    }
+
+    // 버블 2 - 중간 레드
+    &--2 {
+      width: 150px;
+      height: 150px;
+      background: radial-gradient(
+        circle at 50% 50%,
+        #c2185b 0%,
+        #5c1a3b 50%,
+        transparent 70%
+      );
+      top: 60%;
+      right: -15%;
+      animation: bubbleFloat2 10s ease-in-out infinite;
+      animation-delay: -2s;
+    }
+
+    // 버블 3 - 작은 딥퍼플
+    &--3 {
+      width: 120px;
+      height: 120px;
+      background: radial-gradient(
+        circle at 50% 50%,
+        #7b1fa2 0%,
+        #2d1b4e 50%,
+        transparent 70%
+      );
+      bottom: -10%;
+      left: 20%;
+      animation: bubbleFloat3 7s ease-in-out infinite;
+      animation-delay: -4s;
+    }
+
+    // 버블 4 - 중간 마젠타
+    &--4 {
+      width: 100px;
+      height: 100px;
+      background: radial-gradient(
+        circle at 50% 50%,
+        #e91e63 0%,
+        #880e4f 50%,
+        transparent 70%
+      );
+      top: 30%;
+      left: 50%;
+      animation: bubbleFloat4 9s ease-in-out infinite;
+      animation-delay: -1s;
+    }
+
+    // 버블 5 - 작은 바이올렛
+    &--5 {
+      width: 80px;
+      height: 80px;
+      background: radial-gradient(
+        circle at 50% 50%,
+        #9c27b0 0%,
+        #4a148c 50%,
+        transparent 70%
+      );
+      top: 10%;
+      right: 20%;
+      animation: bubbleFloat5 6s ease-in-out infinite;
+      animation-delay: -3s;
+    }
+  }
+
+  &__camera-inner {
+    width: 160px;
+    height: 160px;
+    background-color: $color-white;
+    border-radius: 50%;
     position: relative;
-    width: 90%;
-    max-width: 500px;
-    background-color: $color-primary-yellow;
-    border-radius: $border-radius-lg;
-    padding: 40px 30px 30px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-    animation: slideUp 0.3s ease;
+    @include flex-center;
+    box-shadow: $shadow-default;
   }
 
-  &__preview-close {
+  &__pig-image {
+    position: absolute;
+    top: -60px;
+    width: 140px;
+    height: 140px;
+    z-index: 0;
+  }
+
+  &__camera-button {
+    width: 90px;
+    height: 90px;
+    background-color: $color-black;
+    border: none;
+    border-radius: 50%;
+    @include flex-column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: $shadow-default;
+    transition: transform 0.2s ease;
+    position: relative;
+    z-index: 1;
+
+    &:hover {
+      transform: scale(1.05);
+    }
+    .material-symbols-rounded {
+      font-size: 28px;
+      color: $color-white;
+      font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 48;
+    }
+    span:not(.material-symbols-rounded) {
+      font-family: $font-family;
+      font-size: $font-size-small;
+      font-weight: $font-weight-medium;
+      color: $color-white;
+    }
+  }
+
+  // 이미지 미리보기 (빨간 원 안에)
+  &__camera-preview {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+
+  &__camera-preview-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+
+  &__camera-clear {
     position: absolute;
     top: 12px;
     right: 12px;
-    width: 40px;
-    height: 40px;
-    background-color: rgba(0, 0, 0, 0.6);
+    width: 36px;
+    height: 36px;
+    background-color: rgba(0, 0, 0, 0.7);
     border: none;
     border-radius: 50%;
     @include flex-center;
@@ -124,112 +239,124 @@
     z-index: 10;
 
     &:hover {
-      background-color: rgba(0, 0, 0, 0.8);
+      background-color: rgba(0, 0, 0, 0.9);
     }
 
     .material-symbols-rounded {
-      font-size: 24px;
+      font-size: 20px;
       color: $color-white;
     }
   }
 
-  &__preview-content {
-    @include flex-column;
-    align-items: center;
-    gap: 24px;
-  }
-
-  &__preview-image {
-    width: 100%;
-    max-width: 350px;
-    height: 300px;
-    object-fit: cover;
-    border-radius: $border-radius-md;
-    box-shadow: $shadow-default;
-  }
-
-  &__preview-question {
+  // AI 감지 안내 문구
+  &__ai-notice {
+    font-family: $font-family;
+    font-size: $font-size-small;
+    font-weight: $font-weight-medium;
+    color: $color-primary-red;
     text-align: center;
-    
-    p {
-      margin: 0;
-      font-family: $font-family;
-      font-size: $font-size-large;
-      font-weight: $font-weight-semibold;
-      color: $color-black;
-      line-height: 1.5;
+    margin: 0;
+    padding: 8px 16px;
+    background-color: rgba($color-primary-red, 0.1);
+    border-radius: $border-radius-md;
+    animation: fadeIn 0.3s ease;
+  }
+
+  // 인풋 영역
+  &__input-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 340px;
+  }
+
+  &__input {
+    width: 100%;
+    height: 54px;
+    background-color: $color-white;
+    border: 2px solid $color-black;
+    border-radius: $border-radius-lg;
+    padding: 15px 60px 15px 20px;
+    font-family: $font-family;
+    font-size: $font-size-medium;
+    font-weight: $font-weight-medium;
+    color: $color-black;
+    box-shadow: $shadow-default;
+    outline: none;
+    transition: border-color 0.2s ease;
+
+    &::placeholder {
+      color: $color-gray;
+    }
+    &:focus {
+      border-color: $color-primary-red;
     }
   }
 
-  &__preview-food-name {
-    font-size: $font-size-xxlarge !important;
-    color: $color-primary-red !important;
-    margin: 8px 0 !important;
+  // 음성 입력 버튼 (인풋 내부)
+  &__voice-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    background-color: $color-black;
+    border: none;
+    border-radius: 50%;
+    @include flex-center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background-color: lighten($color-black, 15%);
+      transform: translateY(-50%) scale(1.05);
+    }
+
+    &--listening {
+      background-color: $color-primary-red;
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    .material-symbols-rounded {
+      font-size: 22px;
+      color: $color-white;
+      font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 48;
+    }
   }
 
-  &__preview-buttons {
-    display: flex;
-    gap: 16px;
+  // 분석하기 버튼
+  &__analyze-button {
     width: 100%;
-    max-width: 350px;
-  }
-
-  &__preview-button {
-    flex: 1;
-    height: 54px;
+    max-width: 340px;
+    height: 60px;
+    background: linear-gradient(
+      135deg,
+      $color-primary-red 0%,
+      darken($color-primary-red, 10%) 100%
+    );
     border: none;
     border-radius: $border-radius-lg;
     font-family: $font-family;
-    font-size: $font-size-large;
-    font-weight: $font-weight-semibold;
+    font-size: $font-size-xlarge;
+    font-weight: $font-weight-black;
+    color: $color-white;
     cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: $shadow-default;
+    box-shadow: 0 6px 20px rgba($color-primary-red, 0.4);
+    transition: all 0.3s ease;
+    animation: slideUp 0.4s ease;
 
-    &--no {
-      background-color: $color-white;
-      color: $color-black;
-
-      &:hover {
-        background-color: darken($color-white, 5%);
-        transform: translateY(-2px);
-      }
+    &:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 30px rgba($color-primary-red, 0.5);
     }
 
-    &--yes {
-      background-color: $color-black;
-      color: $color-white;
-
-      &:hover {
-        background-color: lighten($color-black, 10%);
-        transform: translateY(-2px);
-      }
+    &:active:not(:disabled) {
+      transform: translateY(0);
     }
 
-    &:active {
-      transform: translateY(0) !important;
-    }
-  }
-
-  &__food-name-display {
-    margin-top: 16px;
-    padding: 12px 20px;
-    background-color: $color-white;
-    border-radius: $border-radius-md;
-    box-shadow: $shadow-default;
-    text-align: center;
-
-    p {
-      margin: 0;
-      font-family: $font-family;
-      font-size: $font-size-medium;
-      font-weight: $font-weight-medium;
-      color: $color-black;
-
-      strong {
-        color: $color-primary-red;
-        font-weight: $font-weight-semibold;
-      }
+    &:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
     }
   }
 
@@ -374,13 +501,6 @@
     margin: 0;
     opacity: 0.8;
   }
-
-  &__recommendations { 
-    @include flex-column; 
-    gap: 20px; 
-    justify-content: center; 
-    align-items: center;
-  }
 }
 
 @keyframes fadeIn {
@@ -404,7 +524,8 @@
 }
 
 @keyframes bounce {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0);
   }
   50% {
@@ -422,7 +543,8 @@
 }
 
 @keyframes pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
   }
   50% {
@@ -438,5 +560,74 @@
   to {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+// Morphing Gradient Bubble 애니메이션들
+@keyframes bubbleFloat1 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  25% {
+    transform: translate(60px, 80px) scale(1.1);
+  }
+  50% {
+    transform: translate(120px, 40px) scale(0.9);
+  }
+  75% {
+    transform: translate(40px, 100px) scale(1.05);
+  }
+}
+
+@keyframes bubbleFloat2 {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(-80px, -60px) rotate(120deg);
+  }
+  66% {
+    transform: translate(-40px, 40px) rotate(240deg);
+  }
+}
+
+@keyframes bubbleFloat3 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(80px, -100px) scale(1.2);
+  }
+}
+
+@keyframes bubbleFloat4 {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-60px, 40px);
+  }
+  50% {
+    transform: translate(-100px, -20px);
+  }
+  75% {
+    transform: translate(-40px, -60px);
+  }
+}
+
+@keyframes bubbleFloat5 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate(-40px, 60px) scale(1.15) rotate(120deg);
+  }
+  66% {
+    transform: translate(30px, 30px) scale(0.95) rotate(240deg);
   }
 }

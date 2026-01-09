@@ -1,8 +1,6 @@
 import "./Main.scss";
 import imgphoto from "../assets/images/img_photo.png";
-import img_travel from "../assets/images/img_travel.png";
-import img_run from "../assets/images/img_run.png";
-import RecommendationCard from "../components/RecommendationCard";
+
 import NoMedicineAlertModal from "../components/NoMedicineAlertModal";
 import ImageSourceModal from "../components/ImageSourceModal";
 import { useRef, useState, useEffect } from "react";
@@ -29,6 +27,7 @@ const Main = () => {
   const [showNoMedicineModal, setShowNoMedicineModal] = useState(false);
   const [showImageSourceModal, setShowImageSourceModal] = useState(false);
   const [savedMedicinesCount, setSavedMedicinesCount] = useState(0);
+  const [isAiDetected, setIsAiDetected] = useState(false); // AI가 음식명을 감지했는지 여부
   const navigate = useNavigate();
 
   // 페이지 로드 시 복용 중인 약 개수 확인
@@ -81,6 +80,16 @@ const Main = () => {
     galleryInputRef.current?.click();
   };
 
+  // 이미지 초기화 함수
+  const handleClearImage = () => {
+    setSelectedImage(null);
+    setPreviewUrl(null);
+    setVoiceText("");
+    setIsAiDetected(false);
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
+    if (galleryInputRef.current) galleryInputRef.current.value = "";
+  };
+
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -94,6 +103,10 @@ const Main = () => {
 
         // 압축된 파일 저장
         setSelectedImage(compressedFile);
+
+        // 미리보기 URL 생성 (빨간 원에 표시)
+        const url = URL.createObjectURL(compressedFile);
+        setPreviewUrl(url);
 
         // 이미지를 base64로 변환
         const reader = new FileReader();
@@ -116,34 +129,28 @@ const Main = () => {
           console.log("Quick analyze 응답:", data);
           if (data.success && data.foodName) {
             setVoiceText(data.foodName);
+            setIsAiDetected(true);
             console.log("AI가 추출한 음식명:", data.foodName);
           } else if (!data.success) {
             console.warn("이미지 유효성 검증 실패:", data.message);
             alert(data.message || "유효한 음식 이미지가 아닙니다.");
-            setSelectedImage(null);
-            if (cameraInputRef.current) cameraInputRef.current.value = "";
-            if (galleryInputRef.current) galleryInputRef.current.value = "";
+            handleClearImage();
             return;
           }
         } else {
           console.error("Quick analyze API 오류:", response.status);
           // API 실패 시 기본 텍스트 사용
           setVoiceText("이 음식");
+          setIsAiDetected(true);
         }
       } catch (error) {
         console.error("음식명 추출 실패:", error);
         // 에러 시 기본 텍스트 사용
         setVoiceText("이 음식");
+        setIsAiDetected(true);
       } finally {
         setIsLoading(false);
       }
-
-      // AI 분석 완료 후 미리보기 URL 생성 (팝업 표시)
-      // compressedFile이 있으면 그것으로 URL 생성
-      const compressedFile = await compressImage(file, 50 * 1024);
-      const url = URL.createObjectURL(compressedFile);
-      setPreviewUrl(url);
-      console.log("미리보기 URL 설정 완료:", url);
     }
   };
 
@@ -236,6 +243,7 @@ const Main = () => {
       const transcript = event.results[0][0].transcript;
       console.log("인식된 텍스트:", transcript);
       setVoiceText(transcript);
+      setIsAiDetected(false); // 음성 입력은 AI 감지가 아님
       setIsListening(false);
     };
 
@@ -262,7 +270,8 @@ const Main = () => {
     return savedMedicinesCount > 0;
   };
 
-  const handleSaveClick = async () => {
+  // 분석하기 버튼 클릭
+  const handleAnalyzeClick = async () => {
     if (!voiceText.trim() && !selectedImage) {
       alert("음식 이름을 입력하거나 사진을 선택해주세요.");
       return;
@@ -454,10 +463,7 @@ const Main = () => {
         // 이미지 유효성 검증 실패
         alert(errorMessage);
         // 이미지 초기화
-        setSelectedImage(null);
-        setPreviewUrl(null);
-        if (cameraInputRef.current) cameraInputRef.current.value = "";
-        if (galleryInputRef.current) galleryInputRef.current.value = "";
+        handleClearImage();
       } else {
         alert(`분석 오류: ${errorMessage}\n\n다시 시도해주세요.`);
       }
@@ -478,6 +484,9 @@ const Main = () => {
     navigate("/medicine");
   };
 
+  // 분석 가능 여부 체크
+  const canAnalyze = voiceText.trim() || selectedImage;
+
   return (
     <div className="main">
       <div className="main__content">
@@ -488,71 +497,134 @@ const Main = () => {
         </h1>
 
         <div className="main__action-section">
+          {/* 카메라 촬영 영역 */}
           <div className="main__camera-circle">
-            <div className="main__camera-outer">
-              <div className="main__camera-inner">
-                <img src={imgphoto} alt="Pig" className="main__pig-image" />
-                <button
-                  className="main__camera-button"
-                  onClick={handleCameraClick}
-                >
-                  <span className="material-symbols-rounded">photo_camera</span>
-                  <span>촬영</span>
-                </button>
-                {/* 카메라 촬영용 input */}
-                <input
-                  ref={cameraInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  style={{ display: "none" }}
-                  onChange={handleFileChange}
-                />
-                {/* 갤러리 선택용 input (capture 속성 없음) */}
-                <input
-                  ref={galleryInputRef}
-                  type="file"
-                  accept="image/*"
-                  style={{ display: "none" }}
-                  onChange={handleFileChange}
-                />
-              </div>
+            {/* SVG 필터 정의 - Goo/Morphing 효과 */}
+            <svg style={{ position: "absolute", width: 0, height: 0 }}>
+              <defs>
+                <filter id="goo-filter">
+                  <feGaussianBlur
+                    in="SourceGraphic"
+                    stdDeviation="10"
+                    result="blur"
+                  />
+                  <feColorMatrix
+                    in="blur"
+                    mode="matrix"
+                    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"
+                    result="goo"
+                  />
+                  <feBlend in="SourceGraphic" in2="goo" />
+                </filter>
+              </defs>
+            </svg>
+
+            <div
+              className={`main__camera-outer ${
+                previewUrl ? "main__camera-outer--has-image" : ""
+              }`}
+            >
+              {/* 몽환적인 그라데이션 버블들 - 이미지가 없을 때만 표시 */}
+              {!previewUrl && (
+                <div className="main__gradient-container">
+                  <div className="main__gradient-bubble main__gradient-bubble--1"></div>
+                  <div className="main__gradient-bubble main__gradient-bubble--2"></div>
+                  <div className="main__gradient-bubble main__gradient-bubble--3"></div>
+                  <div className="main__gradient-bubble main__gradient-bubble--4"></div>
+                  <div className="main__gradient-bubble main__gradient-bubble--5"></div>
+                </div>
+              )}
+
+              {/* 이미지가 있으면 이미지 표시, 없으면 기존 촬영 버튼 */}
+              {previewUrl ? (
+                <div className="main__camera-preview">
+                  <img
+                    src={previewUrl}
+                    alt="촬영한 음식"
+                    className="main__camera-preview-image"
+                  />
+                  <button
+                    className="main__camera-clear"
+                    onClick={handleClearImage}
+                  >
+                    <span className="material-symbols-rounded">close</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="main__camera-inner">
+                  <img src={imgphoto} alt="Pig" className="main__pig-image" />
+                  <button
+                    className="main__camera-button"
+                    onClick={handleCameraClick}
+                  >
+                    <span className="material-symbols-rounded">
+                      photo_camera
+                    </span>
+                    <span>촬영</span>
+                  </button>
+                </div>
+              )}
+              {/* 카메라 촬영용 input */}
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                style={{ display: "none" }}
+                onChange={handleFileChange}
+              />
+              {/* 갤러리 선택용 input (capture 속성 없음) */}
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: "none" }}
+                onChange={handleFileChange}
+              />
             </div>
           </div>
 
-          <p className="main__divider">또는</p>
+          {/* AI 감지 안내 문구 */}
+          {isAiDetected && (
+            <p className="main__ai-notice">
+              ⚠️ AI가 분석한 음식명은 틀릴 수 있습니다. 직접 수정해주세요.
+            </p>
+          )}
 
-          <button className="main__voice-button" onClick={handleVoiceClick}>
-            <span className="material-symbols-rounded">
-              {isListening ? "mic" : "mic"}
-            </span>
-            <span>{isListening ? "듣는 중..." : "말하기"}</span>
-          </button>
-
+          {/* 음식 이름 입력 영역 */}
           <div className="main__input-wrapper">
             <input
               type="text"
               className="main__input"
-              placeholder="직접입력"
+              placeholder="음식 이름을 입력하세요"
               value={voiceText}
-              onChange={(e) => setVoiceText(e.target.value)}
+              onChange={(e) => {
+                setVoiceText(e.target.value);
+                if (isAiDetected) setIsAiDetected(false); // 수정하면 AI 감지 해제
+              }}
             />
             <button
-              className="main__save-button"
-              disabled={!voiceText.trim() && !selectedImage}
-              onClick={handleSaveClick}
+              className={`main__voice-btn ${
+                isListening ? "main__voice-btn--listening" : ""
+              }`}
+              onClick={handleVoiceClick}
+              aria-label="음성 입력"
             >
-              저장
+              <span className="material-symbols-rounded">
+                {isListening ? "graphic_eq" : "mic"}
+              </span>
             </button>
           </div>
 
-          {/* 음식 이름 표시 */}
-          {voiceText && (
-            <div className="main__food-name-display">
-              <p>
-                음식: <strong>{voiceText}</strong>
-              </p>
-            </div>
+          {/* 분석하기 버튼 - 이미지 또는 텍스트가 있을 때만 표시 */}
+          {canAnalyze && (
+            <button
+              className="main__analyze-button"
+              onClick={handleAnalyzeClick}
+              disabled={isLoading}
+            >
+              {isLoading ? "분석 중..." : "🐷 분석하기!"}
+            </button>
           )}
         </div>
 
@@ -574,7 +646,7 @@ const Main = () => {
                   <h2>먹어도돼지가 열심히 분석 중입니다!</h2>
                   <div className="main__loading-steps">
                     <p className="main__loading-step">
-                      � 입력한 음식 확인 중...
+                      🔍 입력한 음식 확인 중...
                     </p>
                     <p className="main__loading-step">
                       📊 영양 성분 분석 중...
@@ -599,64 +671,6 @@ const Main = () => {
           </div>
         )}
 
-        {/* 이미지 미리보기 풀 레이어 팝업 - 로딩 중이 아닐 때만 표시 */}
-        {previewUrl && !isLoading && (
-          <div className="main__preview-overlay">
-            <div className="main__preview-modal">
-              <button
-                className="main__preview-close"
-                onClick={() => {
-                  setSelectedImage(null);
-                  setPreviewUrl(null);
-                  if (cameraInputRef.current) cameraInputRef.current.value = "";
-                  if (galleryInputRef.current)
-                    galleryInputRef.current.value = "";
-                }}
-              >
-                <span className="material-symbols-rounded">close</span>
-              </button>
-
-              <div className="main__preview-content">
-                <img
-                  src={previewUrl}
-                  alt="선택한 음식"
-                  className="main__preview-image"
-                />
-
-                <div className="main__preview-question">
-                  <p>선택하신 이미지가</p>
-                  <p className="main__preview-food-name">
-                    [{voiceText || "이 음식"}]
-                  </p>
-                  <p>이 맞습니까?</p>
-                </div>
-
-                <div className="main__preview-buttons">
-                  <button
-                    className="main__preview-button main__preview-button--no"
-                    onClick={() => {
-                      setSelectedImage(null);
-                      setPreviewUrl(null);
-                      if (cameraInputRef.current)
-                        cameraInputRef.current.value = "";
-                      if (galleryInputRef.current)
-                        galleryInputRef.current.value = "";
-                    }}
-                  >
-                    아니오
-                  </button>
-                  <button
-                    className="main__preview-button main__preview-button--yes"
-                    onClick={handleSaveClick}
-                  >
-                    예
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* 복용 중인 약 없음 알럿 모달 */}
         <NoMedicineAlertModal
           isOpen={showNoMedicineModal}
@@ -671,19 +685,6 @@ const Main = () => {
           onSelectCamera={handleSelectCamera}
           onSelectGallery={handleSelectGallery}
         />
-
-        <div className="main__recommendations">
-          <RecommendationCard
-            image={img_travel}
-            title="하루하루 세계 민간요법"
-            alt="하루하루 세계 민간요법"
-          />
-          <RecommendationCard
-            image={img_run}
-            title="하루하루 추천 운동법"
-            alt="하루하루 추천 운동법"
-          />
-        </div>
       </div>
     </div>
   );
