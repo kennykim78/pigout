@@ -826,7 +826,7 @@ const Medicine = () => {
     console.log("[약물 상관관계 분석] 분석 페이지로 이동...");
 
     // 상세 분석 페이지로 이동 (분석은 해당 페이지에서 직접 스트리밍으로 수행)
-    navigate("/medicine-analysis", {
+    navigate("/medicine/analysis", {
       state: {
         medicines: medicines,
       },

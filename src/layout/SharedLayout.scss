@@ -2,65 +2,103 @@
 
 .shared-layout {
   min-height: 100vh;
-  padding-bottom: 80px;
+  padding-bottom: 100px;
   background-color: #f8f9fa;
+
+  &__content {
+    // 컨텐츠 영역 스타일
+    width: 100%;
+  }
 
   &__banner {
     position: fixed;
     bottom: 0;
     left: 0;
     width: 100%;
-    background-color: rgba(0, 0, 0, 0.9);
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
     padding: 16px 20px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 12px;
     z-index: 1000;
-    box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.2);
     backdrop-filter: blur(10px);
 
-    // 모바일 대응 max-width (앱 컨테이너 기준이 있다면 맞춤)
-    // max-width: 412px;
-    // margin: 0 auto;
-    // left: 50%;
-    // transform: translateX(-50%);
+    .banner-logo {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+
+      .logo-icon {
+        font-size: 28px;
+      }
+
+      .logo-text {
+        font-size: 14px;
+        font-weight: 800;
+        color: #fff;
+        display: none; // 모바일에서 공간 절약
+
+        @media (min-width: 400px) {
+          display: block;
+        }
+      }
+    }
 
     .banner-text {
+      flex: 1;
       color: white;
 
       .main-text {
-        font-size: 15px;
+        font-size: 14px;
         font-weight: 700;
         margin: 0;
         margin-bottom: 2px;
       }
 
       .sub-text {
-        font-size: 12px;
-        color: #ccc;
+        font-size: 11px;
+        color: #aaa;
         margin: 0;
       }
     }
 
-    .download-btn {
-      background-color: $color-primary-yellow;
+    .install-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(
+        135deg,
+        $color-primary-yellow 0%,
+        #ffc800 100%
+      );
       color: $color-black;
       border: none;
-      padding: 10px 20px;
-      border-radius: 20px;
+      padding: 12px 20px;
+      border-radius: 25px;
       font-size: 14px;
       font-weight: 700;
       font-family: $font-family;
       cursor: pointer;
-      transition: transform 0.2s;
+      transition: all 0.2s ease;
       white-space: nowrap;
+      box-shadow: 0 4px 15px rgba(255, 200, 0, 0.3);
+
+      &__icon {
+        font-size: 16px;
+      }
+
+      &__text {
+        font-weight: inherit;
+      }
 
       &:hover {
         transform: scale(1.05);
+        box-shadow: 0 6px 20px rgba(255, 200, 0, 0.4);
       }
 
       &:active {
-        transform: scale(0.95);
+        transform: scale(0.98);
       }
     }
   }

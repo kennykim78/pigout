@@ -65,6 +65,12 @@ const Result01 = () => {
         console.log("상세 분석 설정:", location.state.detailedAnalysis);
         setDetailedAnalysis(location.state.detailedAnalysis);
       }
+
+      // 🆕 히스토리에서 온 경우 API로 데이터 로드
+      if (location.state.fromHistory && location.state.analysisId) {
+        console.log("[Result01] 히스토리에서 진입 - API로 데이터 로드");
+        loadAnalysisFromHistory(location.state.analysisId);
+      }
     } else {
       console.warn("Result01 - location.state가 없습니다!");
     }
@@ -76,6 +82,52 @@ const Result01 = () => {
       }
     };
   }, [location.state]);
+
+  // 🆕 히스토리에서 온 경우 API로 분석 데이터 로드
+  const loadAnalysisFromHistory = async (id) => {
+    try {
+      console.log("[Result01] API 호출 - analysisId:", id);
+      const { getFoodAnalysis } = await import("../services/api");
+      const result = await getFoodAnalysis(id);
+
+      console.log("[Result01] API 응답:", result);
+
+      if (result) {
+        // 점수 설정 (API에서 받은 값 우선)
+        const apiScore = result.score ?? result.detailedAnalysis?.score;
+        if (apiScore !== undefined) {
+          console.log("[Result01] 점수 설정:", apiScore);
+          setScore(apiScore);
+        }
+
+        // 분석 내용 설정 (API에서 받은 값 우선)
+        const apiAnalysis =
+          result.analysis ||
+          result.briefSummary ||
+          result.detailedAnalysis?.summary;
+        if (apiAnalysis) {
+          console.log(
+            "[Result01] 분석 내용 설정:",
+            apiAnalysis.substring(0, 50)
+          );
+          setAnalysis(apiAnalysis);
+        }
+
+        // 이미지 URL 설정
+        if (result.imageUrl) {
+          setFoodImage(result.imageUrl);
+        }
+
+        // 상세 분석 설정
+        if (result.detailedAnalysis) {
+          console.log("[Result01] 상세 분석 설정");
+          setDetailedAnalysis(result.detailedAnalysis);
+        }
+      }
+    } catch (error) {
+      console.error("[Result01] API 호출 실패:", error);
+    }
+  };
 
   // 수명 일수 계산
   const lifeDays = scoreToLifeDays(score);
