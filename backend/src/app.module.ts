@@ -10,6 +10,7 @@ import { OpenDataModule } from "./opendata/opendata.module";
 import { UsersModule } from "./users/users.module";
 import { ImageModule } from "./image/image.module";
 import { LoungeModule } from "./lounge/lounge.module";
+import { AuthModule } from "./auth/auth.module";
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { LoungeModule } from "./lounge/lounge.module";
     SupabaseModule,
     OpenDataModule,
     UsersModule,
+    AuthModule,
     FoodModule,
     AiModule,
     RecommendationModule, // Replaces RewardModule

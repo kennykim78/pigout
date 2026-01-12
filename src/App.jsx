@@ -2,6 +2,8 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import IntroSplash from "./pages/IntroSplash";
 import ProfileSetup from "./pages/ProfileSetup";
 import SelectOption from "./pages/SelectOption";
+import LoginPage from "./pages/LoginPage";
+import SignupPage from "./pages/SignupPage";
 import Main from "./pages/Main";
 import Medicine from "./pages/Medicine";
 import MedicineAdd from "./pages/MedicineAdd";
@@ -57,11 +59,15 @@ function App() {
         {/* 설정 페이지 */}
         <Route path="/settings" element={<Settings />} />
 
-        {/* 🆕 소셜 공유 페이지 (Shared Layout 적용) */}
+        {/* 소셜 공유 페이지 (Shared Layout 적용) */}
         <Route path="/share" element={<SharedLayout />}>
           <Route path="food/:id" element={<SharedFoodResult />} />
           <Route path="medicine/:id" element={<SharedMedicineResult />} />
         </Route>
+
+        {/* 🆕 회원가입/로그인 (네비게이션 바 없음) */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
       </Routes>
     </Router>
   );

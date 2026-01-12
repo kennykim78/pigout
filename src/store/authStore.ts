@@ -1,4 +1,5 @@
-import { create } from 'zustand';
+import { create } from "zustand";
+import { loginSocial } from "../services/api";
 
 interface UserProfile {
   id: string;
@@ -18,6 +19,7 @@ interface AuthStore {
   // Actions
   setUser: (user: UserProfile | null) => void;
   updateDiseases: (diseases: string[]) => void;
+  login: (provider: string, token: string) => Promise<void>;
   logout: () => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
@@ -39,6 +41,21 @@ export const useAuthStore = create<AuthStore>((set) => ({
     set((state) => ({
       user: state.user ? { ...state.user, diseases } : null,
     })),
+
+  login: async (provider, token) => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await loginSocial(provider, token);
+      if (response && response.user) {
+        set({ user: response.user, isAuthenticated: true, isLoading: false });
+      } else {
+        throw new Error("Login failed: No user data");
+      }
+    } catch (error: any) {
+      set({ error: error.message || "Login failed", isLoading: false });
+      throw error;
+    }
+  },
 
   logout: () =>
     set({

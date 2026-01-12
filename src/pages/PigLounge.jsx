@@ -12,10 +12,17 @@ import {
   markAllNotificationsAsRead,
 } from "../services/api";
 import { getDeviceId } from "../utils/deviceId";
+import AuthRecommendationModal from "../components/AuthRecommendationModal";
+import { useAuthStore } from "../store/authStore";
 import "./PigLounge.scss";
 
 const PigLounge = () => {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
+
+  // 인증 팝업 상태
+  const [showAuthPopup, setShowAuthPopup] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null); // 'write' | 'comment'
   const [feedItems, setFeedItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState(null);
@@ -389,6 +396,43 @@ const PigLounge = () => {
     return date.toLocaleDateString();
   };
 
+  // 글쓰기 버튼 클릭 핸들러
+  const handleWriteClick = () => {
+    // 1. 이미 로그인된 사용자는 바로 이동
+    if (user) {
+      navigate("/lounge/write");
+      return;
+    }
+
+    // 2. 오늘 하루 그만보기 체크 여부 확인
+    const hidePopupUntil = localStorage.getItem("pigout_hide_auth_popup");
+    if (hidePopupUntil && Number(hidePopupUntil) > new Date().getTime()) {
+      navigate("/lounge/write");
+      return;
+    }
+
+    // 3. 팝업 표시
+    setPendingAction("write");
+    setShowAuthPopup(true);
+  };
+
+  // 비회원으로 계속하기
+  const handleAuthContinue = () => {
+    setShowAuthPopup(false);
+    if (pendingAction === "write") {
+      navigate("/lounge/write");
+    }
+    // 댓글 등 다른 액션인 경우 여기서 처리 (추후 확장)
+    setPendingAction(null);
+  };
+
+  // 회원가입으로 이동
+  const handleAuthSignup = () => {
+    setShowAuthPopup(false);
+    navigate("/signup");
+    setPendingAction(null);
+  };
+
   return (
     <div className="pig-lounge">
       <header className="pig-lounge__header">
@@ -679,12 +723,17 @@ const PigLounge = () => {
         </div>
       </div>
 
-      <button
-        className="pig-lounge__write-btn"
-        onClick={() => navigate("/lounge/write")}
-      >
+      <button className="pig-lounge__write-btn" onClick={handleWriteClick}>
         <span className="material-symbols-rounded">edit</span>
       </button>
+
+      {/* 인증 권유 팝업 */}
+      <AuthRecommendationModal
+        isOpen={showAuthPopup}
+        onClose={() => setShowAuthPopup(false)}
+        onContinue={handleAuthContinue}
+        onSignup={handleAuthSignup}
+      />
     </div>
   );
 };

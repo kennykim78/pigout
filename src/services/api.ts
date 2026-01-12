@@ -29,6 +29,18 @@ apiClient.interceptors.request.use((config) => {
 // 사용자/기기 관리 API
 // ============================================
 
+// 소셜 로그인 (카카오, 네이버, 구글)
+export const loginSocial = async (provider: string, token: string) => {
+  const deviceId = getDeviceId();
+  const response = await apiClient.post("/auth/login/social", {
+    provider,
+    token,
+    deviceId,
+  });
+  console.log("[API] Social Login Response:", response.data);
+  return response.data;
+};
+
 // 기기 등록 또는 조회 (첫 접속 시 자동 호출)
 export const registerDevice = async () => {
   const deviceId = getDeviceId();
