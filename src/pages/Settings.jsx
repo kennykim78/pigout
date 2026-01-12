@@ -2,6 +2,12 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import { getCurrentUser, updateUserProfile } from "../services/api";
+import {
+  getUserProfile,
+  getSelectedDiseases,
+  saveUserProfile,
+  saveSelectedDiseases,
+} from "../utils/deviceId";
 import "./Settings.scss";
 
 const Settings = () => {
@@ -15,7 +21,6 @@ const Settings = () => {
 
   // 설정 상태
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [darkModeEnabled, setDarkModeEnabled] = useState(false);
   const [showNicknameModal, setShowNicknameModal] = useState(false);
   const [newNickname, setNewNickname] = useState("");
 
@@ -28,9 +33,57 @@ const Settings = () => {
   const loadProfile = async () => {
     try {
       const data = await getCurrentUser();
+      console.log("[Settings] DB에서 가져온 프로필:", data);
       setProfile(data);
+
+      // DB 데이터가 있으면 로컬 저장소도 동기화
+      if (data) {
+        // 나이/성별 동기화
+        if (data.age && data.gender) {
+          const currentYear = new Date().getFullYear();
+          const birthYear = currentYear - data.age;
+          // 로컬 저장 형식: male/female
+          const genderLocal =
+            data.gender === "남성"
+              ? "male"
+              : data.gender === "여성"
+              ? "female"
+              : data.gender;
+          saveUserProfile({
+            birthYear,
+            gender: genderLocal,
+            age: data.age,
+          });
+          console.log("[Settings] 로컬 프로필 동기화:", {
+            birthYear,
+            gender: genderLocal,
+            age: data.age,
+          });
+        }
+
+        // 질병 정보 동기화
+        if (data.diseases && data.diseases.length > 0) {
+          saveSelectedDiseases(data.diseases);
+          console.log("[Settings] 로컬 질병 정보 동기화:", data.diseases);
+        }
+      }
     } catch (error) {
       console.error("Failed to load profile:", error);
+      // DB 로드 실패 시 로컬 데이터 사용
+      const localProfile = getUserProfile();
+      const localDiseases = getSelectedDiseases();
+      if (localProfile || localDiseases.length > 0) {
+        setProfile({
+          age: localProfile?.age,
+          gender:
+            localProfile?.gender === "male"
+              ? "남성"
+              : localProfile?.gender === "female"
+              ? "여성"
+              : localProfile?.gender,
+          diseases: localDiseases,
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -39,13 +92,9 @@ const Settings = () => {
   const loadSettings = () => {
     // localStorage에서 설정 불러오기
     const savedNotifications = localStorage.getItem("pigout_notifications");
-    const savedDarkMode = localStorage.getItem("pigout_darkmode");
 
     if (savedNotifications !== null) {
       setNotificationsEnabled(savedNotifications === "true");
-    }
-    if (savedDarkMode !== null) {
-      setDarkModeEnabled(savedDarkMode === "true");
     }
   };
 
@@ -53,19 +102,6 @@ const Settings = () => {
     const newValue = !notificationsEnabled;
     setNotificationsEnabled(newValue);
     localStorage.setItem("pigout_notifications", String(newValue));
-  };
-
-  const handleDarkModeToggle = () => {
-    const newValue = !darkModeEnabled;
-    setDarkModeEnabled(newValue);
-    localStorage.setItem("pigout_darkmode", String(newValue));
-
-    // 다크모드 CSS 적용 (추후 확장 가능)
-    if (newValue) {
-      document.documentElement.classList.add("dark-mode");
-    } else {
-      document.documentElement.classList.remove("dark-mode");
-    }
   };
 
   const handleLogout = () => {
@@ -101,19 +137,35 @@ const Settings = () => {
       await updateUserProfile({ nickname: newNickname });
       await loadProfile(); // 프로필 새로고침
       setShowNicknameModal(false);
+      alert("닉네임이 변경되었습니다.");
     } catch (error) {
       console.error("Failed to update nickname:", error);
       alert("닉네임 변경에 실패했습니다.");
     }
   };
 
-  // 사용자 정보 표시
+  // 사용자 정보 표시 (DB 우선, 로컬 폴백)
+  const localProfile = getUserProfile();
+  const localDiseases = getSelectedDiseases();
+
   const displayName =
     profile?.nickname || user?.full_name || user?.nickname || "먹어도돼지";
-  const displayAge = profile?.age || user?.age || "-";
-  const displayGender = profile?.gender || user?.gender || "-";
+  const displayAge = profile?.age || localProfile?.age || "-";
+  const displayGender =
+    profile?.gender ||
+    (localProfile?.gender === "male"
+      ? "남성"
+      : localProfile?.gender === "female"
+      ? "여성"
+      : localProfile?.gender) ||
+    "-";
   const displayDiseases =
-    (profile?.diseases || user?.diseases || []).join(", ") || "없음";
+    (profile?.diseases?.length > 0
+      ? profile.diseases
+      : localDiseases.length > 0
+      ? localDiseases
+      : []
+    ).join(", ") || "없음";
 
   return (
     <div className="settings">
@@ -215,19 +267,6 @@ const Settings = () => {
                 onChange={handleNotificationToggle}
               />
               <label htmlFor="noti-toggle"></label>
-            </div>
-          </div>
-          <div className="settings__menu-item" onClick={handleDarkModeToggle}>
-            <span className="material-symbols-rounded icon">dark_mode</span>
-            <span className="text">다크 모드</span>
-            <div className="toggle">
-              <input
-                type="checkbox"
-                id="dark-toggle"
-                checked={darkModeEnabled}
-                onChange={handleDarkModeToggle}
-              />
-              <label htmlFor="dark-toggle"></label>
             </div>
           </div>
         </section>
