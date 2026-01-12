@@ -28,7 +28,7 @@
     z-index: 0;
 
     path {
-      fill: #26262b;
+      fill: #fff;
     }
   }
 
@@ -64,14 +64,14 @@
     min-width: 50px;
 
     &:hover {
-      color: #9ea0a5;
+      color: #333;
     }
 
     &--active {
-      color: #ffffff;
+      color: #000;
 
       .bottom-nav__icon {
-        color: #ffffff;
+        color: #000;
       }
     }
   }

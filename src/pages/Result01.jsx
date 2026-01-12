@@ -201,29 +201,18 @@ const Result01 = () => {
 
   return (
     <div className="result01">
-      <div className="result01__header">
+      {/* 헤더 - Result2 스타일 통일 */}
+      <header className="result01__header-bar">
         <button className="result01__back-btn" onClick={() => navigate(-1)}>
           <span className="material-symbols-rounded">arrow_back</span>
         </button>
-        <button
-          className="result01__share-btn"
-          onClick={handleShare}
-          style={{
-            position: "absolute",
-            right: "20px",
-            background: "none",
-            border: "none",
-            color: "white",
-            cursor: "pointer",
-          }}
-        >
-          <span
-            className="material-symbols-rounded"
-            style={{ fontSize: "28px" }}
-          >
-            share
-          </span>
+        <button className="result01__share-btn" onClick={handleShare}>
+          <span className="material-symbols-rounded">share</span>
         </button>
+      </header>
+
+      {/* 히어로 섹션 */}
+      <div className="result01__hero">
         <h1 className="result01__food-name">[ {foodName || "음식"} ]</h1>
         <p className="result01__question">드시고 싶은가유?</p>
         {foodImage ? (

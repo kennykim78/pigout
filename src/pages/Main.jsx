@@ -3,7 +3,7 @@ import imgphoto from "../assets/images/img_photo.png";
 
 import NoMedicineAlertModal from "../components/NoMedicineAlertModal";
 import ImageSourceModal from "../components/ImageSourceModal";
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   simpleAnalyzeFoodWithImage,
@@ -14,6 +14,25 @@ import {
 import { useMedicineStore } from "../store/medicineStore";
 import { useAnalysisStore } from "../store/analysisStore";
 import { getUserProfile } from "../utils/deviceId";
+
+// 분석 메시지 정의
+const TEXT_ANALYSIS_MESSAGES = [
+  { name: "공공데이터 분석중입니다.", icon: "📊" },
+  { name: "PigAI가 열심히 분석중입니다.", icon: "🐷" },
+  { name: "영양 성분을 확인하고 있습니다.", icon: "🥗" },
+  { name: "약물 상호작용을 체크합니다.", icon: "💊" },
+  { name: "건강 정보를 수집하고 있습니다.", icon: "🏥" },
+  { name: "최종 결과를 정리합니다.", icon: "✨" },
+];
+
+const IMAGE_ANALYSIS_MESSAGES = [
+  { name: "현재 이미지 분석중입니다.", icon: "📸" },
+  { name: "PigAI가 분석중입니다.", icon: "🐷" },
+  { name: "이미지에서 음식을 인식하고 있습니다.", icon: "🔍" },
+  { name: "영양 정보를 분석합니다.", icon: "🥗" },
+  { name: "이미지 분석결과는 실제 내용과 다를 수 있습니다.", icon: "⚠️" },
+  { name: "최종 결과를 정리합니다.", icon: "✨" },
+];
 
 const Main = () => {
   const cameraInputRef = useRef(null);
@@ -28,7 +47,45 @@ const Main = () => {
   const [showImageSourceModal, setShowImageSourceModal] = useState(false);
   const [savedMedicinesCount, setSavedMedicinesCount] = useState(0);
   const [isAiDetected, setIsAiDetected] = useState(false); // AI가 음식명을 감지했는지 여부
+  const [analysisType, setAnalysisType] = useState(null); // 'text' | 'image'
+  const [analysisStages, setAnalysisStages] = useState([]);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
+  const stageIntervalRef = useRef(null);
   const navigate = useNavigate();
+
+  // 분석 메시지 순환 로직
+  const startMessageCycling = useCallback((isImage) => {
+    const messages = isImage ? IMAGE_ANALYSIS_MESSAGES : TEXT_ANALYSIS_MESSAGES;
+    let currentIndex = 0;
+
+    // 첫 번째 메시지 설정
+    setAnalysisStages([{ key: 0, ...messages[0], status: "loading" }]);
+    setAnalysisProgress(10);
+
+    // 2초마다 다음 메시지로 전환
+    stageIntervalRef.current = setInterval(() => {
+      currentIndex = (currentIndex + 1) % messages.length;
+      const progress = Math.min(10 + (currentIndex + 1) * 15, 90);
+
+      setAnalysisStages([
+        {
+          key: currentIndex,
+          ...messages[currentIndex],
+          status: "loading",
+        },
+      ]);
+      setAnalysisProgress(progress);
+    }, 2000);
+  }, []);
+
+  const stopMessageCycling = useCallback(() => {
+    if (stageIntervalRef.current) {
+      clearInterval(stageIntervalRef.current);
+      stageIntervalRef.current = null;
+    }
+    setAnalysisProgress(100);
+    setAnalysisStages([]);
+  }, []);
 
   // 페이지 로드 시 복용 중인 약 개수 확인
   useEffect(() => {
@@ -300,6 +357,12 @@ const Main = () => {
     console.log("[분석] 저장된 약 개수:", savedMedicinesCount);
 
     setIsLoading(true);
+
+    // 분석 타입 설정 및 메시지 순환 시작
+    const isImageAnalysis = !!selectedImage;
+    setAnalysisType(isImageAnalysis ? "image" : "text");
+    startMessageCycling(isImageAnalysis);
+
     try {
       const foodNameKey = voiceText.trim();
 
@@ -468,7 +531,9 @@ const Main = () => {
         alert(`분석 오류: ${errorMessage}\n\n다시 시도해주세요.`);
       }
     } finally {
+      stopMessageCycling();
       setIsLoading(false);
+      setAnalysisType(null);
     }
   };
 
@@ -543,11 +608,19 @@ const Main = () => {
                     alt="촬영한 음식"
                     className="main__camera-preview-image"
                   />
+                  {/* 닫기 버튼 (우측 상단) */}
                   <button
                     className="main__camera-clear"
                     onClick={handleClearImage}
                   >
                     <span className="material-symbols-rounded">close</span>
+                  </button>
+                  {/* 재촬영 버튼 (하단 중앙) */}
+                  <button
+                    className="main__camera-retake"
+                    onClick={handleCameraClick}
+                  >
+                    <span>재촬영</span>
                   </button>
                 </div>
               ) : (
@@ -628,45 +701,33 @@ const Main = () => {
           )}
         </div>
 
-        {/* 전체 화면 로딩 레이어 팝업 */}
+        {/* 분석 중 레이어 팝업 - NoMedicineAlertModal 스타일 */}
         {isLoading && (
-          <div className="main__loading-overlay">
-            <div className="main__loading-modal">
-              <div className="main__loading-content">
-                <div className="main__loading-pig-animation">
-                  <img
-                    src={imgphoto}
-                    alt="Loading"
-                    className="main__loading-pig"
-                  />
-                  <div className="main__loading-spinner"></div>
-                </div>
-
-                <div className="main__loading-text">
-                  <h2>먹어도돼지가 열심히 분석 중입니다!</h2>
-                  <div className="main__loading-steps">
-                    <p className="main__loading-step">
-                      🔍 입력한 음식 확인 중...
-                    </p>
-                    <p className="main__loading-step">
-                      📊 영양 성분 분석 중...
-                    </p>
-                    <p className="main__loading-step">
-                      📚 건강 자료 조사 중...
-                    </p>
-                  </div>
-                </div>
-
-                {/* 광고 배치 영역 */}
-                <div className="main__ad-container">
-                  <div className="main__ad-placeholder">
-                    <p className="main__ad-label">광고 영역</p>
-                    <p className="main__ad-desc">
-                      앱 버전에서 광고가 표시됩니다
-                    </p>
-                  </div>
-                </div>
+          <div className="main__analysis-modal">
+            <div className="main__analysis-modal-overlay" />
+            <div className="main__analysis-modal-content">
+              <img
+                src={imgphoto}
+                alt="분석중"
+                className="main__analysis-modal-image"
+              />
+              <p className="main__analysis-modal-message">
+                {analysisStages[0]?.name ||
+                  (analysisType === "image"
+                    ? "이미지를 분석중입니다..."
+                    : "음식을 분석중입니다...")}
+              </p>
+              <div className="main__analysis-modal-progress">
+                <div
+                  className="main__analysis-modal-progress-bar"
+                  style={{ width: `${analysisProgress}%` }}
+                />
               </div>
+              <p className="main__analysis-modal-tip">
+                {analysisType === "image"
+                  ? "이미지 분석결과는 실제 내용과 다를 수 있습니다."
+                  : "잠시만 기다려주세요."}
+              </p>
             </div>
           </div>
         )}

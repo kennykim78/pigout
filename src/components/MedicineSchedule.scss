@@ -17,12 +17,6 @@
     }
   }
 
-  .schedule-subtitle {
-    margin: 0;
-    font-size: $font-size-small;
-    color: #666;
-  }
-
   .empty-schedule {
     background: #fdfdfd;
     border: 2px dashed #eee;
@@ -37,7 +31,7 @@
     }
   }
 
-  // 🆕 가로 스크롤 카드 레이아웃
+  // 가로 스크롤 슬라이드 레이아웃
   .schedule-scroller {
     display: flex;
     overflow-x: auto;
@@ -52,7 +46,8 @@
     }
   }
 
-  .schedule-card {
+  // 🆕 타임라인 스타일 슬라이드 카드
+  .schedule-slide {
     flex: 0 0 85%;
     scroll-snap-align: center;
     background: $color-white;
@@ -64,110 +59,197 @@
 
     &.active {
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
-      background: $color-white;
     }
 
-    .schedule-card-header {
-      padding: 16px 20px;
+    &.current {
+      border-color: rgba($color-primary-orange, 0.3);
+    }
+  }
+
+  // 타임라인 헤더
+  .timeline-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%);
+
+    .timeline-icon {
+      font-size: 28px;
+    }
+
+    .timeline-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+
+      .timeline-label {
+        font-size: 18px;
+        font-weight: 700;
+        color: $color-black;
+      }
+
+      .timeline-period {
+        font-size: 12px;
+        color: rgba($color-black, 0.5);
+        margin-top: 2px;
+      }
+    }
+
+    .timeline-count {
+      width: 28px;
+      height: 28px;
+      border-radius: 14px;
+      background: rgba($color-black, 0.05);
+      color: rgba($color-black, 0.4);
       display: flex;
       align-items: center;
-      gap: 12px;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
 
-      .schedule-icon {
-        font-size: 24px;
-      }
-
-      .schedule-info {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-
-        .schedule-label {
-          font-size: 16px;
-          font-weight: 700;
-          color: $color-black;
-        }
-
-        .schedule-time {
-          font-size: 11px;
-          color: rgba($color-black, 0.5);
-        }
-      }
-
-      .schedule-count {
-        width: 24px;
-        height: 24px;
-        border-radius: 12px;
-        background: rgba($color-black, 0.05);
-        color: rgba($color-black, 0.4);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 12px;
-        font-weight: 700;
-
-        &.has-items {
-          background: $color-primary-orange;
-          color: $color-white;
-        }
+      &.has-items {
+        background: $color-primary-orange;
+        color: $color-white;
       }
     }
+  }
 
-    .schedule-card-body {
-      padding: 16px;
-      min-height: 100px;
+  // 타임라인 바디
+  .timeline-body {
+    padding: 20px;
+    min-height: 140px;
+  }
 
-      .medicine-chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
+  .timeline-content {
+    position: relative;
+    padding-left: 24px;
 
-      .medicine-chip {
-        padding: 8px 14px;
-        background: #f8f9fa;
-        border-radius: 16px;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        cursor: pointer;
-        transition: all 0.2s ease;
+    .timeline-line {
+      position: absolute;
+      left: 8px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(
+        to bottom,
+        #e5e7eb 0%,
+        rgba(#e5e7eb, 0.3) 100%
+      );
+      border-radius: 1px;
+    }
+  }
 
-        &:hover {
-          background: $color-white;
-          border-color: $color-primary-orange;
-          transform: translateY(-2px);
-          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-        }
+  // 타임라인 약품 아이템
+  .timeline-med-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    background: #f9fafb;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
 
-        .med-name {
-          font-size: 13px;
-          font-weight: 600;
-          color: $color-black;
-        }
+    &:hover {
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      transform: translateX(4px);
+    }
 
-        .med-dose {
-          font-size: 11px;
-          color: $color-primary-orange;
-          background: rgba($color-primary-orange, 0.1);
-          padding: 2px 6px;
-          border-radius: 10px;
-        }
-      }
+    &:last-child {
+      margin-bottom: 0;
+    }
 
-      .empty-slot-msg {
-        text-align: center;
-        color: rgba($color-black, 0.2);
-        font-size: 13px;
-        padding: 20px 0;
-      }
+    .timeline-dot {
+      position: absolute;
+      left: -20px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      background: $color-primary-orange;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px rgba($color-primary-orange, 0.2);
+    }
+
+    .med-info {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .med-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: $color-black;
+      flex: 1;
+    }
+
+    .med-dose {
+      font-size: 12px;
+      color: $color-primary-orange;
+      background: rgba($color-primary-orange, 0.1);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+  }
+
+  // 빈 슬롯 메시지
+  .empty-slot-msg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    color: rgba($color-black, 0.3);
+    font-size: 13px;
+    padding: 30px 0;
+
+    .empty-icon {
+      font-size: 32px;
+      opacity: 0.5;
     }
   }
 
   .schedule-spacer {
     flex: 0 0 20px;
+  }
+
+  // 🆕 슬라이드 인디케이터
+  .slide-indicator {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
+
+    .indicator-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 4px;
+      background: #d1d5db;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: all 0.3s ease;
+
+      &:hover {
+        background: #9ca3af;
+      }
+
+      &.active {
+        width: 24px;
+        background: $color-primary-orange;
+      }
+    }
   }
 }
 
@@ -178,95 +260,34 @@
       font-size: 16px;
     }
 
-    .schedule-nav-btn {
-      width: 36px;
-      height: 36px;
-      font-size: $font-size-medium;
+    .timeline-header {
+      padding: 14px 16px;
+
+      .timeline-icon {
+        font-size: 24px;
+      }
+
+      .timeline-info .timeline-label {
+        font-size: 16px;
+      }
     }
 
-    .schedule-current {
+    .timeline-body {
       padding: 16px;
-      min-height: 120px;
     }
 
-    .schedule-time-header {
-      margin-bottom: 12px;
-      padding-bottom: 10px;
-    }
+    .timeline-med-item {
+      padding: 10px 14px;
 
-    .schedule-icon {
-      font-size: $font-size-large;
-    }
-
-    .schedule-time-info .schedule-label {
-      font-size: $font-size-medium;
-    }
-
-    .medicine-tag {
-      padding: 5px 12px;
-
-      .medicine-tag-name {
-        font-size: 12px;
-      }
-
-      .medicine-tag-dosage {
-        font-size: 11px;
-        padding: 1px 6px;
-      }
-    }
-
-    .schedule-indicator {
-      padding: 6px 12px;
-      gap: 4px;
-
-      .indicator-icon {
-        font-size: 14px;
-      }
-
-      .indicator-label {
-        font-size: 12px;
-      }
-    }
-  }
-}
-
-@media (max-width: 480px) {
-  .medicine-schedule-container {
-    .schedule-nav-btn {
-      width: 32px;
-      height: 32px;
-      font-size: 18px;
-    }
-
-    .schedule-current {
-      padding: 12px;
-    }
-
-    .schedule-icon {
-      font-size: 24px;
-    }
-
-    .medicine-tag {
-      padding: 4px 10px;
-      font-size: 11px;
-    }
-
-    .schedule-indicators {
-      gap: 6px;
-    }
-
-    .schedule-indicator {
-      padding: 5px 10px;
-
-      .indicator-label {
-        display: none; // 아이콘만 표시
+      .med-name {
+        font-size: 13px;
       }
     }
   }
 }
 
 /* ========================================
-   복용 시간 수정 모달
+   복용 시간 수정 모달 (기존 스타일 유지)
    ======================================== */
 
 .schedule-editor-overlay {
@@ -461,26 +482,6 @@
   }
 }
 
-@keyframes bounce {
-  0%,
-  100% {
-    transform: scale(1.2);
-  }
-  50% {
-    transform: scale(1.35);
-  }
-}
-
-.schedule-editor-hint {
-  margin: 0;
-  padding: 12px;
-  background: rgba(54, 162, 235, 0.08);
-  border-left: 3px solid #36a2eb;
-  border-radius: 8px;
-  font-size: 13px;
-  color: #555;
-}
-
 .schedule-editor-input {
   width: 100%;
   padding: 14px 16px;
@@ -548,23 +549,6 @@
     &:active {
       transform: translateY(0);
     }
-  }
-}
-
-/* 태그 편집 힌트 */
-.medicine-tag-editable {
-  cursor: pointer;
-  position: relative;
-
-  .medicine-tag-edit-icon {
-    opacity: 0;
-    transition: opacity 0.2s ease;
-    margin-left: 4px;
-    font-size: 12px;
-  }
-
-  &:hover .medicine-tag-edit-icon {
-    opacity: 1;
   }
 }
 

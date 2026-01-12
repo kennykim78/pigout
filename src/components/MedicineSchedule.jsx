@@ -2,34 +2,77 @@ import React, { useMemo, useState, useRef, useEffect } from "react";
 import "./MedicineSchedule.scss";
 
 /**
- * 복용 시간표 - 좌우 슬라이드 카드 UI
+ * 복용 시간표 - 타임라인 스타일 3-슬라이드 UI
  * - 아침/점심/저녁 시간대를 가로 스크롤(Snap) 형태로 표시
- * - 각 시간대 카드 내에 약품 목록 표시
+ * - 각 시간대 내에 타임라인 스타일로 약품 표시
  */
 const MedicineSchedule = ({ medicines, onUpdateSchedule }) => {
   const scrollContainerRef = useRef(null);
+  const [activeSlide, setActiveSlide] = useState(0);
 
   const timeSlots = [
-    { key: "morning", label: "아침", icon: "🌅", time: "06:00 - 12:00" },
-    { key: "afternoon", label: "점심", icon: "☀️", time: "12:00 - 18:00" },
-    { key: "evening", label: "저녁", icon: "🌙", time: "18:00 - 24:00" },
+    {
+      key: "morning",
+      label: "아침",
+      icon: "🌅",
+      time: "06:00 - 12:00",
+      period: "기상 후 ~ 점심 전",
+    },
+    {
+      key: "afternoon",
+      label: "점심",
+      icon: "☀️",
+      time: "12:00 - 18:00",
+      period: "점심 ~ 저녁 전",
+    },
+    {
+      key: "evening",
+      label: "저녁",
+      icon: "🌙",
+      time: "18:00 - 24:00",
+      period: "저녁 식사 후 ~ 취침",
+    },
   ];
 
-  // 현재 시간에 맞는 시간대로 자동 스크롤
+  // 현재 시간에 맞는 시간대로 자동 스크롤 & activeSlide 설정
   useEffect(() => {
-    if (scrollContainerRef.current) {
-      const hour = new Date().getHours();
-      let targetIndex = 2; // 저녁
-      if (hour >= 6 && hour < 12) targetIndex = 0; // 아침
-      else if (hour >= 12 && hour < 18) targetIndex = 1; // 점심
+    const hour = new Date().getHours();
+    let targetIndex = 2; // 저녁
+    if (hour >= 6 && hour < 12) targetIndex = 0; // 아침
+    else if (hour >= 12 && hour < 18) targetIndex = 1; // 점심
 
-      const cardWidth = scrollContainerRef.current.offsetWidth * 0.85 + 16; // Card width + gap
+    setActiveSlide(targetIndex);
+
+    if (scrollContainerRef.current) {
+      const cardWidth = scrollContainerRef.current.offsetWidth * 0.85 + 16;
       scrollContainerRef.current.scrollTo({
         left: targetIndex * cardWidth,
         behavior: "smooth",
       });
     }
   }, []);
+
+  // 스크롤 이벤트로 activeSlide 업데이트
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      const cardWidth = container.offsetWidth * 0.85 + 16;
+      const scrollLeft = container.scrollLeft;
+      const newIndex = Math.round(scrollLeft / cardWidth);
+      if (
+        newIndex !== activeSlide &&
+        newIndex >= 0 &&
+        newIndex < timeSlots.length
+      ) {
+        setActiveSlide(newIndex);
+      }
+    };
+
+    container.addEventListener("scroll", handleScroll);
+    return () => container.removeEventListener("scroll", handleScroll);
+  }, [activeSlide, timeSlots.length]);
 
   const [editingMedicine, setEditingMedicine] = useState(null);
 
@@ -41,7 +84,6 @@ const MedicineSchedule = ({ medicines, onUpdateSchedule }) => {
     const scheduleMap = { morning: [], afternoon: [], evening: [] };
 
     medicines.forEach((medicine) => {
-      // 1순위: AI/QR 데이터 확인
       let aiScheduleInfo = null;
       if (medicine.qr_code_data) {
         try {
@@ -49,14 +91,12 @@ const MedicineSchedule = ({ medicines, onUpdateSchedule }) => {
             typeof medicine.qr_code_data === "string"
               ? JSON.parse(medicine.qr_code_data)
               : medicine.qr_code_data;
-          aiScheduleInfo = qrData.aiScheduleInfo; // 기존 구조
-          // 백그라운드 분석 결과가 있을 경우 schedule 필드 확인
+          aiScheduleInfo = qrData.aiScheduleInfo;
           if (!aiScheduleInfo && qrData.aiScheduleInfo)
             aiScheduleInfo = qrData.aiScheduleInfo;
         } catch (e) {}
       }
 
-      // AI 데이터 적용
       if (aiScheduleInfo?.timeSlots?.length > 0) {
         aiScheduleInfo.timeSlots.forEach((slot) => {
           if (scheduleMap[slot]) scheduleMap[slot].push(medicine);
@@ -64,7 +104,6 @@ const MedicineSchedule = ({ medicines, onUpdateSchedule }) => {
         return;
       }
 
-      // 2순위: 텍스트 분석 (Legacy)
       const useMethod = (
         medicine.useMethodQesitm ||
         medicine.dosage ||
@@ -87,7 +126,6 @@ const MedicineSchedule = ({ medicines, onUpdateSchedule }) => {
         if (hasAfternoon) scheduleMap.afternoon.push(medicine);
         if (hasEvening) scheduleMap.evening.push(medicine);
       } else {
-        // 자동 배정 로직
         if (timesPerDay >= 3) {
           scheduleMap.morning.push(medicine);
           scheduleMap.afternoon.push(medicine);
@@ -104,7 +142,6 @@ const MedicineSchedule = ({ medicines, onUpdateSchedule }) => {
     return scheduleMap;
   }, [medicines]);
 
-  // 약품 복용 시간대 수정 핸들러
   const handleEditSchedule = (medicine) => {
     setEditingMedicine(medicine);
   };
@@ -135,6 +172,18 @@ const MedicineSchedule = ({ medicines, onUpdateSchedule }) => {
 
   const hasAnyMedicines = medicines && medicines.length > 0;
 
+  // 인디케이터 클릭 핸들러
+  const handleIndicatorClick = (index) => {
+    setActiveSlide(index);
+    if (scrollContainerRef.current) {
+      const cardWidth = scrollContainerRef.current.offsetWidth * 0.85 + 16;
+      scrollContainerRef.current.scrollTo({
+        left: index * cardWidth,
+        behavior: "smooth",
+      });
+    }
+  };
+
   return (
     <div className="medicine-schedule-container">
       <div className="schedule-header-main">
@@ -146,58 +195,84 @@ const MedicineSchedule = ({ medicines, onUpdateSchedule }) => {
           <p>약을 등록하면 시간표가 생성됩니다.</p>
         </div>
       ) : (
-        <div className="schedule-scroller" ref={scrollContainerRef}>
-          {timeSlots.map((slot) => {
-            const slotMedicines = schedule[slot.key];
-            const hasMeds = slotMedicines.length > 0;
+        <>
+          <div className="schedule-scroller" ref={scrollContainerRef}>
+            {timeSlots.map((slot, index) => {
+              const slotMedicines = schedule[slot.key];
+              const hasMeds = slotMedicines.length > 0;
 
-            return (
-              <div
-                key={slot.key}
-                className={`schedule-card ${hasMeds ? "active" : ""}`}
-              >
-                <div className="schedule-card-header">
-                  <span className="schedule-icon">{slot.icon}</span>
-                  <div className="schedule-info">
-                    <span className="schedule-label">{slot.label}</span>
-                    <span className="schedule-time">{slot.time}</span>
-                  </div>
-                  <span
-                    className={`schedule-count ${hasMeds ? "has-items" : ""}`}
-                  >
-                    {slotMedicines.length}
-                  </span>
-                </div>
-
-                <div className="schedule-card-body">
-                  {hasMeds ? (
-                    <div className="medicine-chips">
-                      {slotMedicines.map((med, idx) => (
-                        <div
-                          key={idx}
-                          className="medicine-chip"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEditSchedule(med);
-                          }}
-                        >
-                          <span className="med-name">
-                            {med.itemName || med.name}
-                          </span>
-                          <span className="med-dose">{getDosage(med)}</span>
-                        </div>
-                      ))}
+              return (
+                <div
+                  key={slot.key}
+                  className={`schedule-slide ${hasMeds ? "active" : ""} ${
+                    activeSlide === index ? "current" : ""
+                  }`}
+                >
+                  {/* 타임라인 헤더 */}
+                  <div className="timeline-header">
+                    <span className="timeline-icon">{slot.icon}</span>
+                    <div className="timeline-info">
+                      <span className="timeline-label">{slot.label}</span>
+                      <span className="timeline-period">{slot.period}</span>
                     </div>
-                  ) : (
-                    <div className="empty-slot-msg">복용 없음</div>
-                  )}
+                    <span
+                      className={`timeline-count ${hasMeds ? "has-items" : ""}`}
+                    >
+                      {slotMedicines.length}
+                    </span>
+                  </div>
+
+                  {/* 타임라인 바디 */}
+                  <div className="timeline-body">
+                    {hasMeds ? (
+                      <div className="timeline-content">
+                        <div className="timeline-line"></div>
+                        {slotMedicines.map((med, idx) => (
+                          <div
+                            key={idx}
+                            className="timeline-med-item"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEditSchedule(med);
+                            }}
+                          >
+                            <div className="timeline-dot"></div>
+                            <div className="med-info">
+                              <span className="med-name">
+                                {med.itemName || med.name}
+                              </span>
+                              <span className="med-dose">{getDosage(med)}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="empty-slot-msg">
+                        <span className="empty-icon">💤</span>
+                        <span>이 시간대에 복용할 약이 없어요</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-          {/* 오버스크롤 여백 */}
-          <div className="schedule-spacer"></div>
-        </div>
+              );
+            })}
+            <div className="schedule-spacer"></div>
+          </div>
+
+          {/* 슬라이드 인디케이터 */}
+          <div className="slide-indicator">
+            {timeSlots.map((slot, index) => (
+              <button
+                key={slot.key}
+                className={`indicator-dot ${
+                  activeSlide === index ? "active" : ""
+                }`}
+                onClick={() => handleIndicatorClick(index)}
+                aria-label={slot.label}
+              />
+            ))}
+          </div>
+        </>
       )}
 
       {/* 복용 시간대 수정 모달 */}
@@ -214,7 +289,7 @@ const MedicineSchedule = ({ medicines, onUpdateSchedule }) => {
   );
 };
 
-// 모달 컴포넌트 (기존 로직 유지, 스타일만 튜닝 가능)
+// 모달 컴포넌트 (기존 로직 유지)
 const MedicineScheduleEditor = ({
   medicine,
   timeSlots,

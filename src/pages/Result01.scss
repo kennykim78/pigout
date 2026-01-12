@@ -6,16 +6,29 @@
   min-height: 100vh;
   background-color: $color-primary-yellow;
 
+  // 🆕 Result2 스타일 통일 헤더 바
+  &__header-bar {
+    position: fixed;
+    width: 100%;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    background: transparent;
+    padding: 16px 20px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
   &__back-btn {
-    position: absolute;
-    top: 20px;
-    left: 20px;
-    z-index: 10;
-    background-color: $color-black;
-    border: none;
-    border-radius: 50%;
+    pointer-events: auto;
     width: 44px;
     height: 44px;
+    background-color: rgba(0, 0, 0, 0.6);
+    border: none;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -29,7 +42,7 @@
     }
 
     &:hover {
-      background-color: lighten($color-black, 10%);
+      background-color: rgba(0, 0, 0, 0.8);
     }
 
     &:active {
@@ -37,9 +50,38 @@
     }
   }
 
-  &__header {
+  &__share-btn {
+    pointer-events: auto;
+    width: 44px;
+    height: 44px;
+    background-color: #000;
+    border: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: $color-white;
+
+    .material-symbols-rounded {
+      font-size: 24px;
+      color: $color-white;
+    }
+
+    &:hover {
+      background-color: #333;
+    }
+
+    &:active {
+      transform: scale(0.9);
+    }
+  }
+
+  // 🆕 히어로 섹션 (기존 __header 역할 대체)
+  &__hero {
     background-color: $color-black;
-    padding: 70px 0 40px;
+    padding: 90px 0 40px; // 헤더 바 높이(60px) + 여유공간
     border-radius: 0 0 $border-radius-md $border-radius-md;
     position: relative;
     z-index: 1;
