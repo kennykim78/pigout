@@ -32,39 +32,46 @@ const Settings = () => {
 
   const loadProfile = async () => {
     try {
-      const data = await getCurrentUser();
-      console.log("[Settings] DB에서 가져온 프로필:", data);
-      setProfile(data);
+      const response = await getCurrentUser();
+      console.log("[Settings] API 응답:", response);
+
+      // API 응답 구조: { success: true, data: { userId, nickname, ... } }
+      const profileData = response?.data || response;
+      console.log("[Settings] 프로필 데이터:", profileData);
+      setProfile(profileData);
 
       // DB 데이터가 있으면 로컬 저장소도 동기화
-      if (data) {
+      if (profileData) {
         // 나이/성별 동기화
-        if (data.age && data.gender) {
+        if (profileData.age && profileData.gender) {
           const currentYear = new Date().getFullYear();
-          const birthYear = currentYear - data.age;
+          const birthYear = currentYear - profileData.age;
           // 로컬 저장 형식: male/female
           const genderLocal =
-            data.gender === "남성"
+            profileData.gender === "남성"
               ? "male"
-              : data.gender === "여성"
+              : profileData.gender === "여성"
               ? "female"
-              : data.gender;
+              : profileData.gender;
           saveUserProfile({
             birthYear,
             gender: genderLocal,
-            age: data.age,
+            age: profileData.age,
           });
           console.log("[Settings] 로컬 프로필 동기화:", {
             birthYear,
             gender: genderLocal,
-            age: data.age,
+            age: profileData.age,
           });
         }
 
         // 질병 정보 동기화
-        if (data.diseases && data.diseases.length > 0) {
-          saveSelectedDiseases(data.diseases);
-          console.log("[Settings] 로컬 질병 정보 동기화:", data.diseases);
+        if (profileData.diseases && profileData.diseases.length > 0) {
+          saveSelectedDiseases(profileData.diseases);
+          console.log(
+            "[Settings] 로컬 질병 정보 동기화:",
+            profileData.diseases
+          );
         }
       }
     } catch (error) {
@@ -129,17 +136,24 @@ const Settings = () => {
   };
 
   const handleSaveNickname = async () => {
-    if (!newNickname.trim()) {
+    const trimmedNickname = newNickname.trim();
+    if (!trimmedNickname) {
       alert("닉네임을 입력해주세요.");
       return;
     }
+    console.log("[Settings] 닉네임 변경 시도:", trimmedNickname);
     try {
-      await updateUserProfile({ nickname: newNickname });
+      const result = await updateUserProfile({ nickname: trimmedNickname });
+      console.log("[Settings] 닉네임 변경 API 응답:", result);
       await loadProfile(); // 프로필 새로고침
       setShowNicknameModal(false);
       alert("닉네임이 변경되었습니다.");
     } catch (error) {
-      console.error("Failed to update nickname:", error);
+      console.error("[Settings] 닉네임 변경 실패:", error);
+      console.error(
+        "[Settings] 에러 상세:",
+        error.response?.data || error.message
+      );
       alert("닉네임 변경에 실패했습니다.");
     }
   };
