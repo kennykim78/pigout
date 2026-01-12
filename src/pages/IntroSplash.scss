@@ -240,26 +240,44 @@
     animation: fadeInUp 0.8s ease-out 0.6s both;
   }
 
-  &__disclaimer {
+  &__video-section {
     position: absolute;
     bottom: 0;
     left: 0;
     right: 0;
-    background-color: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
-    padding: $spacing-sm 17px;
-    text-align: center;
+    width: 100%;
     z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  &__video {
+    width: 100%;
+    max-width: 500px; // 모바일 핏 고려
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    mix-blend-mode: multiply; // 배경이 흰색일 경우 자연스럽게 합성
+  }
+
+  &__disclaimer {
+    position: absolute;
+    bottom: 10px; // 영상 하단에서 살짝 위로
+    left: 0;
+    right: 0;
+    background-color: transparent; // 영상 위에 뜨게 투명하게 변경 (필요시 조절)
+    padding: 0 17px;
+    text-align: center;
     animation: fadeInUp 0.6s ease-out 1.2s both;
 
     p {
       font-family: $font-family;
-      font-size: $font-size-small;
+      font-size: 10px; // 영상 위에 있으니 조금 더 작게
       font-weight: $font-weight-regular;
-      color: $color-black;
+      color: #999;
       line-height: 1.4;
       margin: 0;
-      opacity: 0.8;
     }
   }
 }

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./IntroSplash.scss";
 import pigoutLogo from "../assets/images/pigout_logo.svg";
+import pigoutAni from "../assets/images/pigout_ani.mp4";
 import { getUserProfile, getSelectedDiseases } from "../utils/deviceId";
 
 const IntroSplash = () => {
@@ -9,7 +10,7 @@ const IntroSplash = () => {
 
   useEffect(() => {
     // 테스트용: 자동 이동 비활성화
-   
+
     const timer = setTimeout(() => {
       // 1. 나이/성별 정보 확인
       const userProfile = getUserProfile();
@@ -36,7 +37,6 @@ const IntroSplash = () => {
     }, 5000); // 5초로 단축
 
     return () => clearTimeout(timer);
-    
   }, [navigate]);
 
   return (
@@ -77,16 +77,25 @@ const IntroSplash = () => {
         </div>
 
         <div className="intro-splash__text-section">
-          <h1 className="intro-splash__tagline">
-            건강하고 즐거운 식사의 시작
-          </h1>
+          <h1 className="intro-splash__tagline">건강하고 즐거운 식사의 시작</h1>
         </div>
 
-        <div className="intro-splash__disclaimer">
-          <p>
-            본 앱은 의료 조언을 제공하지 않으며, 모든 건강 관련 결정은 반드시
-            전문의와 상의해야 합니다. 본 앱의 정보는 참고용으로만 제공됩니다.
-          </p>
+        <div className="intro-splash__video-section">
+          <video
+            className="intro-splash__video"
+            autoPlay
+            muted
+            loop
+            playsInline
+          >
+            <source src={pigoutAni} type="video/mp4" />
+          </video>
+          <div className="intro-splash__disclaimer">
+            <p>
+              본 앱은 의료 조언을 제공하지 않으며, 모든 건강 관련 결정은 반드시
+              전문의와 상의해야 합니다. 본 앱의 정보는 참고용으로만 제공됩니다.
+            </p>
+          </div>
         </div>
       </div>
     </div>
