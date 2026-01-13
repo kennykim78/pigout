@@ -1,0 +1,490 @@
+.admin-recommendation {
+  .page-header {
+    margin-bottom: 24px;
+
+    h1 {
+      font-size: 24px;
+      margin: 0 0 8px;
+      color: #fff;
+    }
+
+    p {
+      color: #888;
+      margin: 0;
+    }
+  }
+
+  .tab-nav {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    border-bottom: 2px solid #333;
+    padding-bottom: 12px;
+
+    button {
+      padding: 12px 20px;
+      background: #1a1a2e;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #888;
+      cursor: pointer;
+      transition: all 0.2s;
+
+      &:hover {
+        background: #252540;
+        color: #fff;
+      }
+
+      &.active {
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        border-color: #6366f1;
+        color: #fff;
+      }
+    }
+  }
+
+  .search-section {
+    margin-bottom: 20px;
+
+    .search-form {
+      display: flex;
+      gap: 10px;
+
+      input {
+        flex: 1;
+        padding: 12px 16px;
+        background: #1a1a2e;
+        border: 1px solid #333;
+        border-radius: 8px;
+        color: #fff;
+
+        &::placeholder {
+          color: #666;
+        }
+      }
+
+      button {
+        padding: 12px 24px;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        border: none;
+        border-radius: 8px;
+        color: #fff;
+        cursor: pointer;
+
+        &:hover {
+          opacity: 0.9;
+        }
+      }
+    }
+  }
+
+  .loading {
+    text-align: center;
+    padding: 60px;
+    color: #888;
+  }
+
+  .tab-content {
+    .content-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      color: #888;
+    }
+  }
+
+  // 테이블 스타일
+  .table-wrapper {
+    overflow-x: auto;
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+
+      th,
+      td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #333;
+      }
+
+      th {
+        background: #1a1a2e;
+        color: #888;
+        font-weight: 500;
+      }
+
+      td {
+        color: #fff;
+      }
+
+      .user {
+        color: #8b5cf6;
+      }
+      .date {
+        color: #888;
+        font-size: 14px;
+      }
+      .food {
+        color: #10b981;
+      }
+      .remedy {
+        color: #f59e0b;
+      }
+      .exercise {
+        color: #3b82f6;
+      }
+
+      .actions {
+        display: flex;
+        gap: 8px;
+
+        button {
+          padding: 6px 12px;
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 12px;
+
+          &.view {
+            background: #333;
+            color: #fff;
+          }
+
+          &.delete {
+            background: #ef4444;
+            color: #fff;
+          }
+        }
+      }
+    }
+  }
+
+  // 페이지네이션
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-top: 24px;
+
+    button {
+      padding: 10px 20px;
+      background: #333;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      cursor: pointer;
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+
+    span {
+      color: #888;
+    }
+  }
+
+  // 캐시 통계 바
+  .stats-bar {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    padding: 16px 20px;
+    background: #1a1a2e;
+    border-radius: 12px;
+    margin-bottom: 24px;
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+
+      .label {
+        font-size: 12px;
+        color: #888;
+      }
+
+      .value {
+        font-size: 20px;
+        font-weight: 600;
+        color: #fff;
+      }
+
+      &.warning .value {
+        color: #f59e0b;
+      }
+    }
+
+    .clear-expired {
+      margin-left: auto;
+      padding: 10px 16px;
+      background: #ef4444;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      cursor: pointer;
+
+      &:hover {
+        opacity: 0.9;
+      }
+    }
+  }
+
+  // 캐시 그리드
+  .cache-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+
+    .cache-card {
+      background: #1a1a2e;
+      border: 1px solid #333;
+      border-radius: 12px;
+      overflow: hidden;
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 16px;
+        background: #252540;
+
+        .cache-key {
+          font-size: 12px;
+          color: #8b5cf6;
+          font-family: monospace;
+        }
+
+        .hit-count {
+          font-size: 14px;
+          color: #f59e0b;
+        }
+      }
+
+      .card-body {
+        padding: 16px;
+
+        .info-row {
+          display: flex;
+          gap: 8px;
+          margin-bottom: 8px;
+          font-size: 14px;
+
+          label {
+            color: #888;
+            min-width: 50px;
+          }
+
+          span {
+            color: #fff;
+
+            &.expired {
+              color: #ef4444;
+            }
+          }
+        }
+      }
+
+      .card-actions {
+        padding: 12px 16px;
+        border-top: 1px solid #333;
+
+        button.delete {
+          padding: 8px 16px;
+          background: #ef4444;
+          border: none;
+          border-radius: 6px;
+          color: #fff;
+          cursor: pointer;
+        }
+      }
+    }
+  }
+
+  // 밸런스 게임 리스트
+  .games-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    .game-card {
+      background: #1a1a2e;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 20px;
+
+      .game-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 16px;
+
+        .week-key {
+          color: #8b5cf6;
+          font-size: 14px;
+        }
+
+        .total-votes {
+          color: #10b981;
+          font-size: 14px;
+        }
+      }
+
+      .game-question {
+        h3 {
+          font-size: 18px;
+          color: #fff;
+          margin: 0 0 16px;
+        }
+      }
+
+      .game-options {
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        gap: 16px;
+        padding: 16px;
+        background: #252540;
+        border-radius: 12px;
+
+        .option {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 8px;
+
+          .emoji {
+            font-size: 32px;
+          }
+
+          .label {
+            color: #fff;
+            font-weight: 500;
+          }
+
+          .votes {
+            color: #888;
+            font-size: 14px;
+          }
+        }
+
+        .vs {
+          color: #f59e0b;
+          font-weight: 700;
+          font-size: 16px;
+        }
+      }
+
+      .game-meta {
+        margin-top: 16px;
+        color: #888;
+        font-size: 14px;
+      }
+
+      .game-actions {
+        margin-top: 16px;
+
+        button.delete {
+          padding: 8px 16px;
+          background: #ef4444;
+          border: none;
+          border-radius: 6px;
+          color: #fff;
+          cursor: pointer;
+        }
+      }
+    }
+  }
+
+  // 모달
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+
+    .modal-content {
+      background: #1a1a2e;
+      border-radius: 16px;
+      width: 90%;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px;
+        border-bottom: 1px solid #333;
+
+        h2 {
+          margin: 0;
+          color: #fff;
+        }
+
+        .close-btn {
+          background: none;
+          border: none;
+          color: #888;
+          font-size: 28px;
+          cursor: pointer;
+
+          &:hover {
+            color: #fff;
+          }
+        }
+      }
+
+      .modal-body {
+        padding: 20px;
+        overflow-y: auto;
+
+        .detail-section {
+          margin-bottom: 24px;
+
+          h4 {
+            color: #8b5cf6;
+            margin: 0 0 12px;
+          }
+
+          p {
+            color: #ccc;
+            margin: 8px 0;
+            line-height: 1.6;
+
+            strong {
+              color: #fff;
+            }
+          }
+        }
+      }
+
+      .modal-footer {
+        padding: 16px 20px;
+        border-top: 1px solid #333;
+        display: flex;
+        justify-content: flex-end;
+
+        .cancel-btn {
+          padding: 10px 24px;
+          background: #333;
+          border: none;
+          border-radius: 8px;
+          color: #fff;
+          cursor: pointer;
+        }
+      }
+    }
+  }
+}

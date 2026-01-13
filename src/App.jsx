@@ -24,6 +24,19 @@ import SharedLayout from "./layout/SharedLayout";
 import SharedFoodResult from "./pages/shared/SharedFoodResult";
 import SharedMedicineResult from "./pages/shared/SharedMedicineResult";
 import MainLayout from "./layout/MainLayout";
+// 관리자 페이지
+import AdminLayout from "./pages/admin/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminPosts from "./pages/admin/AdminPosts";
+import AdminComments from "./pages/admin/AdminComments";
+import AdminReports from "./pages/admin/AdminReports";
+import AdminFoodRules from "./pages/admin/AdminFoodRules";
+import AdminFoodCache from "./pages/admin/AdminFoodCache";
+import AdminAnalysisCache from "./pages/admin/AdminAnalysisCache";
+import AdminMedicineCache from "./pages/admin/AdminMedicineCache";
+import AdminFoodAnalysis from "./pages/admin/AdminFoodAnalysis";
+import AdminRecommendation from "./pages/admin/AdminRecommendation";
 import "./App.scss";
 import { useAuthStore } from "./store/authStore"; // Import store
 
@@ -79,6 +92,21 @@ const App = () => {
         <Route path="/find-password" element={<FindPasswordPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+
+        {/* 🔐 관리자 페이지 */}
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="posts" element={<AdminPosts />} />
+          <Route path="comments" element={<AdminComments />} />
+          <Route path="reports" element={<AdminReports />} />
+          <Route path="food-cache" element={<AdminFoodCache />} />
+          <Route path="analysis-cache" element={<AdminAnalysisCache />} />
+          <Route path="medicine-cache" element={<AdminMedicineCache />} />
+          <Route path="food-analysis" element={<AdminFoodAnalysis />} />
+          <Route path="recommendation" element={<AdminRecommendation />} />
+          <Route path="food-rules" element={<AdminFoodRules />} />
+        </Route>
       </Routes>
     </Router>
   );

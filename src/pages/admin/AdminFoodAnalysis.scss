@@ -1,0 +1,258 @@
+.admin-food-analysis {
+  color: #fff;
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      h1 {
+        font-size: 1.6rem;
+        margin: 0;
+      }
+      .total-count {
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 0.9rem;
+      }
+    }
+    .danger-btn {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #f87171;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      &:hover {
+        background: rgba(239, 68, 68, 0.3);
+      }
+    }
+  }
+
+  .description {
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.9rem;
+    margin-bottom: 20px;
+  }
+
+  .search-section {
+    margin-bottom: 20px;
+    input {
+      width: 100%;
+      max-width: 400px;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      color: #fff;
+      &::placeholder {
+        color: rgba(255, 255, 255, 0.4);
+      }
+      &:focus {
+        outline: none;
+        border-color: #ff6b9d;
+      }
+    }
+  }
+
+  .loading {
+    text-align: center;
+    padding: 60px;
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  .table-wrapper {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    overflow-x: auto;
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1000px;
+      th,
+      td {
+        padding: 12px 14px;
+        text-align: left;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      th {
+        background: rgba(255, 255, 255, 0.05);
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 0.8rem;
+      }
+      .user {
+        font-weight: 500;
+      }
+      .food-name {
+        color: #ff6b9d;
+      }
+      .score-badge {
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        &.green {
+          background: rgba(34, 197, 94, 0.2);
+          color: #4ade80;
+        }
+        &.yellow {
+          background: rgba(250, 204, 21, 0.2);
+          color: #fbbf24;
+        }
+        &.orange {
+          background: rgba(249, 115, 22, 0.2);
+          color: #fb923c;
+        }
+        &.red {
+          background: rgba(239, 68, 68, 0.2);
+          color: #f87171;
+        }
+      }
+      .diseases,
+      .medicines {
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.6);
+        max-width: 120px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .age-gender {
+        font-size: 0.85rem;
+      }
+      .source-rule {
+        padding: 3px 8px;
+        background: rgba(34, 197, 94, 0.15);
+        color: #4ade80;
+        border-radius: 8px;
+        font-size: 0.7rem;
+      }
+      .source-ai {
+        padding: 3px 8px;
+        background: rgba(236, 72, 153, 0.15);
+        color: #f472b6;
+        border-radius: 8px;
+        font-size: 0.7rem;
+      }
+      .date {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.5);
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+        button {
+          padding: 5px 10px;
+          border: none;
+          border-radius: 6px;
+          font-size: 0.75rem;
+          cursor: pointer;
+          background: rgba(255, 255, 255, 0.08);
+          color: #fff;
+          &.delete {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+          }
+        }
+      }
+    }
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-top: 20px;
+    button {
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+      &:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+    }
+    span {
+      color: rgba(255, 255, 255, 0.6);
+    }
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .modal-content {
+    background: #1a1a2e;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 500px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      padding: 20px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      h2 {
+        font-size: 1.1rem;
+        margin: 0;
+      }
+      button {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        color: rgba(255, 255, 255, 0.5);
+        cursor: pointer;
+      }
+    }
+    .modal-body {
+      padding: 24px;
+      .row {
+        display: flex;
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        label {
+          width: 80px;
+          color: rgba(255, 255, 255, 0.5);
+          font-size: 0.85rem;
+        }
+        span {
+          flex: 1;
+          font-size: 0.9rem;
+        }
+      }
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      padding: 16px 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      button {
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: none;
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        &.delete-btn {
+          background: rgba(239, 68, 68, 0.3);
+          color: #f87171;
+        }
+      }
+    }
+  }
+}

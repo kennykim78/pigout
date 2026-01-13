@@ -1,0 +1,650 @@
+import { Injectable, HttpException, HttpStatus } from "@nestjs/common";
+import { SupabaseService } from "../supabase/supabase.service";
+
+@Injectable()
+export class AdminService {
+  private supabase;
+
+  constructor(private readonly supabaseService: SupabaseService) {
+    this.supabase = this.supabaseService.getClient();
+  }
+
+  // ==================== 사용자 관리 ====================
+  async getUsers(page: number = 1, limit: number = 20, search?: string) {
+    let query = this.supabase.from("users").select("*", { count: "exact" });
+
+    if (search) {
+      query = query.or(
+        `nickname.ilike.%${search}%,email.ilike.%${search}%,device_id.ilike.%${search}%`
+      );
+    }
+
+    const { data, count, error } = await query
+      .order("created_at", { ascending: false })
+      .range((page - 1) * limit, page * limit - 1);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { users: data, total: count, page, limit };
+  }
+
+  async updateUser(userId: string, updateData: any) {
+    const { data, error } = await this.supabase
+      .from("users")
+      .update({ ...updateData, updated_at: new Date().toISOString() })
+      .eq("id", userId)
+      .select()
+      .single();
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return data;
+  }
+
+  async deleteUser(userId: string) {
+    const { error } = await this.supabase
+      .from("users")
+      .delete()
+      .eq("id", userId);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  // ==================== 게시글 관리 ====================
+  async getPosts(page: number = 1, limit: number = 20, search?: string) {
+    let query = this.supabase
+      .from("feed_posts")
+      .select("*", { count: "exact" });
+
+    if (search) {
+      query = query.or(
+        `food_name.ilike.%${search}%,nickname.ilike.%${search}%,comment.ilike.%${search}%`
+      );
+    }
+
+    const { data, count, error } = await query
+      .order("created_at", { ascending: false })
+      .range((page - 1) * limit, page * limit - 1);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { posts: data, total: count, page, limit };
+  }
+
+  async updatePostVisibility(postId: string, isPublic: boolean) {
+    const { data, error } = await this.supabase
+      .from("feed_posts")
+      .update({ is_public: isPublic, updated_at: new Date().toISOString() })
+      .eq("id", postId)
+      .select()
+      .single();
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return data;
+  }
+
+  async deletePost(postId: string) {
+    // 관련 댓글, 좋아요도 삭제 (cascade)
+    const { error } = await this.supabase
+      .from("feed_posts")
+      .delete()
+      .eq("id", postId);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  // ==================== 댓글 관리 ====================
+  async getComments(page: number = 1, limit: number = 30) {
+    const { data, count, error } = await this.supabase
+      .from("feed_comments")
+      .select("*, feed_posts!inner(food_name)", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range((page - 1) * limit, page * limit - 1);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { comments: data, total: count, page, limit };
+  }
+
+  async deleteComment(commentId: string) {
+    const { error } = await this.supabase
+      .from("feed_comments")
+      .delete()
+      .eq("id", commentId);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  // ==================== 신고 관리 ====================
+  async getReports(status?: string) {
+    let query = this.supabase
+      .from("feed_reports")
+      .select("*, feed_posts!inner(food_name, comment)");
+
+    if (status && status !== "ALL") {
+      query = query.eq("status", status);
+    }
+
+    const { data, error } = await query.order("created_at", {
+      ascending: false,
+    });
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { reports: data };
+  }
+
+  async updateReportStatus(reportId: string, status: string) {
+    const { data, error } = await this.supabase
+      .from("feed_reports")
+      .update({ status })
+      .eq("id", reportId)
+      .select()
+      .single();
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return data;
+  }
+
+  // ==================== 음식 룰베이스 관리 ====================
+  async getFoodRules(search?: string) {
+    let query = this.supabase.from("food_rules").select("*");
+
+    if (search) {
+      query = query.ilike("food_name", `%${search}%`);
+    }
+
+    const { data, error } = await query.order("food_name");
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { rules: data, count: data?.length || 0 };
+  }
+
+  async createFoodRule(ruleData: any) {
+    const { data, error } = await this.supabase
+      .from("food_rules")
+      .insert([ruleData])
+      .select()
+      .single();
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return data;
+  }
+
+  async updateFoodRule(ruleId: string, ruleData: any) {
+    const { data, error } = await this.supabase
+      .from("food_rules")
+      .update({ ...ruleData, updated_at: new Date().toISOString() })
+      .eq("id", ruleId)
+      .select()
+      .single();
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return data;
+  }
+
+  async deleteFoodRule(ruleId: string) {
+    const { error } = await this.supabase
+      .from("food_rules")
+      .delete()
+      .eq("id", ruleId);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  // ==================== 캐시 관리 ====================
+  async getFoodCache(search?: string) {
+    let query = this.supabase.from("food_cache").select("*");
+
+    if (search) {
+      query = query.ilike("food_name", `%${search}%`);
+    }
+
+    const { data, error } = await query.order("updated_at", {
+      ascending: false,
+    });
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { caches: data };
+  }
+
+  async deleteFoodCache(cacheId: string) {
+    const { error } = await this.supabase
+      .from("food_cache")
+      .delete()
+      .eq("id", cacheId);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  async clearAllFoodCache() {
+    const { error } = await this.supabase
+      .from("food_cache")
+      .delete()
+      .neq("id", "00000000-0000-0000-0000-000000000000"); // 전체 삭제
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  async getAnalysisCache(search?: string) {
+    let query = this.supabase.from("analysis_cache").select("*");
+
+    if (search) {
+      query = query.ilike("food_name", `%${search}%`);
+    }
+
+    const { data, error } = await query
+      .order("hit_count", { ascending: false })
+      .limit(100);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { caches: data };
+  }
+
+  async deleteAnalysisCache(cacheKey: string) {
+    const { error } = await this.supabase
+      .from("analysis_cache")
+      .delete()
+      .eq("cache_key", cacheKey);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  async clearExpiredAnalysisCache() {
+    const { error } = await this.supabase
+      .from("analysis_cache")
+      .delete()
+      .lt("expires_at", new Date().toISOString());
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  async getMedicineCache() {
+    const { data, error } = await this.supabase
+      .from("medicine_cache")
+      .select("*")
+      .order("hit_count", { ascending: false })
+      .limit(100);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { caches: data };
+  }
+
+  async deleteMedicineCache(cacheId: string) {
+    const { error } = await this.supabase
+      .from("medicine_cache")
+      .delete()
+      .eq("id", cacheId);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  async getMedicineAnalysisCache() {
+    const { data, error } = await this.supabase
+      .from("medicine_analysis_cache")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { caches: data };
+  }
+
+  // ==================== 분석 기록 관리 ====================
+  async getFoodAnalysis(page: number = 1, limit: number = 20, search?: string) {
+    let query = this.supabase
+      .from("food_analysis")
+      .select("*, users!inner(nickname)", { count: "exact" });
+
+    if (search) {
+      query = query.or(`food_name.ilike.%${search}%`);
+    }
+
+    const { data, count, error } = await query
+      .order("created_at", { ascending: false })
+      .range((page - 1) * limit, page * limit - 1);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { analyses: data, total: count, page, limit };
+  }
+
+  async deleteFoodAnalysis(analysisId: string) {
+    const { error } = await this.supabase
+      .from("food_analysis")
+      .delete()
+      .eq("id", analysisId);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  // ==================== 대시보드 통계 ====================
+  async getDashboardStats() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayISO = today.toISOString();
+
+    const [
+      usersResult,
+      todayUsersResult,
+      postsResult,
+      todayPostsResult,
+      commentsResult,
+      reportsResult,
+      foodRulesResult,
+      foodCacheResult,
+      analysisCacheResult,
+      medicineCacheResult,
+    ] = await Promise.all([
+      this.supabase.from("users").select("id", { count: "exact", head: true }),
+      this.supabase
+        .from("users")
+        .select("id", { count: "exact", head: true })
+        .gte("created_at", todayISO),
+      this.supabase
+        .from("feed_posts")
+        .select("id", { count: "exact", head: true }),
+      this.supabase
+        .from("feed_posts")
+        .select("id", { count: "exact", head: true })
+        .gte("created_at", todayISO),
+      this.supabase
+        .from("feed_comments")
+        .select("id", { count: "exact", head: true }),
+      this.supabase
+        .from("feed_reports")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "PENDING"),
+      this.supabase
+        .from("food_rules")
+        .select("id", { count: "exact", head: true }),
+      this.supabase
+        .from("food_cache")
+        .select("id", { count: "exact", head: true }),
+      this.supabase
+        .from("analysis_cache")
+        .select("id", { count: "exact", head: true }),
+      this.supabase
+        .from("medicine_cache")
+        .select("id", { count: "exact", head: true }),
+    ]);
+
+    return {
+      totalUsers: usersResult.count || 0,
+      todayUsers: todayUsersResult.count || 0,
+      totalPosts: postsResult.count || 0,
+      todayPosts: todayPostsResult.count || 0,
+      totalComments: commentsResult.count || 0,
+      pendingReports: reportsResult.count || 0,
+      totalFoodRules: foodRulesResult.count || 0,
+      totalFoodCache: foodCacheResult.count || 0,
+      totalAnalysisCache: analysisCacheResult.count || 0,
+      totalMedicineCache: medicineCacheResult.count || 0,
+      recentActivity: [],
+    };
+  }
+
+  // ==================== 추천 관리 ====================
+  async getRecommendations(
+    page: number = 1,
+    limit: number = 20,
+    search?: string
+  ) {
+    let query = this.supabase
+      .from("daily_recommendations")
+      .select("*, users!inner(nickname, email)", { count: "exact" });
+
+    if (search) {
+      query = query.or(
+        `food_content->>name.ilike.%${search}%,users.nickname.ilike.%${search}%`
+      );
+    }
+
+    const { data, count, error } = await query
+      .order("created_at", { ascending: false })
+      .range((page - 1) * limit, page * limit - 1);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { recommendations: data, total: count, page, limit };
+  }
+
+  async deleteRecommendation(id: string) {
+    const { error } = await this.supabase
+      .from("daily_recommendations")
+      .delete()
+      .eq("id", id);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  async getRecommendationCache(search?: string) {
+    let query = this.supabase.from("recommendation_global_cache").select("*");
+
+    if (search) {
+      query = query.or(
+        `cache_key.ilike.%${search}%,food_content->>name.ilike.%${search}%`
+      );
+    }
+
+    const { data, error } = await query
+      .order("hit_count", { ascending: false })
+      .limit(100);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+
+    // 통계 계산
+    const now = new Date().toISOString();
+    const total = data?.length || 0;
+    const totalHits =
+      data?.reduce((sum, c) => sum + (c.hit_count || 0), 0) || 0;
+    const expired = data?.filter((c) => c.expires_at < now).length || 0;
+
+    return { caches: data, stats: { total, totalHits, expired } };
+  }
+
+  async deleteRecommendationCache(id: string) {
+    const { error } = await this.supabase
+      .from("recommendation_global_cache")
+      .delete()
+      .eq("id", id);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  async clearExpiredRecommendationCache() {
+    const { error } = await this.supabase
+      .from("recommendation_global_cache")
+      .delete()
+      .lt("expires_at", new Date().toISOString());
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  async getBalanceGames() {
+    const { data, error } = await this.supabase
+      .from("balance_games")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { games: data };
+  }
+
+  async updateBalanceGame(gameId: string, gameData: any) {
+    const { data, error } = await this.supabase
+      .from("balance_games")
+      .update(gameData)
+      .eq("id", gameId)
+      .select()
+      .single();
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return data;
+  }
+
+  async deleteBalanceGame(gameId: string) {
+    // 관련 투표도 삭제
+    await this.supabase.from("balance_votes").delete().eq("game_id", gameId);
+
+    const { error } = await this.supabase
+      .from("balance_games")
+      .delete()
+      .eq("id", gameId);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  // ==================== 게시글/댓글 수정 ====================
+  async updatePost(
+    postId: string,
+    updateData: { comment?: string; food_name?: string }
+  ) {
+    const { data, error } = await this.supabase
+      .from("feed_posts")
+      .update({ ...updateData, updated_at: new Date().toISOString() })
+      .eq("id", postId)
+      .select()
+      .single();
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return data;
+  }
+
+  async updateComment(commentId: string, content: string) {
+    const { data, error } = await this.supabase
+      .from("feed_comments")
+      .update({ content, updated_at: new Date().toISOString() })
+      .eq("id", commentId)
+      .select()
+      .single();
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return data;
+  }
+
+  async getCommentsByPostId(postId: string) {
+    const { data, error } = await this.supabase
+      .from("feed_comments")
+      .select("*, users!inner(nickname)")
+      .eq("post_id", postId)
+      .order("created_at", { ascending: true });
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { comments: data };
+  }
+
+  // ==================== 캐시 상세/수정/전체삭제 ====================
+  async getAnalysisCacheDetail(cacheKey: string) {
+    const { data, error } = await this.supabase
+      .from("analysis_cache")
+      .select("*")
+      .eq("cache_key", cacheKey)
+      .single();
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return data;
+  }
+
+  async updateAnalysisCache(cacheKey: string, updateData: any) {
+    const { data, error } = await this.supabase
+      .from("analysis_cache")
+      .update({ ...updateData, updated_at: new Date().toISOString() })
+      .eq("cache_key", cacheKey)
+      .select()
+      .single();
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return data;
+  }
+
+  async clearAllAnalysisCache() {
+    const { error } = await this.supabase
+      .from("analysis_cache")
+      .delete()
+      .neq("id", "00000000-0000-0000-0000-000000000000"); // 모든 레코드 삭제
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  async clearAllMedicineCache() {
+    const { error } = await this.supabase
+      .from("medicine_cache")
+      .delete()
+      .neq("id", "00000000-0000-0000-0000-000000000000");
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  async clearAllMedicineAnalysisCache() {
+    const { error } = await this.supabase
+      .from("medicine_analysis_cache")
+      .delete()
+      .neq("id", "00000000-0000-0000-0000-000000000000");
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+
+  async clearAllFoodAnalysis() {
+    const { error } = await this.supabase
+      .from("food_analysis")
+      .delete()
+      .neq("id", "00000000-0000-0000-0000-000000000000");
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true };
+  }
+}

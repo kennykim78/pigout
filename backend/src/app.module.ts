@@ -11,6 +11,7 @@ import { UsersModule } from "./users/users.module";
 import { ImageModule } from "./image/image.module";
 import { LoungeModule } from "./lounge/lounge.module";
 import { AuthModule } from "./auth/auth.module";
+import { AdminModule } from "./admin/admin.module";
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { AuthModule } from "./auth/auth.module";
     StatsModule,
     ImageModule,
     LoungeModule,
+    AdminModule, // 관리자 API
   ],
 })
 export class AppModule {}
