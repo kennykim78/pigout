@@ -207,19 +207,27 @@ export class AdminService {
 
   // ==================== 캐시 관리 ====================
   async getFoodCache(search?: string) {
-    let query = this.supabase.from("food_cache").select("*");
+    try {
+      let query = this.supabase.from("food_cache").select("*");
 
-    if (search) {
-      query = query.ilike("food_name", `%${search}%`);
+      if (search) {
+        query = query.ilike("food_name", `%${search}%`);
+      }
+
+      const { data, error } = await query.order("updated_at", {
+        ascending: false,
+      });
+
+      if (error) {
+        // 테이블이 존재하지 않는 경우 빈 배열 반환
+        console.warn("food_cache 조회 에러:", error.message);
+        return { caches: [] };
+      }
+      return { caches: data || [] };
+    } catch (err) {
+      console.error("getFoodCache 에러:", err.message);
+      return { caches: [] };
     }
-
-    const { data, error } = await query.order("updated_at", {
-      ascending: false,
-    });
-
-    if (error)
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
-    return { caches: data };
   }
 
   async deleteFoodCache(cacheId: string) {
@@ -245,19 +253,26 @@ export class AdminService {
   }
 
   async getAnalysisCache(search?: string) {
-    let query = this.supabase.from("analysis_cache").select("*");
+    try {
+      let query = this.supabase.from("analysis_cache").select("*");
 
-    if (search) {
-      query = query.ilike("food_name", `%${search}%`);
+      if (search) {
+        query = query.ilike("food_name", `%${search}%`);
+      }
+
+      const { data, error } = await query
+        .order("hit_count", { ascending: false })
+        .limit(100);
+
+      if (error) {
+        console.warn("analysis_cache 조회 에러:", error.message);
+        return { caches: [] };
+      }
+      return { caches: data || [] };
+    } catch (err) {
+      console.error("getAnalysisCache 에러:", err.message);
+      return { caches: [] };
     }
-
-    const { data, error } = await query
-      .order("hit_count", { ascending: false })
-      .limit(100);
-
-    if (error)
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
-    return { caches: data };
   }
 
   async deleteAnalysisCache(cacheKey: string) {
@@ -283,15 +298,22 @@ export class AdminService {
   }
 
   async getMedicineCache() {
-    const { data, error } = await this.supabase
-      .from("medicine_cache")
-      .select("*")
-      .order("hit_count", { ascending: false })
-      .limit(100);
+    try {
+      const { data, error } = await this.supabase
+        .from("medicine_cache")
+        .select("*")
+        .order("hit_count", { ascending: false })
+        .limit(100);
 
-    if (error)
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
-    return { caches: data };
+      if (error) {
+        console.warn("medicine_cache 조회 에러:", error.message);
+        return { caches: [] };
+      }
+      return { caches: data || [] };
+    } catch (err) {
+      console.error("getMedicineCache 에러:", err.message);
+      return { caches: [] };
+    }
   }
 
   async deleteMedicineCache(cacheId: string) {
@@ -306,15 +328,22 @@ export class AdminService {
   }
 
   async getMedicineAnalysisCache() {
-    const { data, error } = await this.supabase
-      .from("medicine_analysis_cache")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(100);
+    try {
+      const { data, error } = await this.supabase
+        .from("medicine_analysis_cache")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
 
-    if (error)
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
-    return { caches: data };
+      if (error) {
+        console.warn("medicine_analysis_cache 조회 에러:", error.message);
+        return { caches: [] };
+      }
+      return { caches: data || [] };
+    } catch (err) {
+      console.error("getMedicineAnalysisCache 에러:", err.message);
+      return { caches: [] };
+    }
   }
 
   // ==================== 분석 기록 관리 ====================

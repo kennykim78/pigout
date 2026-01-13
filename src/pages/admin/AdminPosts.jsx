@@ -196,6 +196,9 @@ function AdminPosts() {
     return "red";
   };
 
+  const [sortBy, setSortBy] = useState("created_at");
+  const [sortOrder, setSortOrder] = useState("desc");
+
   const filteredPosts = posts.filter((post) => {
     if (searchTerm) {
       const search = searchTerm.toLowerCase();
@@ -215,6 +218,48 @@ function AdminPosts() {
     if (filter.hasReports === "true" && (post.report_count || 0) === 0)
       return false;
     return true;
+  });
+
+  const sortedPosts = [...filteredPosts].sort((a, b) => {
+    let aVal, bVal;
+    switch (sortBy) {
+      case "created_at":
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+        break;
+      case "score":
+        aVal = a.score || 0;
+        bVal = b.score || 0;
+        break;
+      case "like_count":
+        aVal = a.like_count || 0;
+        bVal = b.like_count || 0;
+        break;
+      case "comment_count":
+        aVal = a.comment_count || 0;
+        bVal = b.comment_count || 0;
+        break;
+      case "report_count":
+        aVal = a.report_count || 0;
+        bVal = b.report_count || 0;
+        break;
+      case "food_name":
+        aVal = a.food_name || "";
+        bVal = b.food_name || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      case "nickname":
+        aVal = a.users?.nickname || "";
+        bVal = b.users?.nickname || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      default:
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+    }
+    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
   });
 
   return (
@@ -253,6 +298,23 @@ function AdminPosts() {
             <option value="all">신고: 전체</option>
             <option value="true">신고 있음</option>
           </select>
+          <div className="sort-controls">
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+              <option value="created_at">작성일</option>
+              <option value="score">점수</option>
+              <option value="like_count">좋아요</option>
+              <option value="comment_count">댓글</option>
+              <option value="report_count">신고수</option>
+              <option value="food_name">음식명</option>
+              <option value="nickname">작성자</option>
+            </select>
+            <button
+              className="sort-order-btn"
+              onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+            >
+              {sortOrder === "asc" ? "↑" : "↓"}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -276,7 +338,7 @@ function AdminPosts() {
               </tr>
             </thead>
             <tbody>
-              {filteredPosts.map((post) => (
+              {sortedPosts.map((post) => (
                 <tr
                   key={post.id}
                   className={!post.is_public ? "hidden-post" : ""}

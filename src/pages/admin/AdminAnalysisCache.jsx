@@ -8,6 +8,8 @@ function AdminAnalysisCache() {
   const [searchTerm, setSearchTerm] = useState("");
   const [stats, setStats] = useState({ total: 0, totalHits: 0, expired: 0 });
   const [selectedCache, setSelectedCache] = useState(null);
+  const [sortBy, setSortBy] = useState("hit_count");
+  const [sortOrder, setSortOrder] = useState("desc");
 
   useEffect(() => {
     loadCaches();
@@ -110,6 +112,39 @@ function AdminAnalysisCache() {
     );
   });
 
+  // 정렬된 캐시 리스트
+  const sortedCaches = [...filteredCaches].sort((a, b) => {
+    let aVal, bVal;
+    switch (sortBy) {
+      case "hit_count":
+        aVal = a.hit_count || 0;
+        bVal = b.hit_count || 0;
+        break;
+      case "score":
+        aVal = a.score || 0;
+        bVal = b.score || 0;
+        break;
+      case "created_at":
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+        break;
+      case "expires_at":
+        aVal = new Date(a.expires_at).getTime();
+        bVal = new Date(b.expires_at).getTime();
+        break;
+      case "food_name":
+        aVal = a.food_name || "";
+        bVal = b.food_name || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      default:
+        aVal = a.hit_count || 0;
+        bVal = b.hit_count || 0;
+    }
+    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
+  });
+
   return (
     <div className="admin-analysis-cache">
       <div className="page-header">
@@ -151,13 +186,28 @@ function AdminAnalysisCache() {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
+        <div className="sort-controls">
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <option value="hit_count">히트 수</option>
+            <option value="score">점수</option>
+            <option value="created_at">생성일</option>
+            <option value="expires_at">만료일</option>
+            <option value="food_name">음식명</option>
+          </select>
+          <button
+            className="sort-order-btn"
+            onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+          >
+            {sortOrder === "asc" ? "↑ 오름차순" : "↓ 내림차순"}
+          </button>
+        </div>
       </div>
 
       {loading ? (
         <div className="loading">로딩 중...</div>
       ) : (
         <div className="cache-list">
-          {filteredCaches.map((cache) => (
+          {sortedCaches.map((cache) => (
             <div
               key={cache.id}
               className={`cache-card ${

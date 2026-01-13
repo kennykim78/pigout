@@ -83,6 +83,9 @@ function AdminFoodAnalysis() {
     return "red";
   };
 
+  const [sortBy, setSortBy] = useState("created_at");
+  const [sortOrder, setSortOrder] = useState("desc");
+
   const filteredAnalyses = analyses.filter((a) => {
     if (!searchTerm) return true;
     const search = searchTerm.toLowerCase();
@@ -92,6 +95,36 @@ function AdminFoodAnalysis() {
       nickname.toLowerCase().includes(search) ||
       (a.diseases && a.diseases.some((d) => d.toLowerCase().includes(search)))
     );
+  });
+
+  const sortedAnalyses = [...filteredAnalyses].sort((a, b) => {
+    let aVal, bVal;
+    switch (sortBy) {
+      case "created_at":
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+        break;
+      case "score":
+        aVal = a.score || 0;
+        bVal = b.score || 0;
+        break;
+      case "food_name":
+        aVal = a.food_name || "";
+        bVal = b.food_name || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      case "nickname":
+        aVal = a.users?.nickname || "";
+        bVal = b.users?.nickname || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      default:
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+    }
+    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
   });
 
   return (
@@ -120,6 +153,20 @@ function AdminFoodAnalysis() {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
+        <div className="sort-controls">
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <option value="created_at">분석일</option>
+            <option value="score">점수</option>
+            <option value="food_name">음식명</option>
+            <option value="nickname">사용자</option>
+          </select>
+          <button
+            className="sort-order-btn"
+            onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+          >
+            {sortOrder === "asc" ? "↑ 오름차순" : "↓ 내림차순"}
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -141,7 +188,7 @@ function AdminFoodAnalysis() {
               </tr>
             </thead>
             <tbody>
-              {filteredAnalyses.map((analysis) => (
+              {sortedAnalyses.map((analysis) => (
                 <tr key={analysis.id}>
                   <td className="user">{analysis.users?.nickname || "익명"}</td>
                   <td className="food-name">{analysis.food_name}</td>

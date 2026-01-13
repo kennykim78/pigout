@@ -8,6 +8,8 @@ function AdminFoodCache() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCache, setSelectedCache] = useState(null);
   const [modalMode, setModalMode] = useState(null);
+  const [sortBy, setSortBy] = useState("updated_at");
+  const [sortOrder, setSortOrder] = useState("desc");
 
   useEffect(() => {
     loadCaches();
@@ -79,6 +81,31 @@ function AdminFoodCache() {
     return cache.food_name.toLowerCase().includes(searchTerm.toLowerCase());
   });
 
+  // 정렬된 캐시 리스트
+  const sortedCaches = [...filteredCaches].sort((a, b) => {
+    let aVal, bVal;
+    switch (sortBy) {
+      case "food_name":
+        aVal = a.food_name || "";
+        bVal = b.food_name || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      case "created_at":
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+        break;
+      case "updated_at":
+        aVal = new Date(a.updated_at).getTime();
+        bVal = new Date(b.updated_at).getTime();
+        break;
+      default:
+        aVal = new Date(a.updated_at).getTime();
+        bVal = new Date(b.updated_at).getTime();
+    }
+    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
+  });
+
   return (
     <div className="admin-food-cache">
       <div className="page-header">
@@ -103,6 +130,19 @@ function AdminFoodCache() {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
+        <div className="sort-controls">
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <option value="updated_at">수정일</option>
+            <option value="created_at">생성일</option>
+            <option value="food_name">음식명</option>
+          </select>
+          <button
+            className="sort-order-btn"
+            onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+          >
+            {sortOrder === "asc" ? "↑ 오름차순" : "↓ 내림차순"}
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -120,7 +160,7 @@ function AdminFoodCache() {
               </tr>
             </thead>
             <tbody>
-              {filteredCaches.map((cache) => (
+              {sortedCaches.map((cache) => (
                 <tr key={cache.id}>
                   <td className="food-name">{cache.food_name}</td>
                   <td className="nutrition-preview">

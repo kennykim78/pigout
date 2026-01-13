@@ -53,9 +53,15 @@
   }
 
   .search-section {
+    display: flex;
+    gap: 12px;
     margin-bottom: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+
     input {
-      width: 100%;
+      flex: 1;
+      min-width: 200px;
       max-width: 400px;
       padding: 10px 14px;
       background: rgba(255, 255, 255, 0.08);
@@ -68,6 +74,48 @@
       &:focus {
         outline: none;
         border-color: #ff6b9d;
+      }
+    }
+
+    .sort-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+
+      select {
+        padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+        color: #fff;
+        font-size: 0.85rem;
+        cursor: pointer;
+        outline: none;
+
+        option {
+          background: #1e293b;
+          color: #fff;
+        }
+
+        &:hover {
+          border-color: rgba(255, 255, 255, 0.25);
+        }
+      }
+
+      .sort-order-btn {
+        padding: 10px 14px;
+        background: rgba(99, 102, 241, 0.2);
+        border: 1px solid rgba(99, 102, 241, 0.3);
+        border-radius: 8px;
+        color: #a5b4fc;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+
+        &:hover {
+          background: rgba(99, 102, 241, 0.3);
+        }
       }
     }
   }
@@ -181,6 +229,141 @@
         color: #f87171;
         font-size: 0.75rem;
         cursor: pointer;
+        transition: all 0.2s ease;
+        &:hover {
+          background: rgba(239, 68, 68, 0.3);
+        }
+      }
+    }
+  }
+
+  // Modal Overlay
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+
+  .modal-content {
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 600px;
+    max-height: 80vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+      h2 {
+        margin: 0;
+        font-size: 1.25rem;
+        color: #fff;
+      }
+
+      .close-btn {
+        background: none;
+        border: none;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 1.5rem;
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+        &:hover {
+          color: #fff;
+        }
+      }
+    }
+
+    .modal-body {
+      padding: 24px;
+      overflow-y: auto;
+      flex: 1;
+
+      .info-item {
+        margin-bottom: 15px;
+        label {
+          display: block;
+          color: rgba(255, 255, 255, 0.5);
+          font-size: 0.8rem;
+          margin-bottom: 4px;
+        }
+        span {
+          color: #fff;
+          font-size: 0.95rem;
+        }
+      }
+
+      .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-bottom: 20px;
+      }
+
+      .section {
+        margin-top: 20px;
+
+        h4 {
+          margin-bottom: 10px;
+          color: rgba(255, 255, 255, 0.7);
+          font-size: 0.9rem;
+        }
+
+        .json-viewer {
+          background: rgba(0, 0, 0, 0.3);
+          padding: 12px;
+          border-radius: 8px;
+          font-size: 0.75rem;
+          max-height: 400px;
+          overflow-y: auto;
+          white-space: pre-wrap;
+          word-break: break-all;
+          color: #a5b4fc;
+          font-family: "Consolas", "Monaco", monospace;
+        }
+      }
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      padding: 16px 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+      button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &.cancel-btn {
+          background: rgba(255, 255, 255, 0.1);
+          color: rgba(255, 255, 255, 0.7);
+          &:hover {
+            background: rgba(255, 255, 255, 0.15);
+          }
+        }
       }
     }
   }

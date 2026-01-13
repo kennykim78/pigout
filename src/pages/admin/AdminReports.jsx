@@ -50,6 +50,29 @@ function AdminReports() {
       minute: "2-digit",
     });
 
+  const [sortBy, setSortBy] = useState("created_at");
+  const [sortOrder, setSortOrder] = useState("desc");
+
+  const sortedReports = [...reports].sort((a, b) => {
+    let aVal, bVal;
+    switch (sortBy) {
+      case "created_at":
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+        break;
+      case "reason":
+        aVal = a.reason || "";
+        bVal = b.reason || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      default:
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+    }
+    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
+  });
+
   const getStatusBadge = (status) => {
     const badges = {
       PENDING: { label: "대기중", color: "yellow" },
@@ -63,22 +86,39 @@ function AdminReports() {
     <div className="admin-reports">
       <div className="page-header">
         <h1>🚨 신고 관리</h1>
-        <div className="filter-tabs">
-          {["PENDING", "REVIEWED", "HIDDEN", "ALL"].map((s) => (
+        <div
+          className="header-actions"
+          style={{ display: "flex", gap: "16px", alignItems: "center" }}
+        >
+          <div className="filter-tabs">
+            {["PENDING", "REVIEWED", "HIDDEN", "ALL"].map((s) => (
+              <button
+                key={s}
+                className={filter === s ? "active" : ""}
+                onClick={() => setFilter(s)}
+              >
+                {s === "PENDING"
+                  ? "대기중"
+                  : s === "REVIEWED"
+                  ? "검토완료"
+                  : s === "HIDDEN"
+                  ? "숨김처리"
+                  : "전체"}
+              </button>
+            ))}
+          </div>
+          <div className="sort-controls">
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+              <option value="created_at">신고일</option>
+              <option value="reason">신고 사유</option>
+            </select>
             <button
-              key={s}
-              className={filter === s ? "active" : ""}
-              onClick={() => setFilter(s)}
+              className="sort-order-btn"
+              onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
             >
-              {s === "PENDING"
-                ? "대기중"
-                : s === "REVIEWED"
-                ? "검토완료"
-                : s === "HIDDEN"
-                ? "숨김처리"
-                : "전체"}
+              {sortOrder === "asc" ? "↑" : "↓"}
             </button>
-          ))}
+          </div>
         </div>
       </div>
 
@@ -88,7 +128,7 @@ function AdminReports() {
         <div className="empty">신고 내역이 없습니다.</div>
       ) : (
         <div className="reports-list">
-          {reports.map((report) => (
+          {sortedReports.map((report) => (
             <div key={report.id} className="report-item">
               <div className="report-header">
                 <span

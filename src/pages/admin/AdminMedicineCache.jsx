@@ -8,6 +8,8 @@ function AdminMedicineCache() {
   const [activeTab, setActiveTab] = useState("search");
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState("hit_count");
+  const [sortOrder, setSortOrder] = useState("desc");
 
   useEffect(() => {
     loadCaches();
@@ -108,6 +110,36 @@ function AdminMedicineCache() {
       c.medicine_ids.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // 정렬 로직
+  const sortData = (data) => {
+    return [...data].sort((a, b) => {
+      let aVal, bVal;
+      switch (sortBy) {
+        case "hit_count":
+          aVal = a.hit_count || 0;
+          bVal = b.hit_count || 0;
+          break;
+        case "created_at":
+          aVal = new Date(a.created_at).getTime();
+          bVal = new Date(b.created_at).getTime();
+          break;
+        case "search_keyword":
+          aVal = a.search_keyword || a.medicine_ids || "";
+          bVal = b.search_keyword || b.medicine_ids || "";
+          return sortOrder === "asc"
+            ? aVal.localeCompare(bVal)
+            : bVal.localeCompare(aVal);
+        default:
+          aVal = a.hit_count || 0;
+          bVal = b.hit_count || 0;
+      }
+      return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
+    });
+  };
+
+  const sortedSearchCaches = sortData(filteredSearchCaches);
+  const sortedAnalysisCaches = sortData(filteredAnalysisCaches);
+
   return (
     <div className="admin-medicine-cache">
       <div className="page-header">
@@ -156,6 +188,19 @@ function AdminMedicineCache() {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
+        <div className="sort-controls">
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <option value="hit_count">히트 수</option>
+            <option value="created_at">생성일</option>
+            <option value="search_keyword">검색어/약물명</option>
+          </select>
+          <button
+            className="sort-order-btn"
+            onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+          >
+            {sortOrder === "asc" ? "↑ 오름차순" : "↓ 내림차순"}
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -174,7 +219,7 @@ function AdminMedicineCache() {
               </tr>
             </thead>
             <tbody>
-              {filteredSearchCaches.map((cache) => (
+              {sortedSearchCaches.map((cache) => (
                 <tr key={cache.id}>
                   <td className="keyword">{cache.search_keyword}</td>
                   <td>{cache.result_count}개</td>
@@ -222,7 +267,7 @@ function AdminMedicineCache() {
         </div>
       ) : (
         <div className="cache-list">
-          {filteredAnalysisCaches.map((cache) => (
+          {sortedAnalysisCaches.map((cache) => (
             <div key={cache.id} className="cache-card">
               <div className="card-header">
                 <h3>약물 조합 분석</h3>

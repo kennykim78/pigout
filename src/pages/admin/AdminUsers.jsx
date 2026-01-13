@@ -142,6 +142,9 @@ function AdminUsers() {
     return badges[provider] || null;
   };
 
+  const [sortBy, setSortBy] = useState("created_at");
+  const [sortOrder, setSortOrder] = useState("desc");
+
   // 검색 필터링
   const filteredUsers = users.filter((user) => {
     if (searchTerm) {
@@ -162,6 +165,34 @@ function AdminUsers() {
       return false;
     }
     return true;
+  });
+
+  const sortedUsers = [...filteredUsers].sort((a, b) => {
+    let aVal, bVal;
+    switch (sortBy) {
+      case "created_at":
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+        break;
+      case "last_login":
+        aVal = new Date(a.last_login).getTime();
+        bVal = new Date(b.last_login).getTime();
+        break;
+      case "nickname":
+        aVal = a.nickname || "";
+        bVal = b.nickname || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      case "age":
+        aVal = a.age || 0;
+        bVal = b.age || 0;
+        break;
+      default:
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+    }
+    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
   });
 
   return (
@@ -205,6 +236,20 @@ function AdminUsers() {
             <option value="naver">네이버</option>
             <option value="google">구글</option>
           </select>
+          <div className="sort-controls">
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+              <option value="created_at">가입일</option>
+              <option value="last_login">마지막 로그인</option>
+              <option value="nickname">닉네임</option>
+              <option value="age">나이</option>
+            </select>
+            <button
+              className="sort-order-btn"
+              onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+            >
+              {sortOrder === "asc" ? "↑" : "↓"}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -227,7 +272,7 @@ function AdminUsers() {
               </tr>
             </thead>
             <tbody>
-              {filteredUsers.map((user) => (
+              {sortedUsers.map((user) => (
                 <tr key={user.id}>
                   <td className="nickname">{user.nickname || "-"}</td>
                   <td className="email">{user.email || "-"}</td>

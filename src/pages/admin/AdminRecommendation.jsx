@@ -34,6 +34,9 @@ function AdminRecommendation() {
     loadData();
   }, [activeTab, recPagination.page]);
 
+  const [sortBy, setSortBy] = useState("created_at");
+  const [sortOrder, setSortOrder] = useState("desc");
+
   const loadData = async () => {
     setLoading(true);
     try {
@@ -59,6 +62,56 @@ function AdminRecommendation() {
       setLoading(false);
     }
   };
+
+  const sortedRecommendations = [...recommendations].sort((a, b) => {
+    let aVal, bVal;
+    switch (sortBy) {
+      case "created_at":
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+        break;
+      case "nickname":
+        aVal = a.users?.nickname || "";
+        bVal = b.users?.nickname || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      case "food_name":
+        aVal = a.food_content?.name || "";
+        bVal = b.food_content?.name || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      default:
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+    }
+    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
+  });
+
+  const sortedCaches = [...caches].sort((a, b) => {
+    let aVal, bVal;
+    switch (sortBy) {
+      case "hit_count":
+        aVal = a.hit_count || 0;
+        bVal = b.hit_count || 0;
+        break;
+      case "created_at":
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+        break;
+      case "cache_key":
+        aVal = a.cache_key || "";
+        bVal = b.cache_key || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      default:
+        aVal = new Date(a.created_at).getTime();
+        bVal = new Date(b.created_at).getTime();
+    }
+    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
+  });
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -175,6 +228,29 @@ function AdminRecommendation() {
             />
             <button type="submit">검색</button>
           </form>
+          <div className="sort-controls">
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+              {activeTab === "daily" ? (
+                <>
+                  <option value="created_at">추천일</option>
+                  <option value="nickname">사용자</option>
+                  <option value="food_name">추천 음식</option>
+                </>
+              ) : (
+                <>
+                  <option value="hit_count">히트수</option>
+                  <option value="created_at">생성일</option>
+                  <option value="cache_key">캐시 키</option>
+                </>
+              )}
+            </select>
+            <button
+              className="sort-order-btn"
+              onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+            >
+              {sortOrder === "asc" ? "↑" : "↓"}
+            </button>
+          </div>
         </div>
       )}
 
@@ -201,7 +277,7 @@ function AdminRecommendation() {
                     </tr>
                   </thead>
                   <tbody>
-                    {recommendations.map((rec) => (
+                    {sortedRecommendations.map((rec) => (
                       <tr key={rec.id}>
                         <td className="user">
                           {rec.users?.nickname || rec.users?.email || "-"}
@@ -302,7 +378,7 @@ function AdminRecommendation() {
               </div>
 
               <div className="cache-grid">
-                {caches.map((cache) => (
+                {sortedCaches.map((cache) => (
                   <div key={cache.id} className="cache-card">
                     <div className="card-header">
                       <span className="cache-key">{cache.cache_key}</span>

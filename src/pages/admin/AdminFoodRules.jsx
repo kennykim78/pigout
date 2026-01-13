@@ -128,9 +128,39 @@ function AdminFoodRules() {
     return "red";
   };
 
+  const [sortBy, setSortBy] = useState("food_name");
+  const [sortOrder, setSortOrder] = useState("asc");
+
   const filteredRules = rules.filter((rule) => {
     if (!searchTerm) return true;
     return rule.food_name.toLowerCase().includes(searchTerm.toLowerCase());
+  });
+
+  const sortedRules = [...filteredRules].sort((a, b) => {
+    let aVal, bVal;
+    switch (sortBy) {
+      case "food_name":
+        aVal = a.food_name || "";
+        bVal = b.food_name || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      case "base_score":
+        aVal = a.base_score || 0;
+        bVal = b.base_score || 0;
+        break;
+      case "updated_at":
+        aVal = new Date(a.updated_at || a.created_at).getTime();
+        bVal = new Date(b.updated_at || b.created_at).getTime();
+        break;
+      default:
+        aVal = a.food_name || "";
+        bVal = b.food_name || "";
+        return sortOrder === "asc"
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+    }
+    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
   });
 
   return (
@@ -154,13 +184,26 @@ function AdminFoodRules() {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
+        <div className="sort-controls">
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <option value="food_name">음식명</option>
+            <option value="base_score">기준 점수</option>
+            <option value="updated_at">수정일</option>
+          </select>
+          <button
+            className="sort-order-btn"
+            onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+          >
+            {sortOrder === "asc" ? "↑" : "↓"}
+          </button>
+        </div>
       </div>
 
       {loading ? (
         <div className="loading">로딩 중...</div>
       ) : (
         <div className="rules-grid">
-          {filteredRules.map((rule) => (
+          {sortedRules.map((rule) => (
             <div key={rule.id} className="rule-card">
               <div className="card-header">
                 <h3>{rule.food_name}</h3>

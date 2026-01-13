@@ -63,6 +63,8 @@
     .filters {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
 
       select {
         padding: 10px 14px;
@@ -75,6 +77,32 @@
 
         option {
           background: #1a1a2e;
+        }
+
+        &:hover {
+          border-color: rgba(255, 255, 255, 0.25);
+        }
+      }
+
+      .sort-controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+
+        .sort-order-btn {
+          padding: 10px 14px;
+          background: rgba(99, 102, 241, 0.2);
+          border: 1px solid rgba(99, 102, 241, 0.3);
+          border-radius: 8px;
+          color: #a5b4fc;
+          font-size: 0.85rem;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          white-space: nowrap;
+
+          &:hover {
+            background: rgba(99, 102, 241, 0.3);
+          }
         }
       }
     }

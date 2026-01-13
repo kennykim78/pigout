@@ -17,9 +17,15 @@
   }
 
   .search-section {
+    display: flex;
+    gap: 12px;
     margin-bottom: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+
     input {
-      width: 100%;
+      flex: 1;
+      min-width: 200px;
       max-width: 400px;
       padding: 10px 14px;
       background: rgba(255, 255, 255, 0.08);
@@ -32,6 +38,48 @@
       &:focus {
         outline: none;
         border-color: #ff6b9d;
+      }
+    }
+
+    .sort-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+
+      select {
+        padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+        color: #fff;
+        font-size: 0.85rem;
+        cursor: pointer;
+        outline: none;
+
+        option {
+          background: #1e293b;
+          color: #fff;
+        }
+
+        &:hover {
+          border-color: rgba(255, 255, 255, 0.25);
+        }
+      }
+
+      .sort-order-btn {
+        padding: 10px 14px;
+        background: rgba(99, 102, 241, 0.2);
+        border: 1px solid rgba(99, 102, 241, 0.3);
+        border-radius: 8px;
+        color: #a5b4fc;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+
+        &:hover {
+          background: rgba(99, 102, 241, 0.3);
+        }
       }
     }
   }
