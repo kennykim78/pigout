@@ -307,18 +307,41 @@ export class UsersService {
   ): Promise<User> {
     const client = this.supabaseService.getClient();
 
-    // 1. 소셜 ID로 기존 사용자 조회
-    const { data: existingSocialUser, error: findError } = await client
+    // 1. 소셜 ID 또는 이메일로 기존 사용자 조회
+    console.log(
+      `[Users] 소셜 사용자 조회 시작: ${socialProfile.socialId}, ${socialProfile.email}`
+    );
+
+    // social_id로 검색
+    const { data: userBySocialId, error: socialIdError } = await client
       .from("users")
       .select("*")
-      .or(
-        `social_id.eq.${socialProfile.socialId},email.eq.${socialProfile.email}`
-      )
-      .single();
+      .eq("social_id", socialProfile.socialId)
+      .maybeSingle();
 
-    if (existingSocialUser) {
-      console.log(`[Users] 기존 소셜 사용자 반환: ${existingSocialUser.id}`);
-      return existingSocialUser;
+    if (socialIdError) {
+      console.error("[Users] social_id 조회 에러:", socialIdError);
+    }
+    if (userBySocialId) {
+      console.log(
+        `[Users] 기존 소셜 사용자(social_id) 반환: ${userBySocialId.id}`
+      );
+      return userBySocialId;
+    }
+
+    // email로 검색
+    const { data: userByEmail, error: emailError } = await client
+      .from("users")
+      .select("*")
+      .eq("email", socialProfile.email)
+      .maybeSingle();
+
+    if (emailError) {
+      console.error("[Users] email 조회 에러:", emailError);
+    }
+    if (userByEmail) {
+      console.log(`[Users] 기존 소셜 사용자(email) 반환: ${userByEmail.id}`);
+      return userByEmail;
     }
 
     // 2. 소셜 사용자가 없으면, 현재 기기 ID로 비회원 사용자 조회

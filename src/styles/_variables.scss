@@ -1,6 +1,6 @@
 // Colors
-// $color-primary-yellow: rgb(255, 223, 62);
-$color-primary-yellow: #fff;
+$color-primary-yellow: rgb(255, 223, 62);
+$color-primary: $color-primary-yellow;
 $color-primary-red: rgb(241, 84, 84);
 $color-primary-orange: rgb(255, 161, 0);
 $color-black: rgb(0, 0, 0);
@@ -9,7 +9,8 @@ $color-gray: rgb(153, 153, 153);
 $color-black-overlay: rgba(0, 0, 0, 0.4);
 
 // Typography
-$font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+$font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto,
+  sans-serif;
 
 // Font Weights
 $font-weight-regular: 400;
