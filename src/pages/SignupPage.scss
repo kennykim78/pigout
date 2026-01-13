@@ -39,6 +39,149 @@
     }
   }
 
+  .signup-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    max-width: 400px;
+    margin: 0 auto;
+    width: 100%;
+
+    .logo-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 40px;
+      margin-top: 40px;
+      text-align: center;
+
+      img {
+        width: 80px;
+        height: 80px;
+        margin-bottom: 20px;
+      }
+
+      h2 {
+        font-size: 20px;
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 8px;
+        font-family: "Pretendard", sans-serif;
+      }
+
+      p {
+        font-size: 14px;
+        color: #666;
+        margin: 0;
+      }
+    }
+
+    .signup-methods {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+
+      .method-btn {
+        width: 100%;
+        height: 52px;
+        border-radius: 12px;
+        border: none;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        position: relative;
+        transition: transform 0.2s;
+
+        &:hover {
+          transform: translateY(-2px);
+        }
+
+        img {
+          width: 20px;
+          height: 20px;
+          object-fit: contain;
+        }
+
+        &.email {
+          background: #fff;
+          border: 1px solid #e5e7eb;
+          color: #333;
+          margin-bottom: 12px;
+
+          .material-symbols-rounded {
+            font-size: 20px;
+            color: #666;
+          }
+        }
+
+        &.kakao {
+          background: #fee500;
+          color: #3c1e1e;
+        }
+
+        &.naver {
+          background: #03c75a;
+          color: #fff;
+          span {
+            font-weight: 900;
+            font-size: 16px;
+          }
+        }
+
+        &.google {
+          background: #fff;
+          border: 1px solid #e5e7eb;
+          color: #333;
+        }
+      }
+
+      .divider {
+        display: flex;
+        align-items: center;
+        margin: 12px 0;
+
+        &::before,
+        &::after {
+          content: "";
+          flex: 1;
+          height: 1px;
+          background: #f0f0f0;
+        }
+
+        span {
+          padding: 0 12px;
+          font-size: 12px;
+          color: #999;
+        }
+      }
+    }
+
+    .login-link {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 14px;
+      color: #666;
+
+      a {
+        color: $color-primary;
+        font-weight: 600;
+        text-decoration: none;
+        margin-left: 6px;
+
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+    }
+  }
+
+  /* Email Signup Form Styles */
   .signup-form {
     padding: 24px;
     max-width: 400px;
@@ -46,15 +189,14 @@
     width: 100%;
 
     .form-group {
-      margin-bottom: 24px;
+      margin-bottom: 20px;
 
       label {
         display: block;
         font-size: 14px;
         font-weight: 600;
-        color: #374151;
+        color: #333;
         margin-bottom: 8px;
-        margin-left: 4px;
       }
 
       input {
@@ -63,7 +205,7 @@
         padding: 0 16px;
         border: 1px solid #e5e7eb;
         border-radius: 12px;
-        font-size: 16px;
+        font-size: 15px;
         background: #f9fafb;
         transition: all 0.2s;
 
@@ -79,25 +221,24 @@
       }
 
       .error-msg {
-        font-size: 12px;
+        font-size: 13px;
         color: #ef4444;
         margin-top: 6px;
-        margin-left: 4px;
       }
     }
 
     .terms-section {
-      margin-bottom: 32px;
-      padding-top: 8px;
+      margin-top: 32px;
+      margin-bottom: 24px;
 
       .checkbox-label {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 10px;
         font-size: 14px;
-        color: #4b5563;
+        color: #666;
         cursor: pointer;
-        user-select: none;
+        line-height: 1.5;
 
         input {
           display: none;
@@ -108,32 +249,45 @@
 
             &::after {
               display: block;
-              border-color: #fff;
             }
           }
         }
 
         .checkmark {
           display: inline-block;
-          width: 22px;
-          height: 22px;
+          width: 20px;
+          height: 20px;
           border: 2px solid #d1d5db;
           border-radius: 6px;
           position: relative;
           transition: all 0.2s;
           flex-shrink: 0;
+          margin-top: 1px; // Align with first line of text
 
           &::after {
             content: "";
             position: absolute;
-            left: 7px;
+            left: 6px;
             top: 2px;
-            width: 5px;
-            height: 11px;
+            width: 4px;
+            height: 9px;
             border: solid white;
             border-width: 0 2px 2px 0;
             transform: rotate(45deg);
             display: none;
+          }
+        }
+
+        span {
+          a {
+            color: $color-primary;
+            text-decoration: underline;
+            margin: 0 2px;
+            font-weight: 600;
+
+            &:hover {
+              color: darken($color-primary, 10%);
+            }
           }
         }
       }
@@ -150,36 +304,14 @@
       border-radius: 12px;
       cursor: pointer;
       transition: background 0.2s;
-      box-shadow: 0 4px 12px rgba($color-primary, 0.2);
 
       &:hover {
         background: darken($color-primary, 5%);
-        transform: translateY(-1px);
       }
 
       &:disabled {
         background: #d1d5db;
         cursor: not-allowed;
-        box-shadow: none;
-        transform: none;
-      }
-    }
-
-    .login-link {
-      margin-top: 24px;
-      text-align: center;
-      font-size: 14px;
-      color: #6b7280;
-
-      a {
-        color: $color-primary;
-        font-weight: 600;
-        text-decoration: none;
-        margin-left: 4px;
-
-        &:hover {
-          text-decoration: underline;
-        }
       }
     }
   }

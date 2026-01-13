@@ -1,0 +1,65 @@
+@import "../styles/variables";
+@import "../styles/mixins";
+
+.terms-page {
+  width: 100%;
+  min-height: 100vh;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+
+  .terms-header {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    border-bottom: 1px solid #f3f4f6;
+    background: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+
+    .back-btn {
+      width: 40px;
+      height: 40px;
+      background: none;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #333;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #333;
+    }
+
+    .placeholder {
+      width: 40px;
+    }
+  }
+
+  .terms-content {
+    flex: 1;
+    padding: 24px;
+    overflow-y: auto;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #4b5563;
+    max-width: 600px;
+    margin: 0 auto;
+    width: 100%;
+
+    p {
+      margin-bottom: 24px;
+    }
+
+    .spacer {
+      height: 40px;
+    }
+  }
+}

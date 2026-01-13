@@ -1,9 +1,13 @@
+import { useEffect } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import IntroSplash from "./pages/IntroSplash";
 import ProfileSetup from "./pages/ProfileSetup";
 import SelectOption from "./pages/SelectOption";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
+import FindPasswordPage from "./pages/FindPasswordPage";
+import TermsPage from "./pages/TermsPage";
+import PrivacyPage from "./pages/PrivacyPage";
 import Main from "./pages/Main";
 import Medicine from "./pages/Medicine";
 import MedicineAdd from "./pages/MedicineAdd";
@@ -21,8 +25,16 @@ import SharedFoodResult from "./pages/shared/SharedFoodResult";
 import SharedMedicineResult from "./pages/shared/SharedMedicineResult";
 import MainLayout from "./layout/MainLayout";
 import "./App.scss";
+import { useAuthStore } from "./store/authStore"; // Import store
 
-function App() {
+const App = () => {
+  const initializeAuth = useAuthStore((state) => state.initializeAuth);
+
+  useEffect(() => {
+    initializeAuth();
+    // ... existing splash logic
+  }, []);
+
   return (
     <Router>
       <Routes>
@@ -30,16 +42,12 @@ function App() {
         <Route path="/" element={<IntroSplash />} />
         <Route path="/profile" element={<ProfileSetup />} />
         <Route path="/select" element={<SelectOption />} />
-        <Route path="/selectoption" element={<SelectOption />} />
 
         {/* 메인 앱 (하단 네비게이션 바 포함) */}
         <Route element={<MainLayout />}>
           <Route path="/main" element={<Main />} />
           <Route path="/medicine" element={<Medicine />} />
           <Route path="/status" element={<MyStatus />} />
-          <Route path="/recommendation" element={<MyRecommendation />} />
-          <Route path="/status" element={<MyStatus />} />
-          <Route path="/recommendation" element={<MyRecommendation />} />
           <Route path="/recommendation" element={<MyRecommendation />} />
           <Route path="/lounge" element={<PigLounge />} />
         </Route>
@@ -68,9 +76,12 @@ function App() {
         {/* 🆕 회원가입/로그인 (네비게이션 바 없음) */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
+        <Route path="/find-password" element={<FindPasswordPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
       </Routes>
     </Router>
   );
-}
+};
 
 export default App;
