@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import * as adminApi from "../../services/adminApi";
 import "./AdminReports.scss";
 
 function AdminReports() {

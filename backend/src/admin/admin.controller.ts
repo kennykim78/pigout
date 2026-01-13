@@ -15,7 +15,7 @@ import { AdminService } from "./admin.service";
 // 간단한 관리자 인증 (프로덕션에서는 더 강력한 인증 필요)
 const ADMIN_AUTH_KEY = process.env.ADMIN_AUTH_KEY || "pigout-admin-2025";
 
-@Controller("api/admin")
+@Controller("admin")
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
