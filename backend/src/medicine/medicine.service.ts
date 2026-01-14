@@ -5,15 +5,20 @@ import {
 } from "@nestjs/common";
 import { SupabaseService } from "../supabase/supabase.service";
 import { ExternalApiClient } from "../ai/utils/external-api.client";
+import { NaverSearchClient } from "../ai/utils/naver-search.client";
 
 @Injectable()
 export class MedicineService {
+  private readonly naverSearchClient: NaverSearchClient;
+
   constructor(
     private readonly supabaseService: SupabaseService,
     private readonly externalApiClient: ExternalApiClient
   ) {
     // 의약품 검색 캐싱을 위해 SupabaseService 주입
     this.externalApiClient.setSupabaseService(supabaseService);
+    // 네이버 검색 클라이언트 초기화
+    this.naverSearchClient = new NaverSearchClient();
   }
 
   /**
@@ -308,6 +313,205 @@ export class MedicineService {
       console.error("[건강기능식품 검색] 오류:", error.message);
       throw error;
     }
+  }
+
+  /**
+   * 통합 검색 (의약품 + 건강기능식품)
+   * AI가 키워드를 분류하여 적절한 검색 전략 적용
+   * - 의약품: 공공데이터 우선 → 네이버 백과 폴백 (이미지 없음)
+   * - 건강기능식품: 네이버 쇼핑 우선 (이미지 포함) → 공공데이터 보완
+   */
+  async searchUnified(keyword: string, numOfRows: number = 100) {
+    try {
+      console.log(`[통합 검색] 키워드: ${keyword}`);
+
+      // 1. AI로 키워드 분류
+      const classification = await this.classifyKeyword(keyword);
+      console.log(`[통합 검색] 분류 결과: ${classification.type}`);
+
+      // 2. 비관련 키워드는 즉시 거부
+      if (classification.type === "unrelated") {
+        return {
+          success: false,
+          type: "unrelated",
+          message: "의약품 또는 건강기능식품만 검색 가능합니다.",
+          results: [],
+        };
+      }
+
+      // 3. 의약품 검색 (공공데이터 우선, 네이버 백과 폴백)
+      if (classification.type === "medicine") {
+        // 공공데이터 검색
+        let results = await this.searchMedicine(keyword, numOfRows);
+
+        // 공공데이터 결과가 없으면 네이버 백과 폴백
+        if (!results || results.length === 0) {
+          console.log(`[통합 검색] 공공데이터 없음 → 네이버 백과 폴백`);
+          const naverResults = await this.naverSearchClient.searchEncyc(
+            keyword,
+            20
+          );
+          results = naverResults;
+        }
+
+        return {
+          success: true,
+          type: "medicine",
+          message: `의약품 ${results.length}건 검색됨`,
+          results: results,
+        };
+      }
+
+      // 4. 건강기능식품 검색 (네이버 쇼핑 우선)
+      if (classification.type === "healthFood") {
+        // 네이버 쇼핑 우선 검색 (이미지 포함)
+        let results = await this.naverSearchClient.searchShop(keyword, 30);
+
+        // 결과가 적으면 공공데이터로 보완
+        if (results.length < 5) {
+          console.log(`[통합 검색] 네이버 결과 부족 → 공공데이터 보완`);
+          const publicResults = await this.searchHealthFood(keyword, 50);
+          if (Array.isArray(publicResults)) {
+            // 중복 제거 (제품명 기준)
+            const existingNames = new Set(
+              results.map((r: any) => r.itemName?.toLowerCase())
+            );
+            const newResults = publicResults.filter(
+              (r: any) => !existingNames.has(r.itemName?.toLowerCase())
+            );
+            results = [...results, ...newResults];
+          }
+        }
+
+        return {
+          success: true,
+          type: "healthFood",
+          message: `건강기능식품 ${results.length}건 검색됨`,
+          results: results,
+        };
+      }
+
+      // 기본 반환
+      return {
+        success: false,
+        type: "unknown",
+        message: "검색 결과가 없습니다.",
+        results: [],
+      };
+    } catch (error) {
+      console.error("[통합 검색] 오류:", error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * AI 키워드 분류기
+   * 키워드가 의약품인지, 건강기능식품인지, 비관련인지 분류
+   */
+  async classifyKeyword(keyword: string): Promise<{
+    type: "medicine" | "healthFood" | "unrelated";
+    confidence: number;
+  }> {
+    try {
+      const { GeminiClient } = await import("../ai/utils/gemini.client");
+      const geminiApiKey = process.env.GEMINI_API_KEY;
+      if (!geminiApiKey) {
+        // API 키 없으면 기본 분류 로직 사용
+        return this.classifyKeywordFallback(keyword);
+      }
+
+      const geminiClient = new GeminiClient(geminiApiKey);
+      const prompt = `키워드: "${keyword}"
+
+이 키워드가 무엇인지 분류하세요:
+- "medicine": 의약품 (처방약, 일반의약품, 전문의약품, 약국에서 판매하는 약)
+- "healthFood": 건강기능식품 (비타민, 영양제, 오메가3, 유산균, 홍삼, 프로바이오틱스 등)
+- "unrelated": 위 카테고리에 해당하지 않는 것 (음식, 물건, 일반 명사 등)
+
+JSON 형식으로만 응답:
+{"type": "medicine|healthFood|unrelated", "confidence": 0.0-1.0}`;
+
+      const rawText = await geminiClient.generateText(prompt);
+      const parsed = geminiClient.extractJsonObject(rawText);
+
+      console.log(
+        `[키워드 분류] "${keyword}" → ${parsed.type} (${parsed.confidence})`
+      );
+      return parsed;
+    } catch (error) {
+      console.warn("[키워드 분류] AI 분류 실패, 폴백 사용:", error.message);
+      return this.classifyKeywordFallback(keyword);
+    }
+  }
+
+  /**
+   * 키워드 분류 폴백 (AI 없이 규칙 기반)
+   */
+  private classifyKeywordFallback(keyword: string): {
+    type: "medicine" | "healthFood" | "unrelated";
+    confidence: number;
+  } {
+    const lowerKeyword = keyword.toLowerCase();
+
+    // 의약품 키워드
+    const medicineKeywords = [
+      "정",
+      "캡슐",
+      "시럽",
+      "약",
+      "타이레놀",
+      "아스피린",
+      "이부프로펜",
+      "게보린",
+      "판콜",
+      "감기약",
+      "진통제",
+      "해열제",
+      "항생제",
+      "연고",
+      "알약",
+      "처방",
+      "복용",
+      "성분",
+      "효능",
+    ];
+
+    // 건강기능식품 키워드
+    const healthFoodKeywords = [
+      "비타민",
+      "오메가",
+      "유산균",
+      "프로바이오틱스",
+      "홍삼",
+      "루테인",
+      "칼슘",
+      "마그네슘",
+      "아연",
+      "철분",
+      "콜라겐",
+      "영양제",
+      "보충제",
+      "건강식품",
+      "건기식",
+      "프로폴리스",
+      "밀크씨슬",
+      "글루코사민",
+    ];
+
+    for (const kw of medicineKeywords) {
+      if (lowerKeyword.includes(kw)) {
+        return { type: "medicine", confidence: 0.7 };
+      }
+    }
+
+    for (const kw of healthFoodKeywords) {
+      if (lowerKeyword.includes(kw)) {
+        return { type: "healthFood", confidence: 0.7 };
+      }
+    }
+
+    // 기본적으로 건강기능식품으로 추정 (더 넓은 범위)
+    return { type: "healthFood", confidence: 0.5 };
   }
 
   /**

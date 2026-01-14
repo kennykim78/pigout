@@ -220,6 +220,23 @@ export const searchHealthFood = async (keyword: string, limit?: number) => {
   }
 };
 
+// 통합 검색 (의약품 + 건강기능식품)
+// AI가 키워드를 자동 분류하여 적절한 검색 전략 적용
+export const searchUnified = async (keyword: string, limit?: number) => {
+  console.log("[API] searchUnified 호출:", { keyword, limit });
+  try {
+    const response = await apiClient.post("/medicine/search-unified", {
+      keyword,
+      ...(limit && { limit }),
+    });
+    console.log("[API] searchUnified 응답:", response.data);
+    return response.data;
+  } catch (error) {
+    console.error("[API] searchUnified 에러:", error);
+    throw error;
+  }
+};
+
 // 내 약 목록 조회
 export const getMyMedicines = async (activeOnly: boolean = true) => {
   const response = await apiClient.get("/medicine/my-list", {

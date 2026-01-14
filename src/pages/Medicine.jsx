@@ -5,6 +5,7 @@ import {
   getMyMedicines,
   searchMedicine,
   searchHealthFood,
+  searchUnified,
   deleteMedicine,
   addMedicine as addMedicineAPI,
   analyzeMedicineImage,
@@ -116,20 +117,14 @@ const Medicine = () => {
   const [searchResults, setSearchResults] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [activeTab, setActiveTab] = useState("list");
-  const [addSubTab, setAddSubTab] = useState("medicine"); // 'medicine' or 'healthfood'
+  // 🆕 통합 검색으로 변경 - 탭 구분 제거
+  const [searchResultType, setSearchResultType] = useState(null); // 'medicine' | 'healthFood' | 'unrelated'
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(null);
-  // 건강기능식품 탭용 상태
-  const [healthFoodKeyword, setHealthFoodKeyword] = useState("");
-  const [healthFoodResults, setHealthFoodResults] = useState([]);
-  const [hasSearchedHealthFood, setHasSearchedHealthFood] = useState(false);
-  const [healthFoodPage, setHealthFoodPage] = useState(1);
-
-  // 탭 이동 안내 상태
-  const [tabSuggestion, setTabSuggestion] = useState(null);
-  const [healthFoodTabSuggestion, setHealthFoodTabSuggestion] = useState(null);
+  // 🔥 통합 검색 에러 메시지
+  const [searchErrorMessage, setSearchErrorMessage] = useState(null);
 
   // 📸 AI 이미지 분석 상태
   const [showImageCapture, setShowImageCapture] = useState(false);
@@ -515,113 +510,47 @@ const Medicine = () => {
     }
   };
 
+  // 🆕 통합 검색 핸들러 (의약품 + 건강기능식품)
   const handleSearch = async () => {
     if (!searchKeyword.trim()) return;
 
     setLoading(true);
     setHasSearched(true);
     setCurrentPage(1);
-    setTabSuggestion(null); // 이전 안내 초기화
+    setSearchErrorMessage(null);
+    setSearchResultType(null);
+
     try {
-      console.log("[검색 시작] 키워드:", searchKeyword);
-      // 🆕 제한 없이 모든 결과 조회 (백엔드에서 최대값 제한)
-      const response = await searchMedicine(searchKeyword);
-      console.log("[검색 완료] 결과:", response);
+      console.log("[통합 검색] 키워드:", searchKeyword);
+      const response = await searchUnified(searchKeyword);
+      console.log("[통합 검색] 결과:", response);
 
-      // 탭 이동 안내가 있는 경우
-      if (response && response.suggestion) {
-        console.log("[검색 완료] 탭 이동 안내:", response.suggestion);
-        setTabSuggestion(response.suggestion);
+      // 비관련 키워드
+      if (!response.success || response.type === "unrelated") {
+        setSearchErrorMessage(
+          response.message || "의약품 또는 건강기능식품만 검색 가능합니다."
+        );
         setSearchResults([]);
-      } else {
-        // 일반 검색 결과
-        const results = Array.isArray(response)
-          ? response
-          : response.results || [];
-        setSearchResults(results);
+        setSearchResultType("unrelated");
+        return;
+      }
 
-        // 200개 이상 결과 알럿
-        if (results.length >= 200) {
-          alert(
-            "검색결과가 200개 이상입니다.\n정확한 명칭이나, 제조사 등 세부적으로 검색바랍니다."
-          );
-        }
+      // 검색 결과 설정
+      setSearchResults(response.results || []);
+      setSearchResultType(response.type); // 'medicine' or 'healthFood'
+
+      // 100개 이상 결과 알럿
+      if (response.results?.length >= 100) {
+        alert(
+          "검색결과가 100개 이상입니다.\n정확한 명칭이나, 제조사 등 세부적으로 검색바랍니다."
+        );
       }
     } catch (error) {
       console.error("Search failed:", error);
-      console.error("Error details:", error.response?.data);
       setError("검색에 실패했습니다.");
       setSearchResults([]);
     } finally {
       setLoading(false);
-    }
-  };
-
-  // 건강기능식품 검색
-  const handleHealthFoodSearch = async () => {
-    if (!healthFoodKeyword.trim()) return;
-
-    setLoading(true);
-    setHasSearchedHealthFood(true);
-    setHealthFoodPage(1);
-    setHealthFoodTabSuggestion(null); // 이전 안내 초기화
-    try {
-      console.log("[건강기능식품 검색 시작] 키워드:", healthFoodKeyword);
-      // 🆕 제한 없이 모든 결과 조회 (백엔드에서 최대값 제한)
-      const response = await searchHealthFood(healthFoodKeyword);
-      console.log("[건강기능식품 검색 완료] 결과:", response);
-
-      // 탭 이동 안내가 있는 경우
-      if (response && response.suggestion) {
-        console.log(
-          "[건강기능식품 검색 완료] 탭 이동 안내:",
-          response.suggestion
-        );
-        setHealthFoodTabSuggestion(response.suggestion);
-        setHealthFoodResults([]);
-      } else {
-        // 일반 검색 결과
-        const results = Array.isArray(response)
-          ? response
-          : response.results || [];
-        setHealthFoodResults(results);
-
-        // 200개 이상 결과 알럿
-        if (results.length >= 200) {
-          alert(
-            "검색결과가 200개 이상입니다.\n정확한 명칭이나, 제조사 등 세부적으로 검색바랍니다."
-          );
-        }
-      }
-    } catch (error) {
-      console.error("Health food search failed:", error);
-      console.error("Error details:", error.response?.data);
-      setError("건강기능식품 검색에 실패했습니다.");
-      setHealthFoodResults([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 탭 이동 핸들러
-  const handleTabSwitch = (targetTab, keyword) => {
-    setActiveTab("add");
-    if (targetTab === "healthfood") {
-      setAddSubTab("healthfood");
-      setHealthFoodKeyword(keyword);
-      setTabSuggestion(null);
-      // 자동 검색
-      setTimeout(() => {
-        document.querySelector(".medicine__search-btn")?.click();
-      }, 100);
-    } else if (targetTab === "add" || targetTab === "medicine") {
-      setAddSubTab("medicine");
-      setSearchKeyword(keyword);
-      setHealthFoodTabSuggestion(null);
-      // 자동 검색
-      setTimeout(() => {
-        document.querySelector(".medicine__search-btn")?.click();
-      }, 100);
     }
   };
 
@@ -654,9 +583,9 @@ const Medicine = () => {
         error: null,
       });
 
-      // 🆕 제한 로직: 현재 탭 기준 구분
-      const isHealthFood = addSubTab === "healthfood";
-      const currentList = isHealthFood ? healthFoodResults : searchResults;
+      // 🆕 통합 검색 결과 타입 기준으로 건강기능식품 여부 판단
+      const isHealthFood =
+        searchResultType === "healthFood" || medicine._isHealthFunctionalFood;
 
       // 현재 선택된 탭에서의 약 개수 (이미 DB에 등록된 약은 제한하지 않음)
       // 대신 UI에서 현재 보여주는 리스트 기준으로 체크
