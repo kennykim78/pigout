@@ -1937,7 +1937,7 @@ export class FoodService {
               },
               recipe: foodRule.recipe,
               alternatives: foodRule.alternatives || [],
-              timingGuide: foodRule.timingGuide,
+              timing_guide: foodRule.timing_guide,
             },
             userProfile: profileInfo,
             medicines: medicineNames,
@@ -1949,6 +1949,16 @@ export class FoodService {
 
         // 🆕 partial 이벤트: 영양 정보 전송 (개인화된 권장량 포함)
         if (foodRule.nutrients) {
+          // 서빙 사이즈 파싱
+          const servingStr =
+            personalAnalysis?.portion?.recommended ||
+            foodRule.servingSize ||
+            "100g";
+          const match = servingStr.match(/(\d+)\s*(\w+)/);
+          const servingObj = match
+            ? { amount: parseInt(match[1]), unit: match[2] }
+            : { amount: 100, unit: "g" };
+
           // 🆕 사용자 질병에 해당하는 disease_analysis 추출
           const userDiseaseAnalysis: Record<string, any> = {};
           if (foodRule.diseaseAnalysis && diseases.length > 0) {
@@ -1959,6 +1969,14 @@ export class FoodService {
               }
             }
           }
+
+          const currentRiskFactors = {
+            highSodium: parseFloat(foodRule.nutrients?.sodium) > 400,
+            highSugar: parseFloat(foodRule.nutrients?.sugar) > 10,
+            highFat: parseFloat(foodRule.nutrients?.fat) > 15,
+            highCalories: parseFloat(foodRule.nutrients?.calories) > 300,
+            caffeine: foodName.includes("커피") || foodName.includes("콜라"),
+          };
 
           sendEvent("partial", {
             type: "nutrition",
@@ -1972,18 +1990,12 @@ export class FoodService {
                 sugar: parseFloat(foodRule.nutrients?.sugar) || 0,
                 fiber: parseFloat(foodRule.nutrients?.fiber) || 0,
                 potassium: parseFloat(foodRule.nutrients?.potassium) || 0,
-                // 🆕 개인화된 권장량 반영
-                servingSize:
-                  personalAnalysis?.portion?.recommended ||
-                  foodRule.servingSize?.amount + foodRule.servingSize?.unit ||
-                  "100g",
+                servingSize: servingStr, // "150g" 형태
                 dataSource: "food_rules DB",
               },
-              riskFactors: {
-                highSodium: parseFloat(foodRule.nutrients?.sodium) > 400,
-                highSugar: parseFloat(foodRule.nutrients?.sugar) > 10,
-                highFat: parseFloat(foodRule.nutrients?.fat) > 15,
-              },
+              // 🆕 프론트엔드 계산 편의를 위해 최상위 servingSize 객체 보냄
+              servingSize: servingObj,
+              riskFactors: currentRiskFactors,
               // 🆕 질병별 맞춤 분석 정보
               diseaseAnalysis: userDiseaseAnalysis,
               // 🆕 개인화 분석 결과 (권장량, 이유)
@@ -2091,14 +2103,22 @@ export class FoodService {
                 }
               : null,
             alternatives: foodRule.alternatives || [],
-            timingGuide: personalAnalysis?.timing
+            timing_guide: personalAnalysis?.timing
               ? {
                   bestTime: personalAnalysis.timing.bestTime,
                   avoidTime: personalAnalysis.timing.avoidTime,
                   reason: personalAnalysis.timing.reason,
-                  ...foodRule.timingGuide, // 기본 정보 병합
+                  ...foodRule.timing_guide, // 기본 정보 병합
                 }
-              : foodRule.timingGuide,
+              : foodRule.timing_guide,
+            // 🆕 프론트엔드 TimingGuideSection 렌더링을 위해 riskFactors 포함
+            riskFactors: {
+              highSodium: parseFloat(foodRule.nutrients?.sodium) > 400,
+              highSugar: parseFloat(foodRule.nutrients?.sugar) > 10,
+              highFat: parseFloat(foodRule.nutrients?.fat) > 15,
+              highCalories: parseFloat(foodRule.nutrients?.calories) > 300,
+              caffeine: foodName.includes("커피") || foodName.includes("콜라"),
+            },
           },
         });
 
