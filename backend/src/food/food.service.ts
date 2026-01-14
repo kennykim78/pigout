@@ -1924,7 +1924,30 @@ export class FoodService {
           },
         });
 
-        // 🆕 partial 이벤트: 영양 정보 전송
+        // 🆕 Phase 4: 개인화 분석 (권장량, 타이밍, 상호작용)
+        let personalAnalysis: any = null;
+        try {
+          const geminiClient = await this.getGeminiClient();
+          personalAnalysis = await geminiClient.personalizeAnalysis({
+            foodName,
+            baseData: {
+              nutrition: {
+                ...foodRule.nutrients,
+                servingSize: foodRule.servingSize || "100g",
+              },
+              recipe: foodRule.recipe,
+              alternatives: foodRule.alternatives || [],
+              timingGuide: foodRule.timingGuide,
+            },
+            userProfile: profileInfo,
+            medicines: medicineNames,
+            diseases,
+          });
+        } catch (err) {
+          console.warn("[개인화 분석] 실패, 기본값 사용:", err.message);
+        }
+
+        // 🆕 partial 이벤트: 영양 정보 전송 (개인화된 권장량 포함)
         if (foodRule.nutrients) {
           // 🆕 사용자 질병에 해당하는 disease_analysis 추출
           const userDiseaseAnalysis: Record<string, any> = {};
@@ -1949,7 +1972,11 @@ export class FoodService {
                 sugar: parseFloat(foodRule.nutrients?.sugar) || 0,
                 fiber: parseFloat(foodRule.nutrients?.fiber) || 0,
                 potassium: parseFloat(foodRule.nutrients?.potassium) || 0,
-                servingSize: foodRule.nutrients?.servingSize || "100g",
+                // 🆕 개인화된 권장량 반영
+                servingSize:
+                  personalAnalysis?.portion?.recommended ||
+                  foodRule.servingSize?.amount + foodRule.servingSize?.unit ||
+                  "100g",
                 dataSource: "food_rules DB",
               },
               riskFactors: {
@@ -1957,8 +1984,16 @@ export class FoodService {
                 highSugar: parseFloat(foodRule.nutrients?.sugar) > 10,
                 highFat: parseFloat(foodRule.nutrients?.fat) > 15,
               },
-              // 🆕 질병별 맞춤 분석 정보 (food_rules DB)
+              // 🆕 질병별 맞춤 분석 정보
               diseaseAnalysis: userDiseaseAnalysis,
+              // 🆕 개인화 분석 결과 (권장량, 이유)
+              personalAdvice: personalAnalysis?.portion
+                ? {
+                    type: "portion",
+                    message: personalAnalysis.portion.reason,
+                    recommendation: personalAnalysis.portion.recommended,
+                  }
+                : null,
             },
           });
         }
@@ -1971,26 +2006,14 @@ export class FoodService {
           message: "AI가 약물과의 상호작용을 분석하고 있어요...",
         });
 
-        // 약물 상호작용 AI 분석
-        const geminiClient = await this.getGeminiClient();
-        const foodComponents = foodRule.nutrients?.components || [];
-        const interactionAnalysis =
-          await geminiClient.analyzeDrugFoodInteractions(
-            foodName,
-            { components: foodComponents, riskFactors: {} },
-            drugDetails,
-            diseases,
-            profileInfo
-          );
-
-        const dangerCount =
-          interactionAnalysis.interactions?.filter(
-            (i: any) => i.risk_level === "danger"
-          ).length || 0;
-        const cautionCount =
-          interactionAnalysis.interactions?.filter(
-            (i: any) => i.risk_level === "caution"
-          ).length || 0;
+        // 🆕 약물 상호작용 분석 (Phase 4 결과 사용)
+        const interactions = personalAnalysis?.interactions || [];
+        const dangerCount = interactions.filter(
+          (i: any) => i.riskLevel === "danger"
+        ).length;
+        const cautionCount = interactions.filter(
+          (i: any) => i.riskLevel === "caution"
+        ).length;
 
         sendEvent("stage", {
           stage: 3,
@@ -2002,26 +2025,30 @@ export class FoodService {
               : cautionCount > 0
               ? `⚠️ 참고 사항 ${cautionCount}건`
               : "✅ 상호작용 없음",
-          preview:
-            interactionAnalysis.interactions
-              ?.filter((i: any) => i.risk_level !== "safe")
-              .slice(0, 2)
-              .map((i: any) => ({
-                name: i.medicine_name,
-                risk: i.risk_level,
-                icon: i.risk_level === "danger" ? "⛔" : "⚠️",
-              })) || [],
+          preview: interactions
+            .filter((i: any) => i.riskLevel !== "safe")
+            .slice(0, 2)
+            .map((i: any) => ({
+              name: i.medicineName,
+              risk: i.riskLevel,
+              icon: i.riskLevel === "danger" ? "⛔" : "⚠️",
+            })),
         });
 
-        // 🆕 partial 이벤트: 약물 상호작용 데이터 전송 (순차적 렌더링)
         sendEvent("partial", {
           type: "drug_interactions",
           data: {
-            interactions: interactionAnalysis.interactions || [],
+            interactions: interactions.map((i: any) => ({
+              medicine_name: i.medicineName,
+              risk_level: i.riskLevel,
+              interaction_description: i.description,
+              recommendation: i.recommendation,
+              evidence_from_public_data: "AI 개인화 분석",
+            })),
           },
         });
 
-        // 4단계: 종합 평가 (레시피 조회 + AI 생성)
+        // 4단계: 종합 평가
         sendEvent("stage", {
           stage: 4,
           name: "종합 평가",
@@ -2029,76 +2056,49 @@ export class FoodService {
           message: "맞춤형 섭취 가이드를 생성하고 있어요...",
         });
 
-        let recipeData = [];
-        try {
-          recipeData = await this.externalApiClient.getRecipeInfo(foodName);
-        } catch (error) {
-          console.warn("[조리법 공공데이터] 조회 실패:", error.message);
-        }
-
-        const recipeApiSuccess = recipeData && recipeData.length > 0;
-
-        // food_rules 기본 정보를 foodAnalysis 형태로 변환
-        const foodAnalysis = {
-          components: foodComponents,
-          riskFactors: {},
-          nutrients: foodRule.nutrients,
-        };
-
-        const { finalAnalysis, healthyRecipes } =
-          await geminiClient.generateFinalAnalysisWithRecipes(
-            foodName,
-            foodAnalysis,
-            interactionAnalysis,
-            diseases,
-            recipeData,
-            {
-              needDetailedNutrition: false,
-              needDetailedRecipes: !recipeApiSuccess,
-              publicDataFailed: !recipeApiSuccess,
-            },
-            profileInfo
-          );
-
-        // 최종 결과 병합
-        const foodWarnings = foodRule.warnings || [];
-        const drugWarnings =
-          interactionAnalysis.interactions
-            ?.filter((i: any) => i.risk_level === "danger")
-            .map((i: any) => i.reason) || [];
-
         const finalResult = {
           foodName,
           score: foodRule.baseScore,
           briefSummary: foodRule.summary,
           goodPoints: foodRule.pros.split("\n").filter((p: string) => p.trim()),
           badPoints: foodRule.cons.split("\n").filter((c: string) => c.trim()),
-          warnings: [...foodWarnings, ...drugWarnings],
+          warnings: foodRule.warnings || [],
           summary: foodRule.summary,
-          drug_food_interactions: interactionAnalysis.interactions || [],
-          foodComponents: foodComponents,
-          cookingTips: finalAnalysis.cookingTips || foodRule.cookingTips || [],
-          healthyRecipes: healthyRecipes || [],
-          dataSources: [
-            "food_rules DB",
-            "약물 캐시 DB",
-            recipeApiSuccess ? "조리법 공공데이터" : "AI",
-          ],
+          drug_food_interactions: interactions,
+          foodComponents: foodRule.nutrients?.components || [],
+          cookingTips: foodRule.cookingTips || [],
+          dataSources: ["food_rules DB", "AI 개인화"],
         };
 
         sendEvent("stage", {
           stage: 4,
           name: "종합 평가",
           status: "complete",
-          message: `섭취 가이드 ${healthyRecipes?.length || 3}개 생성 완료`,
+          message: `분석 완료`,
         });
 
-        // 🆕 partial 이벤트: 레시피 데이터 전송 (순차적 렌더링)
+        // 🆕 partial 이벤트: 레시피 및 상세 데이터 전송 (DB 데이터 + AI 개인화)
         sendEvent("partial", {
           type: "recipe",
           data: {
-            recipe: finalAnalysis.recipe || null,
-            alternatives: finalAnalysis.alternatives || [],
+            recipe: foodRule.recipe
+              ? {
+                  substitutes: "정보 없음", // 기존 호환용
+                  cookingMethod: foodRule.recipe.cookingMethod,
+                  intakeGuide: foodRule.recipe.healthyTip,
+                  searchKeyword: `${foodName} 건강 레시피`,
+                  ...foodRule.recipe, // 확장 필드 포함
+                }
+              : null,
+            alternatives: foodRule.alternatives || [],
+            timingGuide: personalAnalysis?.timing
+              ? {
+                  bestTime: personalAnalysis.timing.bestTime,
+                  avoidTime: personalAnalysis.timing.avoidTime,
+                  reason: personalAnalysis.timing.reason,
+                  ...foodRule.timingGuide, // 기본 정보 병합
+                }
+              : foodRule.timingGuide,
           },
         });
 
@@ -2107,8 +2107,7 @@ export class FoodService {
           type: "summary",
           data: {
             summary: foodRule.summary,
-            expertAdvice:
-              finalAnalysis.expertAdvice || foodRule.expertAdvice || "",
+            expertAdvice: foodRule.expertAdvice || "",
           },
         });
 
