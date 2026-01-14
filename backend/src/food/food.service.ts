@@ -2010,7 +2010,7 @@ export class FoodService {
           });
         }
 
-        // 3단계: 약물 상호작용 분석
+        // 3단계: 약물 상호작용 분석 (기존 AI 로직 복구)
         sendEvent("stage", {
           stage: 3,
           name: "약물 상호작용",
@@ -2018,13 +2018,63 @@ export class FoodService {
           message: "AI가 약물과의 상호작용을 분석하고 있어요...",
         });
 
-        // 🆕 약물 상호작용 분석 (Phase 4 결과 사용)
-        const interactions = personalAnalysis?.interactions || [];
+        // 🆕 약물 상세 정보 준비 (캐시된 qr_code_data 활용)
+        const drugDetails = (medicines || []).map((medicine) => {
+          let qrData: any = {};
+          let aiAnalyzedInfo: any = null;
+          let publicData: any = null;
+
+          try {
+            if (medicine.qr_code_data) {
+              qrData =
+                typeof medicine.qr_code_data === "string"
+                  ? JSON.parse(medicine.qr_code_data)
+                  : medicine.qr_code_data;
+
+              aiAnalyzedInfo = qrData.aiAnalyzedInfo || null;
+              publicData = {
+                itemSeq: qrData.itemSeq,
+                itemName: medicine.name,
+                entpName: medicine.drug_class || qrData.entpName,
+                efcyQesitm: qrData.efcyQesitm,
+                useMethodQesitm: qrData.useMethodQesitm,
+                atpnWarnQesitm: qrData.atpnWarnQesitm,
+                atpnQesitm: qrData.atpnQesitm,
+                intrcQesitm: qrData.intrcQesitm,
+                seQesitm: qrData.seQesitm,
+              };
+            }
+          } catch (parseError) {
+            console.warn(`[약물 정보] ${medicine.name} 파싱 실패`);
+          }
+
+          return {
+            name: medicine.name,
+            userMedicineId: medicine.id,
+            analyzedInfo: aiAnalyzedInfo,
+            publicData: publicData,
+            enhancedInfo: qrData.enhancedInfo || null,
+          };
+        });
+
+        // 🆕 기존 AI 약물 상호작용 분석 호출 (복구)
+        const geminiClient = await this.getGeminiClient();
+        const foodComponents = foodRule.nutrients?.components || [];
+        const interactionAnalysis =
+          await geminiClient.analyzeDrugFoodInteractions(
+            foodName,
+            { components: foodComponents, riskFactors: {} },
+            drugDetails,
+            diseases,
+            profileInfo
+          );
+
+        const interactions = interactionAnalysis.interactions || [];
         const dangerCount = interactions.filter(
-          (i: any) => i.riskLevel === "danger"
+          (i: any) => i.risk_level === "danger"
         ).length;
         const cautionCount = interactions.filter(
-          (i: any) => i.riskLevel === "caution"
+          (i: any) => i.risk_level === "caution"
         ).length;
 
         sendEvent("stage", {
@@ -2038,25 +2088,19 @@ export class FoodService {
               ? `⚠️ 참고 사항 ${cautionCount}건`
               : "✅ 상호작용 없음",
           preview: interactions
-            .filter((i: any) => i.riskLevel !== "safe")
+            .filter((i: any) => i.risk_level !== "safe")
             .slice(0, 2)
             .map((i: any) => ({
-              name: i.medicineName,
-              risk: i.riskLevel,
-              icon: i.riskLevel === "danger" ? "⛔" : "⚠️",
+              name: i.medicine_name,
+              risk: i.risk_level,
+              icon: i.risk_level === "danger" ? "⛔" : "⚠️",
             })),
         });
 
         sendEvent("partial", {
           type: "drug_interactions",
           data: {
-            interactions: interactions.map((i: any) => ({
-              medicine_name: i.medicineName,
-              risk_level: i.riskLevel,
-              interaction_description: i.description,
-              recommendation: i.recommendation,
-              evidence_from_public_data: "AI 개인화 분석",
-            })),
+            interactions: interactions,
           },
         });
 
