@@ -1875,16 +1875,23 @@ const Result2 = () => {
               if (data.data.diseaseAnalysis) {
                 updated.diseaseAnalysis = data.data.diseaseAnalysis;
               }
-              // 🆕 servingSize 업데이트 (공공데이터에서 제공될 경우)
-              if (data.data.nutrition?.servingSize) {
+              // 🆕 servingSize 업데이트 (백엔드에서 객체 또는 문자열로 제공)
+              if (data.data.servingSize) {
+                // 이미 객체인 경우 그대로 사용
+                if (typeof data.data.servingSize === "object") {
+                  updated.servingSize = data.data.servingSize;
+                }
+              } else if (data.data.nutrition?.servingSize) {
                 const servingStr = data.data.nutrition.servingSize;
-                // "100g" 형태를 {amount: 100, unit: "g"}로 변환
-                const match = servingStr.match(/(\d+)\s*(\w+)/);
-                if (match) {
-                  updated.servingSize = {
-                    amount: parseInt(match[1], 10),
-                    unit: match[2],
-                  };
+                if (typeof servingStr === "string") {
+                  // "100g" 형태를 {amount: 100, unit: "g"}로 변환
+                  const match = servingStr.match(/(\d+)\s*(\w+)/);
+                  if (match) {
+                    updated.servingSize = {
+                      amount: parseInt(match[1], 10),
+                      unit: match[2],
+                    };
+                  }
                 }
               }
               break;
@@ -1911,6 +1918,20 @@ const Result2 = () => {
               updated.recipe = data.data.recipe || updated.recipe;
               updated.alternatives =
                 data.data.alternatives || updated.alternatives;
+              // 🆕 timing_guide -> timingGuide 변환 (백엔드 snake_case 호환)
+              if (data.data.timing_guide) {
+                updated.timingGuide = data.data.timing_guide;
+              }
+              if (data.data.timingGuide) {
+                updated.timingGuide = data.data.timingGuide;
+              }
+              // 🆕 riskFactors 병합 (TimingGuideSection 렌더링 해제용)
+              if (data.data.riskFactors) {
+                updated.riskFactors = {
+                  ...updated.riskFactors,
+                  ...data.data.riskFactors,
+                };
+              }
               break;
             case "summary":
               updated.summary = data.data.summary || updated.summary;
@@ -2409,13 +2430,12 @@ const Result2 = () => {
               className="result2__disclaimer"
             >
               <p>
-                ※ 본 결과는 식품의약품안전처 의약품 정보,
-                건강보험심사평가원 DUR 정보 및 농촌진흥청 영양 성분 DB 등 국가
-                공공데이터 기반으로 PigAI가 정밀하게 분석한 통합
-                리포트입니다. <br />다만, AI의 분석은 의학적 소견이나 전문적인 진단을
-                대체할 수 없으므로 실제 식이 조절 및 복약 시에는 결과를
-                과신하기보다 반드시 전문의나 약사 등 의료 전문가의 조언을
-                받으시기 바랍니다.
+                ※ 본 결과는 식품의약품안전처 의약품 정보, 건강보험심사평가원 DUR
+                정보 및 농촌진흥청 영양 성분 DB 등 국가 공공데이터 기반으로
+                PigAI가 정밀하게 분석한 통합 리포트입니다. <br />
+                다만, AI의 분석은 의학적 소견이나 전문적인 진단을 대체할 수
+                없으므로 실제 식이 조절 및 복약 시에는 결과를 과신하기보다
+                반드시 전문의나 약사 등 의료 전문가의 조언을 받으시기 바랍니다.
               </p>
             </motion.div>
           </div>
