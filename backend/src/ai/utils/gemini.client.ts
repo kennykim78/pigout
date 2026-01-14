@@ -3125,4 +3125,196 @@ ${interactions.substring(0, 500)}
       };
     }
   }
+
+  /**
+   * 🆕 규칙 기반 음식 분석의 개인화 보완
+   * - 나이/성별 기반 권장 섭취량 조정
+   * - 약물과의 상호작용 분석
+   * - 복용 시간 고려한 섭취 타이밍 조정
+   * @param params 음식 정보 및 사용자 정보
+   * @returns 개인화된 분석 결과
+   */
+  async personalizeAnalysis(params: {
+    foodName: string;
+    baseData: {
+      nutrition: any;
+      recipe: any;
+      alternatives: any[];
+      timingGuide: any;
+    };
+    userProfile?: { age?: number; gender?: string };
+    medicines: string[];
+    diseases: string[];
+  }): Promise<{
+    portion: {
+      recommended: string;
+      reason: string;
+      adjustment: number; // 기본 권장량 대비 조정 비율 (1.0 = 100%)
+    };
+    interactions: Array<{
+      medicineName: string;
+      riskLevel: "danger" | "caution" | "safe";
+      description: string;
+      recommendation: string;
+    }>;
+    timing: {
+      bestTime: string;
+      avoidTime: string;
+      medicineGap: string; // 약물 복용과의 간격
+      reason: string;
+    };
+  }> {
+    try {
+      console.log(`[AI 개인화] 시작: ${params.foodName}`);
+
+      // 약물이 없으면 기본값 반환
+      if (!params.medicines || params.medicines.length === 0) {
+        const baseResult = {
+          portion: this.calculateBasePortion(params.userProfile),
+          interactions: [],
+          timing: {
+            bestTime: params.baseData.timingGuide?.bestTime || "점심",
+            avoidTime: params.baseData.timingGuide?.avoidTime || "취침 전",
+            medicineGap: "해당 없음",
+            reason: "복용 중인 약물이 없어 특별한 제한이 없습니다.",
+          },
+        };
+        console.log(`[AI 개인화] 약물 없음, 기본값 반환`);
+        return baseResult;
+      }
+
+      const userContext = params.userProfile
+        ? `${params.userProfile.age || "미상"}세 ${
+            params.userProfile.gender === "male" ? "남성" : "여성"
+          }`
+        : "사용자 정보 없음";
+
+      const prompt = `당신은 영양학 및 약물학 전문가입니다.
+다음 음식과 사용자 정보를 분석하여 개인화된 섭취 권장사항을 제공하세요.
+
+## 음식 정보
+- 음식명: ${params.foodName}
+- 영양정보: ${JSON.stringify(params.baseData.nutrition || {}).substring(0, 500)}
+- 기본 섭취 타이밍: ${JSON.stringify(params.baseData.timingGuide || {})}
+
+## 사용자 정보
+- 프로필: ${userContext}
+- 질병: ${params.diseases.length > 0 ? params.diseases.join(", ") : "없음"}
+- 복용 약물: ${params.medicines.join(", ")}
+
+## 분석 요청
+1. **권장 섭취량 조정**: 나이/성별/질병을 고려한 권장량
+2. **약물 상호작용**: 각 약물과 이 음식의 상호작용 분석
+3. **섭취 타이밍**: 약물 복용 시간을 고려한 최적 섭취 시간
+
+다음 JSON 형식으로 응답:
+{
+  "portion": {
+    "recommended": "권장 섭취량 (예: 100g, 반 공기 등)",
+    "reason": "조정 이유 (50자 이내)",
+    "adjustment": 0.8 (기본 대비 비율, 0.5~1.5)
+  },
+  "interactions": [
+    {
+      "medicineName": "약물명",
+      "riskLevel": "danger" | "caution" | "safe",
+      "description": "상호작용 설명 (30자 이내)",
+      "recommendation": "권장사항 (30자 이내)"
+    }
+  ],
+  "timing": {
+    "bestTime": "최적 섭취 시간대",
+    "avoidTime": "피해야 할 시간대",
+    "medicineGap": "약물 복용과 간격 (예: 2시간 후)",
+    "reason": "타이밍 조정 이유 (50자 이내)"
+  }
+}`;
+
+      let rawText: string;
+      try {
+        rawText = await this.callWithRetry(async () => {
+          return await this.callWithRestApi("gemini-2.5-flash", [
+            { text: prompt },
+          ]);
+        });
+      } catch (error) {
+        console.warn("[AI 개인화] REST API 재시도:", error.message);
+        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+          { text: prompt },
+        ]);
+      }
+
+      const result = this.extractJsonObject(rawText);
+      console.log(`[AI 개인화] 완료: ${params.foodName}`);
+
+      return {
+        portion:
+          result.portion || this.calculateBasePortion(params.userProfile),
+        interactions: result.interactions || [],
+        timing: result.timing || {
+          bestTime: "점심",
+          avoidTime: "취침 전",
+          medicineGap: "해당 없음",
+          reason: "정보 없음",
+        },
+      };
+    } catch (error) {
+      console.error("[AI 개인화] 실패:", error.message);
+      return {
+        portion: this.calculateBasePortion(params.userProfile),
+        interactions: [],
+        timing: {
+          bestTime: params.baseData.timingGuide?.bestTime || "점심",
+          avoidTime: params.baseData.timingGuide?.avoidTime || "취침 전",
+          medicineGap: "의사와 상담 필요",
+          reason: "개인화 분석 실패",
+        },
+      };
+    }
+  }
+
+  /**
+   * 나이/성별 기반 기본 권장량 계산
+   */
+  private calculateBasePortion(userProfile?: {
+    age?: number;
+    gender?: string;
+  }): { recommended: string; reason: string; adjustment: number } {
+    if (!userProfile || !userProfile.age) {
+      return {
+        recommended: "1인분 (약 100g)",
+        reason: "일반 성인 기준",
+        adjustment: 1.0,
+      };
+    }
+
+    const age = userProfile.age;
+    const isMale = userProfile.gender === "male";
+
+    if (age >= 65) {
+      return {
+        recommended: isMale ? "0.8인분 (약 80g)" : "0.7인분 (약 70g)",
+        reason: "고령자 소화력 고려",
+        adjustment: isMale ? 0.8 : 0.7,
+      };
+    } else if (age >= 50) {
+      return {
+        recommended: isMale ? "1인분 (약 100g)" : "0.9인분 (약 90g)",
+        reason: "중장년층 대사량 고려",
+        adjustment: isMale ? 1.0 : 0.9,
+      };
+    } else if (age >= 19) {
+      return {
+        recommended: isMale ? "1.2인분 (약 120g)" : "1인분 (약 100g)",
+        reason: "성인 활동량 기준",
+        adjustment: isMale ? 1.2 : 1.0,
+      };
+    } else {
+      return {
+        recommended: "0.8인분 (약 80g)",
+        reason: "청소년 성장기 고려",
+        adjustment: 0.8,
+      };
+    }
+  }
 }

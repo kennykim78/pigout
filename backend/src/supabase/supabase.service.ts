@@ -711,6 +711,12 @@ export class SupabaseService {
         diseaseAnalysis: data.disease_analysis,
         warnings: data.warnings || [], // 🆕 특별 경고 사항
         cookingTips: data.cooking_tips || [], // 🆕 건강한 조리법/팁
+        // 🆕 Phase 1 확장 필드
+        imageUrl: data.image_url || null,
+        recipe: data.recipe || null,
+        alternatives: data.alternatives || [],
+        timingGuide: data.timing_guide || null,
+        servingSize: data.serving_size || { amount: 100, unit: "g" },
       };
     } catch (error) {
       console.warn(`[FoodRule] ${foodName} 조회 실패:`, error.message);

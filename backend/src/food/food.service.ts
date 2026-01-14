@@ -970,17 +970,37 @@ export class FoodService {
           analysisMode: "quick", // Result01 빠른 분석
         });
 
-        // 🆕 규칙 기반 분석에서도 기존 이미지 URL 조회
-        let ruleBasedImageUrl = null;
+        // 🆕 규칙 기반 분석에서도 이미지 처리 (DB 우선 → food_analysis 검색 → YouTube 검색)
+        let ruleBasedImageUrl = foodRule.imageUrl || null;
         try {
-          ruleBasedImageUrl = await this.supabaseService.findExistingFoodImage(
-            normalizedFoodName
-          );
-          if (ruleBasedImageUrl) {
-            console.log("[규칙 기반] 기존 이미지 재활용:", ruleBasedImageUrl);
+          if (!ruleBasedImageUrl) {
+            // DB에 이미지가 없으면 기존 food_analysis에서 검색
+            ruleBasedImageUrl =
+              await this.supabaseService.findExistingFoodImage(
+                normalizedFoodName
+              );
+          }
+          if (!ruleBasedImageUrl) {
+            // 여전히 없으면 YouTube 검색으로 생성
+            console.log("[규칙 기반] YouTube 이미지 검색:", normalizedFoodName);
+            const ytResult = await this.imageService.searchYoutubeContent(
+              `${normalizedFoodName} 레시피`
+            );
+            if (ytResult?.imageUrl) {
+              ruleBasedImageUrl = await this.imageService.processAndUploadImage(
+                ytResult.imageUrl,
+                `rule_${Date.now()}`
+              );
+              console.log(
+                "[규칙 기반] YouTube 이미지 업로드 완료:",
+                ruleBasedImageUrl
+              );
+            }
+          } else {
+            console.log("[규칙 기반] 기존 이미지 사용:", ruleBasedImageUrl);
           }
         } catch (imgErr) {
-          console.warn("[규칙 기반] 이미지 조회 실패:", imgErr.message);
+          console.warn("[규칙 기반] 이미지 처리 실패:", imgErr.message);
         }
 
         // 🆕 pros/cons 문자열을 배열로 변환하는 헬퍼
@@ -1025,7 +1045,7 @@ export class FoodService {
         const responseData = {
           id: result[0].id,
           foodName: result[0].food_name,
-          imageUrl: ruleBasedImageUrl, // 🆕 이미지 URL 추가
+          imageUrl: ruleBasedImageUrl, // 🆕 이미지 URL (DB/검색)
           score: result[0].score,
           analysis: result[0].analysis,
           detailedAnalysis: {
@@ -1042,21 +1062,22 @@ export class FoodService {
             // 🆕 영양 정보 (Result2 NutritionSection 호환)
             nutrition: parseNutrients(foodRule.nutrients),
 
-            // 🆕 1회 제공량 (기본값: 100g)
-            servingSize: { amount: 100, unit: "g" },
+            // 🆕 1회 제공량 (DB에서 가져오거나 기본값)
+            servingSize: foodRule.servingSize || { amount: 100, unit: "g" },
 
             // 🆕 위험 요소 플래그 (영양소 기반 자동 생성)
             riskFactors: generateRiskFactors(foodRule.nutrients),
 
-            // 🆕 약물 상호작용 (규칙 기반은 없음)
+            // 🆕 약물 상호작용 (규칙 기반은 AI 보완 시 추가됨)
             medicalAnalysis: {
               drug_food_interactions: [],
             },
             drug_food_interactions: [],
 
-            // 🆕 Result2 스크롤 섹션 필수 필드 (규칙 기반은 AI 보완 전까지 null/빈 배열)
-            recipe: null, // AI 분석 후 보완됨
-            alternatives: [], // AI 분석 후 보완됨
+            // 🆕 DB에서 가져온 레시피, 대체음식, 타이밍 가이드
+            recipe: foodRule.recipe || null,
+            alternatives: foodRule.alternatives || [],
+            timingGuide: foodRule.timingGuide || null,
 
             dataSources: ["규칙 기반 DB"],
             mode: "rule-based",
