@@ -2018,46 +2018,7 @@ export class FoodService {
           message: "AI가 약물과의 상호작용을 분석하고 있어요...",
         });
 
-        // 🆕 약물 상세 정보 준비 (캐시된 qr_code_data 활용)
-        const drugDetails = (medicines || []).map((medicine) => {
-          let qrData: any = {};
-          let aiAnalyzedInfo: any = null;
-          let publicData: any = null;
-
-          try {
-            if (medicine.qr_code_data) {
-              qrData =
-                typeof medicine.qr_code_data === "string"
-                  ? JSON.parse(medicine.qr_code_data)
-                  : medicine.qr_code_data;
-
-              aiAnalyzedInfo = qrData.aiAnalyzedInfo || null;
-              publicData = {
-                itemSeq: qrData.itemSeq,
-                itemName: medicine.name,
-                entpName: medicine.drug_class || qrData.entpName,
-                efcyQesitm: qrData.efcyQesitm,
-                useMethodQesitm: qrData.useMethodQesitm,
-                atpnWarnQesitm: qrData.atpnWarnQesitm,
-                atpnQesitm: qrData.atpnQesitm,
-                intrcQesitm: qrData.intrcQesitm,
-                seQesitm: qrData.seQesitm,
-              };
-            }
-          } catch (parseError) {
-            console.warn(`[약물 정보] ${medicine.name} 파싱 실패`);
-          }
-
-          return {
-            name: medicine.name,
-            userMedicineId: medicine.id,
-            analyzedInfo: aiAnalyzedInfo,
-            publicData: publicData,
-            enhancedInfo: qrData.enhancedInfo || null,
-          };
-        });
-
-        // 🆕 기존 AI 약물 상호작용 분석 호출 (복구)
+        // 🆕 기존 AI 약물 상호작용 분석 호출 (drugDetails는 위에서 이미 준비됨)
         const geminiClientForDrugs = await this.getGeminiClient();
         const foodComponents = foodRule.nutrients?.components || [];
         const interactionAnalysis =
