@@ -2058,10 +2058,10 @@ export class FoodService {
         });
 
         // 🆕 기존 AI 약물 상호작용 분석 호출 (복구)
-        const geminiClient = await this.getGeminiClient();
+        const geminiClientForDrugs = await this.getGeminiClient();
         const foodComponents = foodRule.nutrients?.components || [];
         const interactionAnalysis =
-          await geminiClient.analyzeDrugFoodInteractions(
+          await geminiClientForDrugs.analyzeDrugFoodInteractions(
             foodName,
             { components: foodComponents, riskFactors: {} },
             drugDetails,
