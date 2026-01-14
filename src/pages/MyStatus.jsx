@@ -198,7 +198,7 @@ const MyStatus = () => {
             className="status-header__settings-btn"
             onClick={() => navigate("/settings")}
           >
-            <span className="material-symbols-rounded">settings</span>
+            <span className="material-symbols-rounded">settings</span> 설정
           </button>
         </div>
 

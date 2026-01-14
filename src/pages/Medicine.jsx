@@ -801,7 +801,7 @@ const Medicine = () => {
             onClick={() => navigate("/medicine/add")}
             aria-label="약 추가"
           >
-            <span className="material-symbols-rounded">add</span>
+            <span className="material-symbols-rounded">add</span> 추가
           </button>
         </div>
       </div>
