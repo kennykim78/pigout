@@ -793,12 +793,8 @@ const Medicine = () => {
       {/* 심플한 헤더 - + 추가 버튼 포함 */}
       <div className="medicine__header">
         <div className="medicine__header-content">
-          <div style={{ width: "40px" }}></div>
-          <div className="medicine__header-center">
+          <div>
             <h1 className="medicine__title">내 약 관리</h1>
-            <p className="medicine__medicine-count">
-              {medicines.length}개 등록
-            </p>
           </div>
           <button
             className="medicine__add-header-btn"

@@ -4,50 +4,19 @@
 .result01 {
   width: 100%;
   min-height: 100vh;
-  background-color: $color-primary-yellow;
+  background-color: $color-bg-base;
 
   // 🆕 Result2 스타일 통일 헤더 바
+  // 🆕 Login 스타일 통일
   &__header-bar {
+    @include page-header;
     position: fixed;
-    width: 100%;
     top: 0;
     left: 0;
     z-index: 100;
-    background: transparent;
-    padding: 16px 20px;
-    height: 60px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    pointer-events: none;
-  }
-
-  &__back-btn {
-    pointer-events: auto;
-    width: 44px;
-    height: 44px;
-    background-color: rgba(0, 0, 0, 0.6);
-    border: none;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    color: $color-white;
-
-    .material-symbols-rounded {
-      font-size: 24px;
-      color: $color-white;
-    }
-
-    &:hover {
-      background-color: rgba(0, 0, 0, 0.8);
-    }
-
-    &:active {
-      transform: scale(0.9);
-    }
+    background: #fff;
+    border-bottom: 1px solid #f0f0f0;
+    pointer-events: auto; // 배경이 생기므로 클릭 가능해야 함
   }
 
   &__share-btn {

@@ -3,52 +3,24 @@
 
 .mypage {
   min-height: 100vh;
-  background-color: $color-primary-yellow;
+  background-color: $color-bg-base;
   padding-bottom: 120px;
 
   // 헤더
   &__header {
-    max-width: 412px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px;
+    @include page-header;
     background-color: $color-primary-yellow;
     position: sticky;
     top: 0;
     z-index: 10;
   }
 
-  &__back-btn {
-    background-color: $color-black;
-    border: none;
-    border-radius: 50%;
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    color: $color-white;
+  // 기존 back-btn, title은 Mixin이 처리 (h1, button 태그 or 클래스 매칭 필요)
+  // MyPage.jsx에서 클래스명을 사용하므로 아래와 같이 Mixin 호환성을 위해 유지하거나 제거
 
-    &:hover {
-      background-color: lighten($color-black, 10%);
-    }
-
-    &:active {
-      transform: scale(0.9);
-    }
-  }
-
-  &__title {
-    font-family: $font-family;
-    font-size: $font-size-large;
-    font-weight: $font-weight-black;
-    color: $color-black;
-    margin: 0;
-  }
+  // Mixin 스타일을 위해 아래 중복 스타일 제거됨
+  // &__back-btn ...
+  // &__title ...
 
   // 프로필 카드
   &__profile-card {

@@ -207,6 +207,30 @@ const PigLounge = () => {
     loadFeed();
   }, []);
 
+  // 이미지/이모지 체크 함수
+  const renderFoodImage = (item) => {
+    const imgSource = item.image || item.image_url;
+    if (!imgSource) return "🍽️";
+
+    const isUrl =
+      typeof imgSource === "string" &&
+      (imgSource.startsWith("http://") ||
+        imgSource.startsWith("https://") ||
+        imgSource.startsWith("/"));
+
+    if (isUrl) {
+      return (
+        <img
+          src={imgSource}
+          alt={item.food_name || "음식"}
+          className="food-real-image"
+        />
+      );
+    }
+
+    return imgSource;
+  };
+
   const handleLike = async (id) => {
     setFeedItems((prev) =>
       prev.map((item) => {
@@ -564,9 +588,7 @@ const PigLounge = () => {
                 }`}
               >
                 <div className="feed-card__main-visual">
-                  <span className="food-emoji">
-                    {item.image || item.image_url || "🍽️"}
-                  </span>
+                  <span className="food-emoji">{renderFoodImage(item)}</span>
                   {(item.life_change !== null || item.lifeChange !== null) && (
                     <div className="food-score-badge">
                       <span className="label">수명</span>

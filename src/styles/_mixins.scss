@@ -1,4 +1,4 @@
-@import './variables';
+@import "./variables";
 
 // Flexbox center
 @mixin flex-center {
@@ -52,5 +52,69 @@
     display: -webkit-box;
     -webkit-line-clamp: $lines;
     -webkit-box-orient: vertical;
+  }
+}
+
+// Mobile Container (Max width 700px, Padding 20px)
+@mixin mobile-container {
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+// Unified Page Header Style
+@mixin page-header {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0; // 컨테이너 패딩에 맞춤
+  margin-bottom: 20px;
+  position: relative;
+
+  // 뒤로가기 및 액션 버튼 스타일 (배경 없는 아이콘)
+  button,
+  .back-btn,
+  .action-btn {
+    width: 40px;
+    height: 40px;
+    background: none;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: $color-black; // #000 or #333
+    transition: background-color 0.2s;
+    border-radius: 50%;
+    z-index: 10; // 제목보다 위에 위치
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    span.material-symbols-rounded,
+    svg {
+      font-size: 24px;
+      width: 24px;
+      height: 24px;
+    }
+  }
+
+  // 헤더 제목 (중앙 정렬)
+  h1,
+  h2,
+  h3 {
+    font-size: 18px; // 통일된 크기
+    font-weight: 700;
+    color: $color-black;
+    margin: 0;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    text-align: center;
   }
 }

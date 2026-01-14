@@ -1,9 +1,10 @@
-@import "../App.scss";
+@import "../styles/variables";
+@import "../styles/mixins";
 
 .recommendation-page {
   padding: 80px 20px 100px;
   min-height: 100vh;
-  background-color: #fff;
+  background-color: $color-bg-base;
   color: #000;
 
   &.loading,
@@ -38,12 +39,9 @@
   }
 
   .page-header {
+    @include page-header;
     margin-bottom: 30px;
-    h1 {
-      font-size: 28px;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
+
     .date-label {
       font-size: 14px;
       color: #666;

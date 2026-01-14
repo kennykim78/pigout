@@ -1,11 +1,12 @@
-@import "../App.scss";
+@import "../styles/variables";
+@import "../styles/mixins";
 
 // ==========================================
 // 약물 상호작용 분석 결과 페이지 스타일
 // ==========================================
 
 // 색상 변수
-$ma-bg: #f8f9fa;
+$ma-bg: $color-bg-base;
 $ma-accent: #1a2b4d;
 $ma-text-primary: #1f2937;
 $ma-text-secondary: #6b7280;
@@ -26,45 +27,13 @@ $card-height: 70vh;
 
   // 헤더
   &__header {
+    @include page-header;
     position: sticky;
     top: 0;
     z-index: 100;
-    background: transparent;
-    padding: 16px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    height: 60px;
-    pointer-events: none;
-  }
-
-  &__back-btn {
+    background: #fff;
+    border-bottom: 1px solid #f0f0f0;
     pointer-events: auto;
-    width: 44px;
-    height: 44px;
-    background-color: rgba(0, 0, 0, 0.6);
-    border: none;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    color: $color-white;
-
-    .material-symbols-rounded {
-      font-size: 24px;
-      color: $color-white;
-    }
-
-    &:hover {
-      background-color: rgba(0, 0, 0, 0.8);
-    }
-
-    &:active {
-      transform: scale(0.9);
-    }
   }
 
   &__share-btn {

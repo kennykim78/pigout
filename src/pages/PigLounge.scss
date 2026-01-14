@@ -1,20 +1,21 @@
 @import "../styles/variables";
+@import "../styles/mixins";
 
 .pig-lounge {
   min-height: 100vh;
-  background-color: #f8f9fa;
+  background-color: $color-bg-base;
   padding-bottom: 80px;
 
   &__header {
+    @include page-header;
     background-color: $color-white;
-    padding: 16px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     position: sticky;
     top: 0;
     z-index: 100;
     border-bottom: 1px solid #f0f0f0;
+    // Mixin padding: 0. PigLounge had 16px 20px.
+    // If layout breaks, add padding back or rely on container padding.
+    // Assuming container padding handles horizontal. Vertical centering handles height.
 
     .pig-lounge__title {
       font-size: 20px;
@@ -299,6 +300,18 @@
 
         .food-emoji {
           font-size: 80px;
+          width: 100%;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+
+          .food-real-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 12px;
+          }
         }
 
         .food-score-badge {

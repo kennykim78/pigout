@@ -9,7 +9,7 @@ $result2-font-large: 22px;
 $result2-font-xlarge: 28px;
 
 // 컬러 팔레트 (흰바탕 + 검정포인트)
-$result2-bg: #ffffff;
+$result2-bg: $color-bg-base;
 $result2-card-bg: #ffffff;
 $result2-text-primary: #1a1a1a;
 $result2-text-secondary: #666666;
@@ -33,51 +33,14 @@ $color-safe: #3b82f6;
 
   // 헤더
   &__header {
+    @include page-header;
     position: fixed;
-    width:100%;
     top: 0;
-    z-index: 100;
-    background: transparent; // 배경 투명으로 변경
-    padding: 16px 20px;
-    text-align: center;
-    // border-bottom: 1px solid $result2-border; // 보더 제거
-    height: 60px;
-    display: flex;
     align-items: center;
-    pointer-events: none; // 클릭 통과 (버튼 제외)
+    pointer-events: auto;
     justify-content: space-between;
-  }
-
-  &__back-btn {
-    pointer-events: auto; // 버튼 클릭 가능
-    width: 44px;
-    height: 44px;
-    background-color: rgba(0, 0, 0, 0.6); // 배경 반투명
-    border: none;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    color: $color-white;
-    position: relative;
-    left: 0;
-    top: 0;
-    transform: none;
-
-    .material-symbols-rounded {
-      font-size: 24px;
-      color: $color-white;
-    }
-
-    &:hover {
-      background-color: rgba(0, 0, 0, 0.8);
-    }
-
-    &:active {
-      transform: scale(0.9);
-    }
+    background: #ffffff;
+    border-bottom: 1px solid #f0f0f0;
   }
 
   &__food-title,
@@ -251,7 +214,9 @@ $color-safe: #3b82f6;
     gap: 24px;
     background: #f8f9fa;
     scroll-snap-align: start; // 스냅 포인트로 진입 허용
-    .result2-card {padding: 20px;}
+    .result2-card {
+      padding: 20px;
+    }
   }
   // 면책 조항
   &__disclaimer {
@@ -316,12 +281,12 @@ $card-height: 85vh;
     position: relative;
     display: flex;
     flex-direction: column;
-    width: 90%; 
+    width: 90%;
     max-width: 440px;
     min-height: 75vh; // 모든 카드 동일 높이
     padding: 24px;
     background: $result2-card-bg;
-    border-radius: 25px; 
+    border-radius: 25px;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
     transform-origin: top center;
     justify-content: center;

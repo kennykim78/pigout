@@ -1,13 +1,19 @@
-@import "../styles/variables";
+@import "../styles/mixins";
 
 .main-layout {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background-color: $color-bg-base; // 전체 배경색 통일
 
   &__content {
     flex: 1;
-    // padding-bottom: 70px; // 제거: 개별 페이지(Main, Medicine 등)에서 자체적으로 패딩 관리
-    overflow-y: auto;
+    @include mobile-container;
+
+    // Bottom Nav 높이(80px) + 여백(20px) = 100px
+    padding-bottom: 100px !important;
+
+    overflow-y: visible; // auto에서 visible로 변경하여 윈도우 스크롤 사용 권장
+    width: 100%;
   }
 }
