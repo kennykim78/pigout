@@ -411,6 +411,7 @@ const PersonalizedPortionSection = ({
   diseases = [],
   foodName = "",
   diseaseAnalysis = {}, // 🆕 질병별 상세 분석 정보
+  personalAdvice = null, // 🆕 백엔드에서 계산된 개인화 권장량
 }) => {
   const scrollRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -424,6 +425,19 @@ const PersonalizedPortionSection = ({
 
   // 사용자 맞춤 권장량 계산
   const calculateRecommendedPortion = () => {
+    // 🆕 백엔드에서 계산된 personalAdvice가 있으면 우선 사용
+    if (personalAdvice && personalAdvice.recommendation) {
+      return {
+        amount: null, // 백엔드에서 문자열로 제공
+        unit: null,
+        multiplier: 1,
+        reasons: personalAdvice.message ? [personalAdvice.message] : [],
+        originalAmount: null,
+        displayText: personalAdvice.recommendation, // "200ml", "0.8인분" 등
+      };
+    }
+
+    // 백엔드 데이터가 없을 경우 프론트엔드에서 계산 (폴백)
     const baseAmount = servingSize?.amount || 100;
     const baseUnit = servingSize?.unit || "g";
     let multiplier = 1;
@@ -483,6 +497,7 @@ const PersonalizedPortionSection = ({
       multiplier,
       reasons,
       originalAmount: baseAmount,
+      displayText: `${recommendedAmount}${baseUnit}`, // 🆕 표시용 텍스트
     };
   };
 
@@ -632,8 +647,13 @@ const PersonalizedPortionSection = ({
           <div className="portion-slide">
             <div className="portion-main">
               <div className="portion-main__amount">
-                <span className="portion-main__number">{portion.amount}</span>
-                <span className="portion-main__unit">{portion.unit}</span>
+                <span className="portion-main__number">
+                  {portion.displayText || `${portion.amount}${portion.unit}`}
+                </span>
+                {/* displayText가 없을 때만 unit 별도 표시 */}
+                {!portion.displayText && (
+                  <span className="portion-main__unit">{portion.unit}</span>
+                )}
               </div>
               <p className="portion-main__label">1회 권장량</p>
               {portion.multiplier < 1 && (
@@ -1623,6 +1643,7 @@ const StackingCardsSection = ({
           diseases={diseases}
           foodName={foodName}
           diseaseAnalysis={detailedAnalysis.diseaseAnalysis}
+          personalAdvice={detailedAnalysis.personalAdvice}
         />
       ),
     },
@@ -1771,6 +1792,7 @@ const Result2 = () => {
   const [streamingStages, setStreamingStages] = useState([]);
   const [streamProgress, setStreamProgress] = useState(0);
   const [streamError, setStreamError] = useState(null);
+  const [isInitializing, setIsInitializing] = useState(true);
   const abortRef = useRef(null);
 
   // 현재 활성 카드 인덱스
@@ -2200,7 +2222,11 @@ const Result2 = () => {
           startStreamingAnalysis(location.state.foodName);
         };
 
-        fetchAndAnalyze();
+        fetchAndAnalyze().finally(() => {
+          setIsInitializing(false);
+        });
+      } else {
+        setIsInitializing(false);
       }
 
       return () => {
@@ -2321,7 +2347,7 @@ const Result2 = () => {
       )}
 
       {/* 분석 데이터 없음 */}
-      {!isStreaming && !detailedAnalysis && !streamError && (
+      {!isInitializing && !isStreaming && !detailedAnalysis && !streamError && (
         <div className="result2__error">
           <p>⚠️ 분석 결과를 불러오지 못했습니다.</p>
           <button onClick={() => startStreamingAnalysis(foodName)}>

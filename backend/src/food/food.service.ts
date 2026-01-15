@@ -6,6 +6,172 @@ import { ExternalApiClient } from "../ai/utils/external-api.client";
 import { UsersService } from "../users/users.service";
 import { ImageService } from "../image/image.service";
 
+/**
+ * 음식 이름 기반으로 적절한 servingSize를 추론하는 함수
+ * DB에 없는 음식의 AI 분석 시 사용
+ */
+function inferServingSize(foodName: string): string {
+  const name = foodName.toLowerCase();
+
+  // 음료류
+  if (
+    name.includes("차") ||
+    name.includes("커피") ||
+    name.includes("라떼") ||
+    name.includes("주스") ||
+    name.includes("음료") ||
+    name.includes("우유") ||
+    name.includes("콜라") ||
+    name.includes("사이다") ||
+    name.includes("에이드") ||
+    name.includes("스무디") ||
+    name.includes("쉐이크") ||
+    name.includes("물")
+  ) {
+    return "200ml";
+  }
+
+  // 술류
+  if (
+    name.includes("소주") ||
+    name.includes("맥주") ||
+    name.includes("막걸리") ||
+    name.includes("와인") ||
+    name.includes("위스키")
+  ) {
+    return name.includes("소주") ? "50ml" : "300ml";
+  }
+
+  // 국물/찌개/탕류
+  if (
+    name.includes("탕") ||
+    name.includes("찌개") ||
+    name.includes("국") ||
+    name.includes("전골") ||
+    name.includes("샤브샤브")
+  ) {
+    return "1인분";
+  }
+
+  // 면류
+  if (
+    name.includes("면") ||
+    name.includes("국수") ||
+    name.includes("라면") ||
+    name.includes("우동") ||
+    name.includes("소바") ||
+    name.includes("파스타") ||
+    name.includes("스파게티") ||
+    name.includes("짬뽕") ||
+    name.includes("짜장")
+  ) {
+    return "1인분";
+  }
+
+  // 밥류
+  if (name.includes("밥") || name.includes("죽") || name.includes("리조또")) {
+    return name.includes("죽") ? "1인분" : "1공기";
+  }
+
+  // 김밥/롤류
+  if (name.includes("김밥") || name.includes("롤")) {
+    return "1줄";
+  }
+
+  // 빵류
+  if (
+    name.includes("빵") ||
+    name.includes("토스트") ||
+    name.includes("샌드위치") ||
+    name.includes("버거") ||
+    name.includes("도넛") ||
+    name.includes("베이글")
+  ) {
+    return "1개";
+  }
+
+  // 케이크/디저트
+  if (
+    name.includes("케이크") ||
+    name.includes("타르트") ||
+    name.includes("파이")
+  ) {
+    return "1조각";
+  }
+
+  // 피자
+  if (name.includes("피자")) {
+    return "2조각";
+  }
+
+  // 치킨
+  if (
+    name.includes("치킨") ||
+    (name.includes("닭") && (name.includes("구이") || name.includes("튀김")))
+  ) {
+    return "2조각";
+  }
+
+  // 과일류
+  if (
+    name.includes("사과") ||
+    name.includes("배") ||
+    name.includes("바나나") ||
+    name.includes("오렌지") ||
+    name.includes("귤") ||
+    name.includes("감") ||
+    name.includes("복숭아") ||
+    name.includes("수박") ||
+    name.includes("멜론")
+  ) {
+    return "1개";
+  }
+
+  // 계란류
+  if (name.includes("계란") || name.includes("달걀") || name.includes("에그")) {
+    return "1개";
+  }
+
+  // 만두류
+  if (name.includes("만두")) {
+    return "5개";
+  }
+
+  // 초밥류
+  if (name.includes("초밥") || name.includes("스시")) {
+    return "8개";
+  }
+
+  // 아이스크림
+  if (name.includes("아이스크림") || name.includes("젤라또")) {
+    return "1개";
+  }
+
+  // 쿠키/과자류
+  if (
+    name.includes("쿠키") ||
+    name.includes("과자") ||
+    name.includes("비스킷")
+  ) {
+    return "3개";
+  }
+
+  // 고기류 (구이)
+  if (
+    name.includes("삼겹살") ||
+    name.includes("갈비") ||
+    name.includes("불고기") ||
+    name.includes("스테이크") ||
+    name.includes("등심") ||
+    name.includes("안심")
+  ) {
+    return "200g";
+  }
+
+  // 기본값: 1인분 (g 보다 자연스러움)
+  return "1인분";
+}
+
 @Injectable()
 export class FoodService {
   private geminiClient: any = null;
@@ -1859,7 +2025,8 @@ export class FoodService {
       });
 
       // 🆕 Phase 2: food_rules 적중 시 약물 상호작용 + 맞춤형 조리법 분석
-      if (foodRule && medicines && medicines.length > 0) {
+      // (약물 유무와 관계없이 DB 데이터가 있으면 우선 사용)
+      if (foodRule) {
         console.log(
           "[Stream] food_rules + 약물 → 상호작용 + 맞춤형 조리법 분석"
         );
@@ -1926,8 +2093,10 @@ export class FoodService {
 
         // 🆕 Phase 4: 개인화 분석 (권장량, 타이밍, 상호작용)
         let personalAnalysis: any = null;
+        let geminiClient: any = null;
+
         try {
-          const geminiClient = await this.getGeminiClient();
+          geminiClient = await this.getGeminiClient();
           personalAnalysis = await geminiClient.personalizeAnalysis({
             foodName,
             baseData: {
@@ -1944,20 +2113,55 @@ export class FoodService {
             diseases,
           });
         } catch (err) {
-          console.warn("[개인화 분석] 실패, 기본값 사용:", err.message);
+          console.warn(
+            "[개인화 분석] 실패, 룰베이스 로직으로 대체:",
+            err.message
+          );
+
+          // 🆕 AI 분석 실패 시 룰베이스 계산 시도 (항상 개인화 권장량 제공)
+          if (geminiClient) {
+            try {
+              const basePortion = geminiClient.calculateBasePortion(
+                profileInfo,
+                foodRule.nutrients,
+                diseases,
+                foodName
+              );
+
+              personalAnalysis = {
+                portion: basePortion,
+                interactions: [], // 약물 상호작용은 AI 의존적이므로 빈 배열
+                timing: {
+                  bestTime: foodRule.timing_guide?.bestTime || "점심",
+                  avoidTime: foodRule.timing_guide?.avoidTime || "취침 전",
+                  medicineGap: "해당 없음",
+                  reason: "기본 가이드",
+                },
+              };
+              console.log(
+                "[개인화 분석] 룰베이스 대체 성공:",
+                basePortion.recommended
+              );
+            } catch (fallbackErr) {
+              console.error(
+                "[개인화 분석] 룰베이스 대체 실패:",
+                fallbackErr.message
+              );
+            }
+          }
         }
 
         // 🆕 partial 이벤트: 영양 정보 전송 (개인화된 권장량 포함)
         if (foodRule.nutrients) {
-          // 서빙 사이즈 파싱
+          // 서빙 사이즈 파싱 - 음식 유형별 단위 사용
           const servingStr =
             personalAnalysis?.portion?.recommended ||
             foodRule.servingSize ||
-            "100g";
+            inferServingSize(foodName); // 🆕 음식 유형별 단위 적용
           const match = servingStr.match(/(\d+)\s*(\w+)/);
           const servingObj = match
             ? { amount: parseInt(match[1]), unit: match[2] }
-            : { amount: 100, unit: "g" };
+            : { amount: 1, unit: "인분" }; // 🆕 기본값도 인분으로 변경
 
           // 🆕 사용자 질병에 해당하는 disease_analysis 추출
           const userDiseaseAnalysis: Record<string, any> = {};
@@ -2019,16 +2223,24 @@ export class FoodService {
         });
 
         // 🆕 기존 AI 약물 상호작용 분석 호출 (drugDetails는 위에서 이미 준비됨)
-        const geminiClientForDrugs = await this.getGeminiClient();
-        const foodComponents = foodRule.nutrients?.components || [];
-        const interactionAnalysis =
-          await geminiClientForDrugs.analyzeDrugFoodInteractions(
-            foodName,
-            { components: foodComponents, riskFactors: {} },
-            drugDetails,
-            diseases,
-            profileInfo
-          );
+        let interactionAnalysis: any = { interactions: [] };
+
+        if (medicines && medicines.length > 0) {
+          try {
+            const geminiClientForDrugs = await this.getGeminiClient();
+            const foodComponents = foodRule.nutrients?.components || [];
+            interactionAnalysis =
+              await geminiClientForDrugs.analyzeDrugFoodInteractions(
+                foodName,
+                { components: foodComponents, riskFactors: {} },
+                drugDetails,
+                diseases,
+                profileInfo
+              );
+          } catch (err) {
+            console.warn("[약물 상호작용] 분석 실패:", err.message);
+          }
+        }
 
         const interactions = interactionAnalysis.interactions || [];
         const dangerCount = interactions.filter(
@@ -2466,7 +2678,7 @@ export class FoodService {
             sugar: parseFloat(pData.AMT_NUM8 || "0"),
             fiber: parseFloat(pData.AMT_NUM9 || "0"),
             potassium: parseFloat(pData.AMT_NUM17 || "0"),
-            servingSize: pData.SERVING_WT || "100g",
+            servingSize: pData.SERVING_WT || inferServingSize(foodName),
             dataSource: "식품영양성분DB",
           };
         }
@@ -2591,7 +2803,7 @@ export class FoodService {
           potassium: parseFloat(pData.AMT_NUM17 || "0"),
         };
         (detailedAnalysis.nutrition as any).servingSize =
-          pData.SERVING_WT || "100g";
+          pData.SERVING_WT || inferServingSize(foodName);
         (detailedAnalysis.nutrition as any).dataSource = "식품영양성분DB";
       }
 

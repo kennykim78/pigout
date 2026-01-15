@@ -3294,19 +3294,129 @@ ${interactions.substring(0, 500)}
 
   /**
    * 나이/성별/질병/음식특성 기반 권장량 계산
+   * 음식 유형별 적절한 단위(ml, 인분, 개 등) 사용
    */
-  private calculateBasePortion(
+  public calculateBasePortion(
     userProfile?: { age?: number; gender?: string },
     nutrition?: any,
     diseases?: string[],
     foodName?: string
   ): { recommended: string; reason: string; adjustment: number } {
-    // 기본 1인분 그램 수 (음식 타입별)
-    let baseGram = 100;
     let baseAdjustment = 1.0;
     let reasons: string[] = [];
 
-    // 1. 나이/성별 기반 조정
+    // 1. 음식 유형별 기본 단위 결정
+    const name = (foodName || "").toLowerCase();
+    let baseAmount = 1;
+    let baseUnit = "인분";
+
+    // 음료류
+    if (
+      name.includes("차") ||
+      name.includes("커피") ||
+      name.includes("라떼") ||
+      name.includes("주스") ||
+      name.includes("음료") ||
+      name.includes("우유") ||
+      name.includes("콜라") ||
+      name.includes("사이다") ||
+      name.includes("에이드")
+    ) {
+      baseAmount = 200;
+      baseUnit = "ml";
+    }
+    // 술류
+    else if (
+      name.includes("소주") ||
+      name.includes("맥주") ||
+      name.includes("막걸리")
+    ) {
+      baseAmount = name.includes("소주") ? 50 : 300;
+      baseUnit = "ml";
+    }
+    // 밥류
+    else if (
+      name.includes("밥") &&
+      !name.includes("김밥") &&
+      !name.includes("비빔밥")
+    ) {
+      baseAmount = 1;
+      baseUnit = "공기";
+    }
+    // 김밥
+    else if (name.includes("김밥")) {
+      baseAmount = 1;
+      baseUnit = "줄";
+    }
+    // 빵류
+    else if (
+      name.includes("빵") ||
+      name.includes("토스트") ||
+      name.includes("샌드위치") ||
+      name.includes("버거") ||
+      name.includes("도넛")
+    ) {
+      baseAmount = 1;
+      baseUnit = "개";
+    }
+    // 케이크류
+    else if (name.includes("케이크") || name.includes("타르트")) {
+      baseAmount = 1;
+      baseUnit = "조각";
+    }
+    // 피자
+    else if (name.includes("피자")) {
+      baseAmount = 2;
+      baseUnit = "조각";
+    }
+    // 치킨
+    else if (name.includes("치킨")) {
+      baseAmount = 2;
+      baseUnit = "조각";
+    }
+    // 과일류
+    else if (
+      name.includes("사과") ||
+      name.includes("바나나") ||
+      name.includes("귤") ||
+      name.includes("오렌지") ||
+      name.includes("복숭아")
+    ) {
+      baseAmount = 1;
+      baseUnit = "개";
+    }
+    // 계란류
+    else if (name.includes("계란") || name.includes("달걀")) {
+      baseAmount = 1;
+      baseUnit = "개";
+    }
+    // 만두류
+    else if (name.includes("만두")) {
+      baseAmount = 5;
+      baseUnit = "개";
+    }
+    // 초밥류
+    else if (name.includes("초밥") || name.includes("스시")) {
+      baseAmount = 8;
+      baseUnit = "개";
+    }
+    // 고기류 (g 단위)
+    else if (
+      name.includes("삼겹살") ||
+      name.includes("갈비") ||
+      name.includes("불고기") ||
+      name.includes("스테이크")
+    ) {
+      baseAmount = 200;
+      baseUnit = "g";
+    }
+    // 기본: 1인분
+    else {
+      baseAmount = 1;
+      baseUnit = "인분";
+    }
+
+    // 2. 나이/성별 기반 조정
     if (userProfile?.age) {
       const age = userProfile.age;
       const isMale = userProfile.gender === "male";
@@ -3322,15 +3432,12 @@ ${interactions.substring(0, 500)}
       }
     }
 
-    // 2. 음식 특성 기반 조정
+    // 3. 음식 특성 기반 조정
     if (nutrition) {
       const calories = parseFloat(nutrition.calories) || 0;
       const sodium = parseFloat(nutrition.sodium) || 0;
       const sugar = parseFloat(nutrition.sugar) || 0;
-      const fat = parseFloat(nutrition.fat) || 0;
-      const potassium = parseFloat(nutrition.potassium) || 0;
 
-      // 고칼로리 음식 (300kcal 이상)
       if (calories > 300) {
         baseAdjustment *= 0.7;
         reasons.push("고칼로리 식품");
@@ -3338,7 +3445,6 @@ ${interactions.substring(0, 500)}
         baseAdjustment *= 0.85;
       }
 
-      // 고나트륨 음식 (400mg 이상)
       if (sodium > 600) {
         baseAdjustment *= 0.6;
         reasons.push("고나트륨 주의");
@@ -3346,7 +3452,6 @@ ${interactions.substring(0, 500)}
         baseAdjustment *= 0.8;
       }
 
-      // 고당 음식 (10g 이상)
       if (sugar > 15) {
         baseAdjustment *= 0.6;
         reasons.push("당류 과다");
@@ -3355,22 +3460,19 @@ ${interactions.substring(0, 500)}
       }
     }
 
-    // 3. 질병 기반 조정
+    // 4. 질병 기반 조정
     if (diseases && diseases.length > 0) {
       const lowerDiseases = diseases.map((d) => d.toLowerCase());
 
-      // 당뇨
       if (
         lowerDiseases.some((d) => d.includes("당뇨") || d.includes("diabetes"))
       ) {
-        // 탄수화물/당류 높은 음식 주의
         if (nutrition?.carbs > 30 || nutrition?.sugar > 5) {
           baseAdjustment *= 0.7;
           reasons.push("당뇨 환자 탄수화물 제한");
         }
       }
 
-      // 고혈압
       if (
         lowerDiseases.some(
           (d) => d.includes("고혈압") || d.includes("hypertension")
@@ -3382,12 +3484,8 @@ ${interactions.substring(0, 500)}
         }
       }
 
-      // 신장 질환
       if (
-        lowerDiseases.some(
-          (d) =>
-            d.includes("신장") || d.includes("kidney") || d.includes("신부전")
-        )
+        lowerDiseases.some((d) => d.includes("신장") || d.includes("kidney"))
       ) {
         if (nutrition?.potassium > 200) {
           baseAdjustment *= 0.6;
@@ -3395,13 +3493,9 @@ ${interactions.substring(0, 500)}
         }
       }
 
-      // 고지혈증
       if (
         lowerDiseases.some(
-          (d) =>
-            d.includes("고지혈") ||
-            d.includes("콜레스테롤") ||
-            d.includes("hyperlipidemia")
+          (d) => d.includes("고지혈") || d.includes("콜레스테롤")
         )
       ) {
         if (nutrition?.fat > 10) {
@@ -3411,24 +3505,38 @@ ${interactions.substring(0, 500)}
       }
     }
 
-    // 최소/최대 제한 (50g ~ 200g)
-    const finalGram = Math.round(
-      Math.max(50, Math.min(200, baseGram * baseAdjustment))
-    );
+    // 5. 최종 권장량 계산
     const finalAdjustment = Math.max(0.5, Math.min(1.5, baseAdjustment));
+    const finalAmount = Math.round(baseAmount * finalAdjustment);
 
-    // 권장량 문자열 생성
+    // 6. 권장량 문자열 생성 (단위별 표현)
     let recommendedStr: string;
-    if (finalGram <= 60) {
-      recommendedStr = `소량 (약 ${finalGram}g)`;
-    } else if (finalGram <= 80) {
-      recommendedStr = `0.8인분 (약 ${finalGram}g)`;
-    } else if (finalGram <= 100) {
-      recommendedStr = `1인분 (약 ${finalGram}g)`;
-    } else if (finalGram <= 130) {
-      recommendedStr = `1.2인분 (약 ${finalGram}g)`;
+
+    if (baseUnit === "ml") {
+      recommendedStr = `${finalAmount}${baseUnit}`;
+    } else if (baseUnit === "g") {
+      recommendedStr = `${finalAmount}${baseUnit}`;
+    } else if (
+      baseUnit === "인분" ||
+      baseUnit === "공기" ||
+      baseUnit === "줄"
+    ) {
+      if (finalAdjustment <= 0.6) {
+        recommendedStr = `소량 (0.5${baseUnit})`;
+      } else if (finalAdjustment <= 0.8) {
+        recommendedStr = `0.8${baseUnit}`;
+      } else if (finalAdjustment <= 1.1) {
+        recommendedStr = `1${baseUnit}`;
+      } else {
+        recommendedStr = `1.2${baseUnit}`;
+      }
     } else {
-      recommendedStr = `1.5인분 (약 ${finalGram}g)`;
+      // 개, 조각 등 개수 단위
+      if (finalAmount < baseAmount) {
+        recommendedStr = `${finalAmount}${baseUnit} (소량)`;
+      } else {
+        recommendedStr = `${finalAmount}${baseUnit}`;
+      }
     }
 
     return {
