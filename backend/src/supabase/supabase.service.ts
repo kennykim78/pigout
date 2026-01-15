@@ -691,11 +691,26 @@ export class SupabaseService {
    */
   async getFoodRule(foodName: string): Promise<any> {
     try {
-      const { data, error } = await this.supabase
+      // 1. Primary Name으로 검색
+      let { data, error } = await this.supabase
         .from("food_rules")
         .select("*")
         .eq("food_name", foodName)
-        .single();
+        .maybeSingle();
+
+      // 2. 없으면 Synonyms로 검색 (2차 시도)
+      if (!data) {
+        const { data: synData } = await this.supabase
+          .from("food_rules")
+          .select("*")
+          .contains("synonyms", [foodName])
+          .maybeSingle();
+
+        if (synData) {
+          data = synData;
+          error = null;
+        }
+      }
 
       if (error || !data) {
         return null;

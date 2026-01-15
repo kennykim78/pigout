@@ -1,0 +1,739 @@
+[
+  {
+    "food_name": "갈비",
+    "synonyms": [
+      "소갈비",
+      "돼지갈비"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "갈비탕",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "감자",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "감자탕",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "감자튀김",
+    "synonyms": [
+      "감튀",
+      "프렌치 프라이",
+      "포테이토"
+    ],
+    "allergens": [
+      "wheat",
+      "soybean"
+    ]
+  },
+  {
+    "food_name": "견과류",
+    "synonyms": [],
+    "allergens": [
+      "peanut",
+      "walnut",
+      "tree_nut"
+    ]
+  },
+  {
+    "food_name": "계란",
+    "synonyms": [],
+    "allergens": [
+      "egg"
+    ]
+  },
+  {
+    "food_name": "계란말이",
+    "synonyms": [
+      "달걀말이"
+    ],
+    "allergens": [
+      "egg"
+    ]
+  },
+  {
+    "food_name": "계란찜",
+    "synonyms": [
+      "달걀찜"
+    ],
+    "allergens": [
+      "egg"
+    ]
+  },
+  {
+    "food_name": "고구마",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "곰탕",
+    "synonyms": [
+      "설렁탕",
+      "나주곰탕"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "과자",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "규동",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "그라탕",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "김밥",
+    "synonyms": [
+      "꼬마김밥"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "김치",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "김치볶음밥",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "김치전",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "김치찌개",
+    "synonyms": [
+      "김치찌게"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "깍두기",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "깐풍기",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "냉면",
+    "synonyms": [
+      "물냉면",
+      "비빔냉면"
+    ],
+    "allergens": [
+      "wheat"
+    ]
+  },
+  {
+    "food_name": "너겟",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "녹차",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "닭가슴살",
+    "synonyms": [],
+    "allergens": [
+      "chicken"
+    ]
+  },
+  {
+    "food_name": "닭갈비",
+    "synonyms": [],
+    "allergens": [
+      "chicken"
+    ]
+  },
+  {
+    "food_name": "닭볶음탕",
+    "synonyms": [
+      "닭도리탕"
+    ],
+    "allergens": [
+      "chicken"
+    ]
+  },
+  {
+    "food_name": "당근",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "돈가스",
+    "synonyms": [
+      "돈까스",
+      "포크커틀릿"
+    ],
+    "allergens": [
+      "pork",
+      "wheat",
+      "egg"
+    ]
+  },
+  {
+    "food_name": "돼지갈비",
+    "synonyms": [],
+    "allergens": [
+      "pork"
+    ]
+  },
+  {
+    "food_name": "된장찌개",
+    "synonyms": [
+      "된장찌게"
+    ],
+    "allergens": [
+      "soybean"
+    ]
+  },
+  {
+    "food_name": "두부",
+    "synonyms": [],
+    "allergens": [
+      "soybean"
+    ]
+  },
+  {
+    "food_name": "떡국",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "떡볶이",
+    "synonyms": [
+      "떡복이",
+      "라볶이"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "라멘",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "라면",
+    "synonyms": [],
+    "allergens": [
+      "wheat"
+    ]
+  },
+  {
+    "food_name": "리조또",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "마라샹궈",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "마라탕",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "만두",
+    "synonyms": [
+      "군만두",
+      "물만두",
+      "찐만두"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "물",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "미역국",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "바나나",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "밥",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "볶음밥",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "부대찌개",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "불고기",
+    "synonyms": [
+      "소불고기"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "브로콜리",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "비빔국수",
+    "synonyms": [],
+    "allergens": [
+      "wheat"
+    ]
+  },
+  {
+    "food_name": "비빔밥",
+    "synonyms": [
+      "돌솥비빔밥"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "빵",
+    "synonyms": [],
+    "allergens": [
+      "wheat",
+      "egg",
+      "milk"
+    ]
+  },
+  {
+    "food_name": "사과",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "삼겹살",
+    "synonyms": [
+      "오겹살",
+      "돼지구이"
+    ],
+    "allergens": [
+      "pork"
+    ]
+  },
+  {
+    "food_name": "삼계죽",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "삼계탕",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "샌드위치",
+    "synonyms": [
+      "토스트"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "샐러드",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "설렁탕",
+    "synonyms": [
+      "곰탕"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "소고기",
+    "synonyms": [],
+    "allergens": [
+      "beef"
+    ]
+  },
+  {
+    "food_name": "소바",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "수제비",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "순대",
+    "synonyms": [
+      "순대국"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "순두부찌개",
+    "synonyms": [],
+    "allergens": [
+      "soybean"
+    ]
+  },
+  {
+    "food_name": "스테이크",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "시금치",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "시금치나물",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "아몬드",
+    "synonyms": [],
+    "allergens": [
+      "tree_nut"
+    ]
+  },
+  {
+    "food_name": "아이스크림",
+    "synonyms": [],
+    "allergens": [
+      "milk"
+    ]
+  },
+  {
+    "food_name": "양배추",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "양장피",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "어묵",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "오니기리",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "오이",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "요거트",
+    "synonyms": [],
+    "allergens": [
+      "milk"
+    ]
+  },
+  {
+    "food_name": "우동",
+    "synonyms": [
+      "가락국수"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "우유",
+    "synonyms": [],
+    "allergens": [
+      "milk"
+    ]
+  },
+  {
+    "food_name": "유린기",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "육개장",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "육회",
+    "synonyms": [
+      "육사시미"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "잔치국수",
+    "synonyms": [],
+    "allergens": [
+      "wheat"
+    ]
+  },
+  {
+    "food_name": "잡곡밥",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "전복죽",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "제육볶음",
+    "synonyms": [
+      "두루치기",
+      "제육"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "족발",
+    "synonyms": [
+      "보쌈"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "주스",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "짜장면",
+    "synonyms": [
+      "자장면",
+      "짜장"
+    ],
+    "allergens": [
+      "wheat",
+      "soybean",
+      "pork"
+    ]
+  },
+  {
+    "food_name": "짬뽕",
+    "synonyms": [
+      "짬봉"
+    ],
+    "allergens": [
+      "wheat",
+      "shrimp",
+      "squid"
+    ]
+  },
+  {
+    "food_name": "찜닭",
+    "synonyms": [],
+    "allergens": [
+      "chicken"
+    ]
+  },
+  {
+    "food_name": "청국장찌개",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "초밥",
+    "synonyms": [
+      "스시"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "초콜릿",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "추어탕",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "치킨",
+    "synonyms": [
+      "통닭",
+      "닭튀김"
+    ],
+    "allergens": [
+      "chicken",
+      "wheat",
+      "soybean"
+    ]
+  },
+  {
+    "food_name": "카츠동",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "칼국수",
+    "synonyms": [],
+    "allergens": [
+      "wheat"
+    ]
+  },
+  {
+    "food_name": "커피",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "케이크",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "콜라",
+    "synonyms": [
+      "코크",
+      "탄산음료"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "콩나물",
+    "synonyms": [],
+    "allergens": [
+      "soybean"
+    ]
+  },
+  {
+    "food_name": "콩나물국",
+    "synonyms": [],
+    "allergens": [
+      "soybean"
+    ]
+  },
+  {
+    "food_name": "쿠키",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "탕수육",
+    "synonyms": [
+      "탕슉"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "토마토",
+    "synonyms": [],
+    "allergens": [
+      "tomato"
+    ]
+  },
+  {
+    "food_name": "튀김",
+    "synonyms": [],
+    "allergens": [
+      "wheat",
+      "soybean"
+    ]
+  },
+  {
+    "food_name": "파스타",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "파전",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "팔보채",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "피자",
+    "synonyms": [
+      "PIZZA"
+    ],
+    "allergens": []
+  },
+  {
+    "food_name": "한우",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "해물파전",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "햄버거",
+    "synonyms": [
+      "버거"
+    ],
+    "allergens": [
+      "pork"
+    ]
+  },
+  {
+    "food_name": "현미밥",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "호두",
+    "synonyms": [],
+    "allergens": [
+      "walnut"
+    ]
+  },
+  {
+    "food_name": "호박죽",
+    "synonyms": [],
+    "allergens": []
+  },
+  {
+    "food_name": "회",
+    "synonyms": [
+      "사시미"
+    ],
+    "allergens": []
+  }
+]

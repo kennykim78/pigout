@@ -433,4 +433,48 @@
       }
     }
   }
+
+  // Image Thumbnails
+  .food-thumb-list {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-right: 16px;
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .header-info {
+    flex: 1;
+    min-width: 0; // for text ellipsis
+  }
+
+  .image-input-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    padding: 6px;
+
+    input {
+      border: none;
+      background: transparent;
+      padding: 6px;
+      &:focus {
+        border: none;
+        box-shadow: none;
+      }
+    }
+
+    .image-preview-mini {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-right: 6px;
+      background: #000;
+    }
+  }
 }

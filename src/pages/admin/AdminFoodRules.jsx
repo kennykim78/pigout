@@ -41,8 +41,14 @@ function AdminFoodRules() {
       pros: rule.pros,
       cons: rule.cons,
       expert_advice: rule.expert_advice,
+      image_url: rule.image_url,
+      synonyms: rule.synonyms || [],
+      allergens: rule.allergens || [],
       nutrients: JSON.stringify(rule.nutrients, null, 2),
       disease_analysis: JSON.stringify(rule.disease_analysis, null, 2),
+      recipe: JSON.stringify(rule.recipe || {}, null, 2),
+      alternatives: JSON.stringify(rule.alternatives || [], null, 2),
+      timing_guide: JSON.stringify(rule.timing_guide || {}, null, 2),
     });
     setModalMode("edit");
   };
@@ -56,12 +62,18 @@ function AdminFoodRules() {
       pros: "",
       cons: "",
       expert_advice: "",
+      image_url: "",
+      synonyms: [],
+      allergens: [],
       nutrients: JSON.stringify(
         { calories: "", protein: "", carbs: "", fat: "" },
         null,
         2
       ),
       disease_analysis: JSON.stringify({}, null, 2),
+      recipe: JSON.stringify({ ingredients: [], steps: [] }, null, 2),
+      alternatives: JSON.stringify([], null, 2),
+      timing_guide: JSON.stringify({}, null, 2),
     });
     setModalMode("create");
   };
@@ -69,12 +81,19 @@ function AdminFoodRules() {
   const handleSaveRule = async () => {
     try {
       // JSON 파싱 검증
-      let nutrients, disease_analysis;
+      let nutrients, disease_analysis, recipe, alternatives, timing_guide;
       try {
         nutrients = JSON.parse(editForm.nutrients);
         disease_analysis = JSON.parse(editForm.disease_analysis);
+        recipe = editForm.recipe ? JSON.parse(editForm.recipe) : null;
+        alternatives = editForm.alternatives
+          ? JSON.parse(editForm.alternatives)
+          : null;
+        timing_guide = editForm.timing_guide
+          ? JSON.parse(editForm.timing_guide)
+          : null;
       } catch (e) {
-        alert("JSON 형식이 올바르지 않습니다.");
+        alert("JSON 형식이 올바르지 않습니다: " + e.message);
         return;
       }
 
@@ -85,8 +104,14 @@ function AdminFoodRules() {
         pros: editForm.pros,
         cons: editForm.cons,
         expert_advice: editForm.expert_advice,
+        image_url: editForm.image_url,
+        synonyms: editForm.synonyms, // Array
+        allergens: editForm.allergens, // Array
         nutrients,
         disease_analysis,
+        recipe,
+        alternatives,
+        timing_guide,
       };
 
       if (modalMode === "create") {
@@ -206,12 +231,22 @@ function AdminFoodRules() {
           {sortedRules.map((rule) => (
             <div key={rule.id} className="rule-card">
               <div className="card-header">
-                <h3>{rule.food_name}</h3>
-                <span
-                  className={`score-badge ${getScoreColor(rule.base_score)}`}
-                >
-                  {rule.base_score}점
-                </span>
+                {rule.image_url && (
+                  <img
+                    src={rule.image_url}
+                    alt={rule.food_name}
+                    className="food-thumb-list"
+                    onError={(e) => (e.target.style.display = "none")}
+                  />
+                )}
+                <div className="header-info">
+                  <h3>{rule.food_name}</h3>
+                  <span
+                    className={`score-badge ${getScoreColor(rule.base_score)}`}
+                  >
+                    {rule.base_score}점
+                  </span>
+                </div>
               </div>
               <p className="summary">{rule.summary.substring(0, 50)}...</p>
               <div className="diseases-preview">
@@ -415,6 +450,121 @@ function AdminFoodRules() {
                       rows={5}
                     />
                   </div>
+                  <div className="form-group full-width">
+                    <label>이미지 URL</label>
+                    <div className="image-input-group">
+                      <input
+                        type="text"
+                        value={editForm.image_url || ""}
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            image_url: e.target.value,
+                          })
+                        }
+                        placeholder="https://..."
+                      />
+                      {editForm.image_url && (
+                        <img
+                          src={editForm.image_url}
+                          alt="preview"
+                          className="image-preview-mini"
+                          onError={(e) => (e.target.style.display = "none")}
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>유의어 (콤마 구분)</label>
+                      <input
+                        type="text"
+                        value={
+                          Array.isArray(editForm.synonyms)
+                            ? editForm.synonyms.join(", ")
+                            : editForm.synonyms || ""
+                        }
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            synonyms: e.target.value
+                              .split(",")
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                          })
+                        }
+                        placeholder="예: 감튀, 포테이토"
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>알레르기 (콤마 구분)</label>
+                      <input
+                        type="text"
+                        value={
+                          Array.isArray(editForm.allergens)
+                            ? editForm.allergens.join(", ")
+                            : editForm.allergens || ""
+                        }
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            allergens: e.target.value
+                              .split(",")
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                          })
+                        }
+                        placeholder="예: wheat, milk"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-group">
+                    <label>레시피 (JSON)</label>
+                    <textarea
+                      value={editForm.recipe}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, recipe: e.target.value })
+                      }
+                      className="json-editor"
+                      rows={4}
+                      placeholder='{"ingredients": [], "steps": []}'
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>대체 음식 (JSON Array)</label>
+                    <textarea
+                      value={editForm.alternatives}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          alternatives: e.target.value,
+                        })
+                      }
+                      className="json-editor"
+                      rows={3}
+                      placeholder='["음식1", "음식2"]'
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>섭취 타이밍 (JSON)</label>
+                    <textarea
+                      value={editForm.timing_guide}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          timing_guide: e.target.value,
+                        })
+                      }
+                      className="json-editor"
+                      rows={3}
+                      placeholder='{"bestTime": "...", "reason": "..."}'
+                    />
+                  </div>
+
                   <div className="form-group">
                     <label>질병별 분석 (JSON)</label>
                     <textarea
@@ -426,7 +576,7 @@ function AdminFoodRules() {
                         })
                       }
                       className="json-editor"
-                      rows={8}
+                      rows={6}
                     />
                     <small>
                       형식:{" "}
