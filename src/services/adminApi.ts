@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /**
  * Admin API 서비스
  * 관리자 페이지 전용 API 함수 모음
@@ -39,6 +40,22 @@ export const updateUser = async (userId: string, updateData: any) => {
 
 export const deleteUser = async (userId: string) => {
   const response = await adminClient.delete(`/users/${userId}`);
+  return response.data;
+};
+
+export const getUserStatus = async (userId: string) => {
+  const response = await adminClient.get(`/users/${userId}/status`);
+  return response.data;
+};
+
+export const getUserHistory = async (
+  userId: string,
+  page: number = 1,
+  limit: number = 20
+) => {
+  const response = await adminClient.get(`/users/${userId}/history`, {
+    params: { page, limit },
+  });
   return response.data;
 };
 
@@ -149,13 +166,30 @@ export const getAnalysisCache = async (search?: string) => {
   return response.data;
 };
 
-export const deleteAnalysisCache = async (cacheKey: string) => {
-  const response = await adminClient.delete(`/analysis-cache/${cacheKey}`);
+export const deleteAnalysisCache = async (id: string) => {
+  const response = await adminClient.delete(`/analysis-cache/${id}`);
+  return response.data;
+};
+
+export const updateAnalysisCache = async (id: string, updateData: any) => {
+  const response = await adminClient.put(`/analysis-cache/${id}`, updateData);
+  return response.data;
+};
+
+export const bulkDeleteAnalysisCache = async (ids: string[]) => {
+  const response = await adminClient.post("/analysis-cache/bulk-delete", {
+    ids,
+  });
   return response.data;
 };
 
 export const clearExpiredAnalysisCache = async () => {
   const response = await adminClient.delete("/analysis-cache/expired");
+  return response.data;
+};
+
+export const clearAllAnalysisCache = async () => {
+  const response = await adminClient.delete("/analysis-cache-all");
   return response.data;
 };
 
@@ -230,6 +264,11 @@ export const getBalanceGames = async () => {
   return response.data;
 };
 
+export const createBalanceGame = async (gameData: any) => {
+  const response = await adminClient.post("/balance-games", gameData);
+  return response.data;
+};
+
 export const updateBalanceGame = async (gameId: string, gameData: any) => {
   const response = await adminClient.put(`/balance-games/${gameId}`, gameData);
   return response.data;
@@ -259,25 +298,8 @@ export const getCommentsByPostId = async (postId: string) => {
   return response.data;
 };
 
-// ==================== 캐시 상세/수정/전체삭제 ====================
 export const getAnalysisCacheDetail = async (cacheKey: string) => {
   const response = await adminClient.get(`/analysis-cache/detail/${cacheKey}`);
-  return response.data;
-};
-
-export const updateAnalysisCache = async (
-  cacheKey: string,
-  updateData: any
-) => {
-  const response = await adminClient.put(
-    `/analysis-cache/${cacheKey}`,
-    updateData
-  );
-  return response.data;
-};
-
-export const clearAllAnalysisCache = async () => {
-  const response = await adminClient.delete("/analysis-cache-all");
   return response.data;
 };
 

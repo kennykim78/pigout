@@ -293,7 +293,7 @@ function AdminAnalysisCache() {
               <div className="section">
                 <h4>분석 결과 (JSON)</h4>
                 <pre className="json-viewer">
-                  {JSON.stringify(selectedCache.analysis_result, null, 2)}
+                  {JSON.stringify(selectedCache.detailed_analysis, null, 2)}
                 </pre>
               </div>
 

@@ -122,25 +122,18 @@ function AdminLayout() {
             신고 관리
           </NavLink>
 
-          <div className="nav-section">캐시/분석</div>
-          <NavLink to="/admin/food-cache">
-            <span className="icon">🍔</span>
-            음식 캐시
-          </NavLink>
-          <NavLink to="/admin/analysis-cache">
-            <span className="icon">🤖</span>
-            AI 분석 캐시
+          <div className="nav-section">분석/캐시 관리</div>
+          <NavLink to="/admin/deep-analysis">
+            <span className="icon">🔬</span>
+            심화분석 관리
           </NavLink>
           <NavLink to="/admin/medicine-cache">
             <span className="icon">💊</span>
-            의약품 캐시
-          </NavLink>
-          <NavLink to="/admin/food-analysis">
-            <span className="icon">📈</span>
-            분석 기록
+            약물상호작용 관리
           </NavLink>
           <NavLink to="/admin/recommendation">
-            <span className="icon">🎯</span>내 추천 관리
+            <span className="icon">🎯</span>
+            추천 관리
           </NavLink>
 
           <div className="nav-section">데이터 관리</div>

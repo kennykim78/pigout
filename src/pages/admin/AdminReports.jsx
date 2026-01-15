@@ -17,7 +17,7 @@ function AdminReports() {
       const data = await adminApi.getReports(
         filter === "ALL" ? undefined : filter
       );
-      setReports(data || []);
+      setReports(data.reports || []);
       setLoading(false);
     } catch (error) {
       console.error("신고 목록 로드 실패:", error);

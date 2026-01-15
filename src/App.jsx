@@ -34,9 +34,10 @@ import AdminReports from "./pages/admin/AdminReports";
 import AdminFoodRules from "./pages/admin/AdminFoodRules";
 import AdminFoodCache from "./pages/admin/AdminFoodCache";
 import AdminAnalysisCache from "./pages/admin/AdminAnalysisCache";
-import AdminMedicineCache from "./pages/admin/AdminMedicineCache";
+import AdminDrugInteraction from "./pages/admin/AdminDrugInteraction";
 import AdminFoodAnalysis from "./pages/admin/AdminFoodAnalysis";
 import AdminRecommendation from "./pages/admin/AdminRecommendation";
+import AdminDeepAnalysis from "./pages/admin/AdminDeepAnalysis";
 import "./App.scss";
 import { useAuthStore } from "./store/authStore"; // Import store
 
@@ -100,9 +101,10 @@ const App = () => {
           <Route path="posts" element={<AdminPosts />} />
           <Route path="comments" element={<AdminComments />} />
           <Route path="reports" element={<AdminReports />} />
+          <Route path="deep-analysis" element={<AdminDeepAnalysis />} />
           <Route path="food-cache" element={<AdminFoodCache />} />
           <Route path="analysis-cache" element={<AdminAnalysisCache />} />
-          <Route path="medicine-cache" element={<AdminMedicineCache />} />
+          <Route path="medicine-cache" element={<AdminDrugInteraction />} />
           <Route path="food-analysis" element={<AdminFoodAnalysis />} />
           <Route path="recommendation" element={<AdminRecommendation />} />
           <Route path="food-rules" element={<AdminFoodRules />} />

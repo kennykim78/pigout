@@ -1,11 +1,22 @@
-import { Injectable, HttpException, HttpStatus } from "@nestjs/common";
+import {
+  Injectable,
+  HttpException,
+  HttpStatus,
+  NotFoundException,
+} from "@nestjs/common";
 import { SupabaseService } from "../supabase/supabase.service";
+import { UsersService } from "../users/users.service";
+import { StatsService } from "../stats/stats.service";
 
 @Injectable()
 export class AdminService {
   private supabase;
 
-  constructor(private readonly supabaseService: SupabaseService) {
+  constructor(
+    private readonly supabaseService: SupabaseService,
+    private readonly usersService: UsersService,
+    private readonly statsService: StatsService
+  ) {
     this.supabase = this.supabaseService.getClient();
   }
 
@@ -50,6 +61,21 @@ export class AdminService {
     if (error)
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     return { success: true };
+  }
+
+  async getUserStatus(userId: string) {
+    const user = await this.usersService.findById(userId);
+    if (!user) throw new NotFoundException("User not found");
+
+    return this.statsService.getMyStatus(userId, {
+      age: user.age,
+      gender: user.gender,
+      diseases: user.diseases,
+    });
+  }
+
+  async getUserHistory(userId: string, limit: number = 20, offset: number = 0) {
+    return this.statsService.getActivityHistory(userId, limit, offset);
   }
 
   // ==================== 게시글 관리 ====================
@@ -152,6 +178,134 @@ export class AdminService {
     if (error)
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     return data;
+  }
+
+  // ==================== 대시보드 ====================
+  async getDashboardStats() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayISO = today.toISOString();
+
+    // 사용자 통계
+    const { count: totalUsers } = await this.supabase
+      .from("users")
+      .select("*", { count: "exact", head: true });
+
+    const { count: todayUsers } = await this.supabase
+      .from("users")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", todayISO);
+
+    // 게시글 통계
+    const { count: totalPosts } = await this.supabase
+      .from("posts")
+      .select("*", { count: "exact", head: true });
+
+    const { count: todayPosts } = await this.supabase
+      .from("posts")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", todayISO);
+
+    // 댓글 통계
+    const { count: totalComments } = await this.supabase
+      .from("comments")
+      .select("*", { count: "exact", head: true });
+
+    // 미처리 신고
+    const { count: pendingReports } = await this.supabase
+      .from("feed_reports")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pending");
+
+    // 음식 룰베이스
+    const { count: totalFoodRules } = await this.supabase
+      .from("food_rules")
+      .select("*", { count: "exact", head: true });
+
+    // 캐시 통계
+    let totalFoodCache = 0;
+    let totalAnalysisCache = 0;
+    let totalMedicineCache = 0;
+
+    try {
+      const { count: fc } = await this.supabase
+        .from("food_cache")
+        .select("*", { count: "exact", head: true });
+      totalFoodCache = fc || 0;
+    } catch (e) {}
+
+    try {
+      const { count: ac } = await this.supabase
+        .from("analysis_cache")
+        .select("*", { count: "exact", head: true });
+      totalAnalysisCache = ac || 0;
+    } catch (e) {}
+
+    try {
+      const { count: mc } = await this.supabase
+        .from("medicine_cache")
+        .select("*", { count: "exact", head: true });
+      totalMedicineCache = mc || 0;
+    } catch (e) {}
+
+    // 최근 활동 (최근 10건)
+    const recentActivity = [];
+
+    // 최근 분석
+    const { data: recentAnalysis } = await this.supabase
+      .from("food_analysis")
+      .select("food_name, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    if (recentAnalysis) {
+      recentAnalysis.forEach((a) => {
+        const time = new Date(a.created_at).toLocaleTimeString("ko-KR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        recentActivity.push({
+          type: "analysis",
+          message: `'${a.food_name}' 분석 완료`,
+          time,
+        });
+      });
+    }
+
+    // 최근 사용자 가입
+    const { data: recentUsers } = await this.supabase
+      .from("users")
+      .select("nickname, created_at")
+      .order("created_at", { ascending: false })
+      .limit(3);
+
+    if (recentUsers) {
+      recentUsers.forEach((u) => {
+        const time = new Date(u.created_at).toLocaleTimeString("ko-KR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        recentActivity.push({
+          type: "user",
+          message: `${u.nickname || "새 사용자"} 가입`,
+          time,
+        });
+      });
+    }
+
+    return {
+      totalUsers: totalUsers || 0,
+      todayUsers: todayUsers || 0,
+      totalPosts: totalPosts || 0,
+      todayPosts: todayPosts || 0,
+      totalComments: totalComments || 0,
+      pendingReports: pendingReports || 0,
+      totalFoodRules: totalFoodRules || 0,
+      totalFoodCache,
+      totalAnalysisCache,
+      totalMedicineCache,
+      recentActivity: recentActivity.slice(0, 10),
+    };
   }
 
   // ==================== 음식 룰베이스 관리 ====================
@@ -261,7 +415,7 @@ export class AdminService {
       }
 
       const { data, error } = await query
-        .order("hit_count", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(100);
 
       if (error) {
@@ -275,11 +429,11 @@ export class AdminService {
     }
   }
 
-  async deleteAnalysisCache(cacheKey: string) {
+  async deleteAnalysisCache(id: string) {
     const { error } = await this.supabase
       .from("analysis_cache")
       .delete()
-      .eq("cache_key", cacheKey);
+      .eq("id", id);
 
     if (error)
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -295,6 +449,21 @@ export class AdminService {
     if (error)
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     return { success: true };
+  }
+
+  async bulkDeleteAnalysisCache(ids: string[]) {
+    if (!ids || ids.length === 0) {
+      return { success: true, deleted: 0 };
+    }
+
+    const { error, count } = await this.supabase
+      .from("analysis_cache")
+      .delete()
+      .in("id", ids);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return { success: true, deleted: count || ids.length };
   }
 
   async getMedicineCache() {
@@ -371,75 +540,7 @@ export class AdminService {
       .delete()
       .eq("id", analysisId);
 
-    if (error)
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     return { success: true };
-  }
-
-  // ==================== 대시보드 통계 ====================
-  async getDashboardStats() {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todayISO = today.toISOString();
-
-    const [
-      usersResult,
-      todayUsersResult,
-      postsResult,
-      todayPostsResult,
-      commentsResult,
-      reportsResult,
-      foodRulesResult,
-      foodCacheResult,
-      analysisCacheResult,
-      medicineCacheResult,
-    ] = await Promise.all([
-      this.supabase.from("users").select("id", { count: "exact", head: true }),
-      this.supabase
-        .from("users")
-        .select("id", { count: "exact", head: true })
-        .gte("created_at", todayISO),
-      this.supabase
-        .from("feed_posts")
-        .select("id", { count: "exact", head: true }),
-      this.supabase
-        .from("feed_posts")
-        .select("id", { count: "exact", head: true })
-        .gte("created_at", todayISO),
-      this.supabase
-        .from("feed_comments")
-        .select("id", { count: "exact", head: true }),
-      this.supabase
-        .from("feed_reports")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "PENDING"),
-      this.supabase
-        .from("food_rules")
-        .select("id", { count: "exact", head: true }),
-      this.supabase
-        .from("food_cache")
-        .select("id", { count: "exact", head: true }),
-      this.supabase
-        .from("analysis_cache")
-        .select("id", { count: "exact", head: true }),
-      this.supabase
-        .from("medicine_cache")
-        .select("id", { count: "exact", head: true }),
-    ]);
-
-    return {
-      totalUsers: usersResult.count || 0,
-      todayUsers: todayUsersResult.count || 0,
-      totalPosts: postsResult.count || 0,
-      todayPosts: todayPostsResult.count || 0,
-      totalComments: commentsResult.count || 0,
-      pendingReports: reportsResult.count || 0,
-      totalFoodRules: foodRulesResult.count || 0,
-      totalFoodCache: foodCacheResult.count || 0,
-      totalAnalysisCache: analysisCacheResult.count || 0,
-      totalMedicineCache: medicineCacheResult.count || 0,
-      recentActivity: [],
-    };
   }
 
   // ==================== 추천 관리 ====================
@@ -536,6 +637,24 @@ export class AdminService {
     if (error)
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     return { games: data };
+  }
+
+  async createBalanceGame(gameData: any) {
+    const { data, error } = await this.supabase
+      .from("balance_games")
+      .insert({
+        ...gameData,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        option_a_votes: 0,
+        option_b_votes: 0,
+      })
+      .select()
+      .single();
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    return data;
   }
 
   async updateBalanceGame(gameId: string, gameData: any) {

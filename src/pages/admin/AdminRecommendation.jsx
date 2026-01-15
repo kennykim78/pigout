@@ -29,6 +29,15 @@ function AdminRecommendation() {
   // 모달
   const [selectedItem, setSelectedItem] = useState(null);
   const [modalMode, setModalMode] = useState(null);
+  const [newGameForm, setNewGameForm] = useState({
+    week_key: "",
+    question: "",
+    option_a_label: "",
+    option_a_emoji: "",
+    option_b_label: "",
+    option_b_emoji: "",
+    expires_at: "",
+  });
 
   useEffect(() => {
     loadData();
@@ -117,6 +126,44 @@ function AdminRecommendation() {
     e.preventDefault();
     setRecPagination((prev) => ({ ...prev, page: 1 }));
     loadData();
+  };
+
+  const handleCreateGame = async () => {
+    try {
+      await adminApi.createBalanceGame(newGameForm);
+      alert("밸런스 게임 생성 완료");
+      loadData();
+      closeModal();
+    } catch (error) {
+      console.error("생성 실패:", error);
+      alert("생성 실패: " + error.message);
+    }
+  };
+
+  const openCreateGameModal = () => {
+    const nextMonday = new Date();
+    nextMonday.setDate(
+      nextMonday.getDate() + ((1 + 7 - nextMonday.getDay()) % 7 || 7)
+    );
+    const weekStr = nextMonday
+      .toISOString()
+      .split("T")[0]
+      .replace(/-/g, "")
+      .substring(2, 8);
+
+    const expiry = new Date(nextMonday);
+    expiry.setDate(expiry.getDate() + 7);
+
+    setNewGameForm({
+      week_key: weekStr,
+      question: "",
+      option_a_label: "",
+      option_a_emoji: "🍱",
+      option_b_label: "",
+      option_b_emoji: "🥘",
+      expires_at: expiry.toISOString().split("T")[0],
+    });
+    setModalMode("createGame");
   };
 
   const handleDeleteRecommendation = async (id) => {
@@ -435,6 +482,9 @@ function AdminRecommendation() {
             <div className="tab-content">
               <div className="content-header">
                 <span>총 {games.length}개 게임</span>
+                <button className="create-btn" onClick={openCreateGameModal}>
+                  + 새 게임 등록
+                </button>
               </div>
 
               <div className="games-list">
@@ -522,6 +572,134 @@ function AdminRecommendation() {
             <div className="modal-footer">
               <button onClick={closeModal} className="cancel-btn">
                 닫기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* 밸런스 게임 등록 모달 */}
+      {modalMode === "createGame" && (
+        <div className="modal-overlay" onClick={closeModal}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>⚖️ 밸런스 게임 등록</h2>
+              <button className="close-btn" onClick={closeModal}>
+                ×
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="edit-form">
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>주차 키 (YYMMDD)</label>
+                    <input
+                      type="text"
+                      value={newGameForm.week_key}
+                      onChange={(e) =>
+                        setNewGameForm({
+                          ...newGameForm,
+                          week_key: e.target.value,
+                        })
+                      }
+                      placeholder="240520"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>만료일</label>
+                    <input
+                      type="date"
+                      value={newGameForm.expires_at}
+                      onChange={(e) =>
+                        setNewGameForm({
+                          ...newGameForm,
+                          expires_at: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>질문</label>
+                  <input
+                    type="text"
+                    value={newGameForm.question}
+                    onChange={(e) =>
+                      setNewGameForm({
+                        ...newGameForm,
+                        question: e.target.value,
+                      })
+                    }
+                    placeholder="오늘 점심 메뉴는?"
+                  />
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>옵션 A 레이블</label>
+                    <input
+                      type="text"
+                      value={newGameForm.option_a_label}
+                      onChange={(e) =>
+                        setNewGameForm({
+                          ...newGameForm,
+                          option_a_label: e.target.value,
+                        })
+                      }
+                      placeholder="짜장면"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>옵션 A 이모지</label>
+                    <input
+                      type="text"
+                      value={newGameForm.option_a_emoji}
+                      onChange={(e) =>
+                        setNewGameForm({
+                          ...newGameForm,
+                          option_a_emoji: e.target.value,
+                        })
+                      }
+                      placeholder="🍜"
+                    />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>옵션 B 레이블</label>
+                    <input
+                      type="text"
+                      value={newGameForm.option_b_label}
+                      onChange={(e) =>
+                        setNewGameForm({
+                          ...newGameForm,
+                          option_b_label: e.target.value,
+                        })
+                      }
+                      placeholder="짬뽕"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>옵션 B 이모지</label>
+                    <input
+                      type="text"
+                      value={newGameForm.option_b_emoji}
+                      onChange={(e) =>
+                        setNewGameForm({
+                          ...newGameForm,
+                          option_b_emoji: e.target.value,
+                        })
+                      }
+                      placeholder="🥘"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button onClick={handleCreateGame} className="save-btn">
+                등록하기
+              </button>
+              <button onClick={closeModal} className="cancel-btn">
+                취소
               </button>
             </div>
           </div>

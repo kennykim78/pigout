@@ -16,6 +16,11 @@ function AdminUsers() {
   const [modalMode, setModalMode] = useState(null); // 'view', 'edit', 'create'
   const [editForm, setEditForm] = useState({});
 
+  const [detailTab, setDetailTab] = useState("info");
+  const [userStatus, setUserStatus] = useState(null);
+  const [userHistory, setUserHistory] = useState([]);
+  const [detailLoading, setDetailLoading] = useState(false);
+
   useEffect(() => {
     loadUsers();
   }, [pagination.page, filter]);
@@ -46,8 +51,45 @@ function AdminUsers() {
 
   const handleViewUser = (user) => {
     setSelectedUser(user);
+    setDetailTab("info");
+    setUserStatus(null);
+    setUserHistory([]);
     setModalMode("view");
   };
+
+  const loadUserStatus = async (userId) => {
+    setDetailLoading(true);
+    try {
+      const data = await adminApi.getUserStatus(userId);
+      setUserStatus(data);
+    } catch (error) {
+      console.error("유저 상태 로드 실패:", error);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const loadUserHistory = async (userId) => {
+    setDetailLoading(true);
+    try {
+      const data = await adminApi.getUserHistory(userId, 1, 50);
+      setUserHistory(data.historyList || []);
+    } catch (error) {
+      console.error("유저 히스토리 로드 실패:", error);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (modalMode === "view" && selectedUser) {
+      if (detailTab === "status" && !userStatus) {
+        loadUserStatus(selectedUser.id);
+      } else if (detailTab === "history" && userHistory.length === 0) {
+        loadUserHistory(selectedUser.id);
+      }
+    }
+  }, [detailTab, modalMode, selectedUser]);
 
   const handleEditUser = (user) => {
     setSelectedUser(user);
@@ -391,63 +433,185 @@ function AdminUsers() {
             </div>
             <div className="modal-body">
               {modalMode === "view" && selectedUser && (
-                <div className="user-details">
-                  <div className="detail-row">
-                    <label>ID:</label>
-                    <span>{selectedUser.id}</span>
+                <>
+                  <div className="modal-tabs">
+                    <button
+                      className={detailTab === "info" ? "active" : ""}
+                      onClick={() => setDetailTab("info")}
+                    >
+                      기본 정보
+                    </button>
+                    <button
+                      className={detailTab === "status" ? "active" : ""}
+                      onClick={() => setDetailTab("status")}
+                    >
+                      수명 상태
+                    </button>
+                    <button
+                      className={detailTab === "history" ? "active" : ""}
+                      onClick={() => setDetailTab("history")}
+                    >
+                      활동 내역
+                    </button>
                   </div>
-                  <div className="detail-row">
-                    <label>기기 ID:</label>
-                    <span>{selectedUser.device_id}</span>
-                  </div>
-                  <div className="detail-row">
-                    <label>닉네임:</label>
-                    <span>{selectedUser.nickname || "-"}</span>
-                  </div>
-                  <div className="detail-row">
-                    <label>이메일:</label>
-                    <span>{selectedUser.email || "-"}</span>
-                  </div>
-                  <div className="detail-row">
-                    <label>전화번호:</label>
-                    <span>{selectedUser.phone || "-"}</span>
-                  </div>
-                  <div className="detail-row">
-                    <label>나이:</label>
-                    <span>{selectedUser.age || "-"}세</span>
-                  </div>
-                  <div className="detail-row">
-                    <label>성별:</label>
-                    <span>
-                      {selectedUser.gender === "male"
-                        ? "남성"
-                        : selectedUser.gender === "female"
-                        ? "여성"
-                        : "-"}
-                    </span>
-                  </div>
-                  <div className="detail-row">
-                    <label>기저질환:</label>
-                    <span>{selectedUser.diseases?.join(", ") || "-"}</span>
-                  </div>
-                  <div className="detail-row">
-                    <label>로그인:</label>
-                    <span>
-                      {getProviderBadge(selectedUser.provider)?.label ||
-                        "게스트"}
-                    </span>
-                  </div>
-                  <div className="detail-row">
-                    <label>인증 여부:</label>
-                    <span>
-                      {selectedUser.is_verified ? "인증됨" : "미인증"}
-                    </span>
-                  </div>
-                  <div className="detail-row">
-                    <label>가입일:</label>
-                    <span>{formatDate(selectedUser.created_at)}</span>
-                  </div>
-                </div>
+
+                  {detailTab === "info" && (
+                    <div className="user-details">
+                      <div className="detail-row">
+                        <label>ID:</label>
+                        <span>{selectedUser.id}</span>
+                      </div>
+                      <div className="detail-row">
+                        <label>기기 ID:</label>
+                        <span>{selectedUser.device_id}</span>
+                      </div>
+                      <div className="detail-row">
+                        <label>닉네임:</label>
+                        <span>{selectedUser.nickname || "-"}</span>
+                      </div>
+                      <div className="detail-row">
+                        <label>이메일:</label>
+                        <span>{selectedUser.email || "-"}</span>
+                      </div>
+                      <div className="detail-row">
+                        <label>전화번호:</label>
+                        <span>{selectedUser.phone || "-"}</span>
+                      </div>
+                      <div className="detail-row">
+                        <label>나이:</label>
+                        <span>{selectedUser.age || "-"}세</span>
+                      </div>
+                      <div className="detail-row">
+                        <label>성별:</label>
+                        <span>
+                          {selectedUser.gender === "male"
+                            ? "남성"
+                            : selectedUser.gender === "female"
+                            ? "여성"
+                            : "-"}
+                        </span>
+                      </div>
+                      <div className="detail-row">
+                        <label>기저질환:</label>
+                        <span>{selectedUser.diseases?.join(", ") || "-"}</span>
+                      </div>
+                      <div className="detail-row">
+                        <label>로그인:</label>
+                        <span>
+                          {getProviderBadge(selectedUser.provider)?.label ||
+                            "게스트"}
+                        </span>
+                      </div>
+                      <div className="detail-row">
+                        <label>인증 여부:</label>
+                        <span>
+                          {selectedUser.is_verified ? "인증됨" : "미인증"}
+                        </span>
+                      </div>
+                      <div className="detail-row">
+                        <label>가입일:</label>
+                        <span>{formatDate(selectedUser.created_at)}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {detailTab === "status" && (
+                    <div className="user-status-view">
+                      {detailLoading ? (
+                        <div className="inner-loading">불러오는 중...</div>
+                      ) : userStatus ? (
+                        <div className="status-grid">
+                          <div className="status-item">
+                            <label>현재 기대수명</label>
+                            <span className="value highlighting">
+                              {userStatus.currentLifeExpectancy}세
+                            </span>
+                            <small>
+                              (기초: {userStatus.initialLifeExpectancy}세)
+                            </small>
+                          </div>
+                          <div className="status-item">
+                            <label>총 수명 변화</label>
+                            <span
+                              className={`value ${
+                                userStatus.totalLifeChangeDays >= 0
+                                  ? "plus"
+                                  : "minus"
+                              }`}
+                            >
+                              {userStatus.totalLifeChangeDays > 0 ? "+" : ""}
+                              {userStatus.totalLifeChangeDays}일
+                            </span>
+                          </div>
+                          <div className="status-item">
+                            <label>오늘의 변화</label>
+                            <span
+                              className={`value ${
+                                userStatus.todayLifeChangeDays >= 0
+                                  ? "plus"
+                                  : "minus"
+                              }`}
+                            >
+                              {userStatus.todayLifeChangeDays > 0 ? "+" : ""}
+                              {userStatus.todayLifeChangeDays}일
+                            </span>
+                          </div>
+                          <div className="status-message">
+                            <p>{userStatus.wittyMessage}</p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="no-data">상태 데이터가 없습니다.</div>
+                      )}
+                    </div>
+                  )}
+
+                  {detailTab === "history" && (
+                    <div className="user-history-view">
+                      {detailLoading ? (
+                        <div className="inner-loading">불러오는 중...</div>
+                      ) : userHistory && userHistory.length > 0 ? (
+                        <div className="history-timeline">
+                          {userHistory.map((day) => (
+                            <div key={day.date} className="history-day">
+                              <div className="day-header">
+                                <h4>{day.date}</h4>
+                                <span
+                                  className={`day-total ${
+                                    day.dailyTotal >= 0 ? "plus" : "minus"
+                                  }`}
+                                >
+                                  {day.dailyTotal > 0 ? "+" : ""}
+                                  {day.dailyTotal}일
+                                </span>
+                              </div>
+                              <div className="day-items">
+                                {day.items.map((item) => (
+                                  <div key={item.id} className="history-item">
+                                    <span className="time">{item.time}</span>
+                                    <span className="name">{item.name}</span>
+                                    <span
+                                      className={`change ${
+                                        item.lifeChangeDays >= 0
+                                          ? "plus"
+                                          : "minus"
+                                      }`}
+                                    >
+                                      {item.lifeChangeDays > 0 ? "+" : ""}
+                                      {item.lifeChangeDays}일
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="no-data">활동 내역이 없습니다.</div>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
 
               {(modalMode === "edit" || modalMode === "create") && (

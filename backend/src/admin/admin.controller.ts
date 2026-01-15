@@ -39,6 +39,21 @@ export class AdminController {
     return this.adminService.deleteUser(id);
   }
 
+  @Get("users/:id/status")
+  async getUserStatus(@Param("id") id: string) {
+    return this.adminService.getUserStatus(id);
+  }
+
+  @Get("users/:id/history")
+  async getUserHistory(
+    @Param("id") id: string,
+    @Query("page") page: string = "1",
+    @Query("limit") limit: string = "20"
+  ) {
+    const offset = (parseInt(page) - 1) * parseInt(limit);
+    return this.adminService.getUserHistory(id, parseInt(limit), offset);
+  }
+
   // ==================== 게시글 관리 ====================
   @Get("posts")
   async getPosts(
@@ -132,14 +147,24 @@ export class AdminController {
     return this.adminService.getAnalysisCache(search);
   }
 
-  @Delete("analysis-cache/:key")
-  async deleteAnalysisCache(@Param("key") key: string) {
-    return this.adminService.deleteAnalysisCache(key);
-  }
-
   @Delete("analysis-cache/expired")
   async clearExpiredAnalysisCache() {
     return this.adminService.clearExpiredAnalysisCache();
+  }
+
+  @Post("analysis-cache/bulk-delete")
+  async bulkDeleteAnalysisCache(@Body("ids") ids: string[]) {
+    return this.adminService.bulkDeleteAnalysisCache(ids);
+  }
+
+  @Put("analysis-cache/:id")
+  async updateAnalysisCache(@Param("id") id: string, @Body() updateData: any) {
+    return this.adminService.updateAnalysisCache(id, updateData);
+  }
+
+  @Delete("analysis-cache/:id")
+  async deleteAnalysisCache(@Param("id") id: string) {
+    return this.adminService.deleteAnalysisCache(id);
   }
 
   @Get("medicine-cache")
@@ -221,6 +246,11 @@ export class AdminController {
     return this.adminService.getBalanceGames();
   }
 
+  @Post("balance-games")
+  async createBalanceGame(@Body() gameData: any) {
+    return this.adminService.createBalanceGame(gameData);
+  }
+
   @Put("balance-games/:id")
   async updateBalanceGame(@Param("id") id: string, @Body() gameData: any) {
     return this.adminService.updateBalanceGame(id, gameData);
@@ -254,14 +284,6 @@ export class AdminController {
   @Get("analysis-cache/detail/:key")
   async getAnalysisCacheDetail(@Param("key") key: string) {
     return this.adminService.getAnalysisCacheDetail(key);
-  }
-
-  @Put("analysis-cache/:key")
-  async updateAnalysisCache(
-    @Param("key") key: string,
-    @Body() updateData: any
-  ) {
-    return this.adminService.updateAnalysisCache(key, updateData);
   }
 
   @Delete("analysis-cache-all")

@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import * as adminApi from "../../services/adminApi";
-import "./AdminMedicineCache.scss";
+import "./AdminDrugInteraction.scss";
 
-function AdminMedicineCache() {
+function AdminDrugInteraction() {
   const [searchCaches, setSearchCaches] = useState([]);
   const [analysisCaches, setAnalysisCaches] = useState([]);
   const [activeTab, setActiveTab] = useState("search");
@@ -51,8 +51,6 @@ function AdminMedicineCache() {
   const handleViewDetail = (cache) => {
     setSelectedCache(cache);
   };
-
-  // ... (handleClearAll handlers remain the same)
 
   const handleClearAllMedicine = async () => {
     if (
@@ -110,7 +108,6 @@ function AdminMedicineCache() {
       c.medicine_ids.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // 정렬 로직
   const sortData = (data) => {
     return [...data].sort((a, b) => {
       let aVal, bVal;
@@ -141,9 +138,9 @@ function AdminMedicineCache() {
   const sortedAnalysisCaches = sortData(filteredAnalysisCaches);
 
   return (
-    <div className="admin-medicine-cache">
+    <div className="admin-drug-interaction">
       <div className="page-header">
-        <h1>💊 의약품 캐시</h1>
+        <h1>💊 약물상호작용 관리</h1>
         <div className="header-actions">
           <button
             className="danger-btn"
@@ -175,7 +172,7 @@ function AdminMedicineCache() {
 
       <p className="description">
         {activeTab === "search"
-          ? "의약품 검색 결과를 캐싱하여 API 호출을 절약합니다."
+          ? "의약품 검색 결과를 캐싱하여 API 호출을 절약합니다. (약물 정보)"
           : "약물 상호작용 분석 결과 캐시입니다. (MedicineAnalysis)"}
       </p>
 
@@ -233,22 +230,10 @@ function AdminMedicineCache() {
                   <td>{cache.hit_count}회</td>
                   <td>{formatDate(cache.expires_at)}</td>
                   <td>
-                    <div
-                      className="actions"
-                      style={{ display: "flex", gap: "8px" }}
-                    >
+                    <div className="actions">
                       <button
                         onClick={() => handleViewDetail(cache)}
                         className="view-btn"
-                        style={{
-                          padding: "5px 12px",
-                          background: "rgba(59, 130, 246, 0.2)",
-                          border: "none",
-                          border_radius: "6px",
-                          color: "#60a5fa",
-                          fontSize: "0.75rem",
-                          cursor: "pointer",
-                        }}
                       >
                         상세
                       </button>
@@ -278,25 +263,17 @@ function AdminMedicineCache() {
               <p className="medicines">{cache.medicine_ids}</p>
               <div className="card-footer">
                 <span>생성: {formatDate(cache.created_at)}</span>
-                <div
-                  className="actions"
-                  style={{ display: "flex", gap: "8px" }}
-                >
+                <div className="actions">
                   <button
                     onClick={() => handleViewDetail(cache)}
-                    style={{
-                      padding: "5px 12px",
-                      background: "rgba(59, 130, 246, 0.2)",
-                      border: "none",
-                      borderRadius: "6px",
-                      color: "#60a5fa",
-                      fontSize: "0.75rem",
-                      cursor: "pointer",
-                    }}
+                    className="view-btn"
                   >
                     상세
                   </button>
-                  <button onClick={() => handleDeleteCache(cache.id)}>
+                  <button
+                    onClick={() => handleDeleteCache(cache.id)}
+                    className="delete-btn"
+                  >
                     삭제
                   </button>
                 </div>
@@ -308,9 +285,15 @@ function AdminMedicineCache() {
 
       {selectedCache && (
         <div className="modal-overlay" onClick={() => setSelectedCache(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal-content large"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="modal-header">
-              <h2>💊 의약품 캐시 상세</h2>
+              <h2>
+                💊 {activeTab === "search" ? "의약품 검색" : "약물 상호작용"}{" "}
+                상세
+              </h2>
               <button
                 className="close-btn"
                 onClick={() => setSelectedCache(null)}
@@ -322,77 +305,27 @@ function AdminMedicineCache() {
               {activeTab === "search" ? (
                 <>
                   <div className="info-item" style={{ marginBottom: "15px" }}>
-                    <label
-                      style={{
-                        display: "block",
-                        color: "rgba(255,255,255,0.5)",
-                        fontSize: "0.8rem",
-                      }}
-                    >
-                      검색 키워드
-                    </label>
-                    <span style={{ fontSize: "1.1rem", color: "#22d3ee" }}>
+                    <label>검색 키워드</label>
+                    <span className="highlight">
                       {selectedCache.search_keyword}
                     </span>
                   </div>
                   <div className="section">
-                    <h4
-                      style={{
-                        marginBottom: "10px",
-                        color: "rgba(255,255,255,0.7)",
-                      }}
-                    >
-                      검색 결과 (JSON)
-                    </h4>
-                    <pre
-                      className="json-viewer"
-                      style={{
-                        background: "rgba(0,0,0,0.3)",
-                        padding: "12px",
-                        borderRadius: "8px",
-                        fontSize: "0.8rem",
-                        maxHeight: "400px",
-                        overflowY: "auto",
-                        whiteSpace: "pre-wrap",
-                      }}
-                    >
+                    <h4>검색 결과 (JSON)</h4>
+                    <pre className="json-viewer">
                       {JSON.stringify(selectedCache.result_json, null, 2)}
                     </pre>
                   </div>
                 </>
               ) : (
                 <>
-                  <div
-                    className="info-grid"
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 1fr",
-                      gap: "15px",
-                      marginBottom: "20px",
-                    }}
-                  >
+                  <div className="info-grid">
                     <div className="info-item">
-                      <label
-                        style={{
-                          display: "block",
-                          color: "rgba(255,255,255,0.5)",
-                          fontSize: "0.8rem",
-                        }}
-                      >
-                        약물 조합
-                      </label>
+                      <label>약물 조합</label>
                       <span>{selectedCache.medicine_ids}</span>
                     </div>
                     <div className="info-item">
-                      <label
-                        style={{
-                          display: "block",
-                          color: "rgba(255,255,255,0.5)",
-                          fontSize: "0.8rem",
-                        }}
-                      >
-                        정보
-                      </label>
+                      <label>정보</label>
                       <span>
                         {selectedCache.age}세 /{" "}
                         {selectedCache.gender === "male" ? "남성" : "여성"}
@@ -400,26 +333,8 @@ function AdminMedicineCache() {
                     </div>
                   </div>
                   <div className="section">
-                    <h4
-                      style={{
-                        marginBottom: "10px",
-                        color: "rgba(255,255,255,0.7)",
-                      }}
-                    >
-                      분석 결과 (JSON)
-                    </h4>
-                    <pre
-                      className="json-viewer"
-                      style={{
-                        background: "rgba(0,0,0,0.3)",
-                        padding: "12px",
-                        borderRadius: "8px",
-                        fontSize: "0.8rem",
-                        maxHeight: "400px",
-                        overflowY: "auto",
-                        whiteSpace: "pre-wrap",
-                      }}
-                    >
+                    <h4>분석 결과 (JSON)</h4>
+                    <pre className="json-viewer">
                       {JSON.stringify(selectedCache.analysis_result, null, 2)}
                     </pre>
                   </div>
@@ -441,4 +356,4 @@ function AdminMedicineCache() {
   );
 }
 
-export default AdminMedicineCache;
+export default AdminDrugInteraction;

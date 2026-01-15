@@ -1323,6 +1323,11 @@ export class FoodService {
           createdAt: result[0].created_at,
         };
 
+        // 🆕 [Admin] food_cache 채우기 (비동기) - 캐시 히트 시에도 점검
+        this._populateFoodCache(cachedResult.food_name).catch((e) =>
+          console.warn("[FoodCache] Population failed (from cache):", e.message)
+        );
+
         return {
           success: true,
           data: responseData,
@@ -1441,6 +1446,11 @@ export class FoodService {
         diseases,
         userId,
       });
+
+      // 🆕 [Admin] food_cache 채우기 (비동기)
+      this._populateFoodCache(normalizedFoodName).catch((e) =>
+        console.warn("[FoodCache] Population failed:", e.message)
+      );
 
       // 🆕 응답 압축 재사용 적용
       const compressedDetails = compressAnalysisForResult01(lightweightDetails);
@@ -1621,6 +1631,11 @@ export class FoodService {
           createdAt: result[0].created_at,
         };
 
+        // 🆕 [Admin] food_cache 채우기 (비동기) - 캐시 히트 시에도 점검
+        this._populateFoodCache(cachedResult.food_name).catch((e) =>
+          console.warn("[FoodCache] Population failed (from cache):", e.message)
+        );
+
         return {
           success: true,
           data: responseData,
@@ -1709,6 +1724,11 @@ export class FoodService {
         diseases,
         userId,
       });
+
+      // 🆕 [Admin] food_cache 채우기 (비동기)
+      this._populateFoodCache(actualFoodName).catch((e) =>
+        console.warn("[FoodCache] Population failed:", e.message)
+      );
 
       const responseData = {
         id: result[0].id,
@@ -2844,112 +2864,134 @@ export class FoodService {
         gender: profileInfo?.gender || "unknown",
       };
 
+      console.log("=== 캐시 데이터 저장 시작 ===");
+      const cachePromises = [];
+
       // 1. 영양 정보 (음식명만)
-      this.supabaseService
-        .saveSectionCache(
-          "nutrition",
-          foodName,
-          {},
-          detailedAnalysis.nutrition,
-          Array.from(dataSourceSet)
-        )
-        .catch((e) =>
-          console.warn("[SectionCache] nutrition 저장 실패:", e.message)
-        );
+      cachePromises.push(
+        this.supabaseService
+          .saveSectionCache(
+            "nutrition",
+            foodName,
+            {},
+            detailedAnalysis.nutrition,
+            Array.from(dataSourceSet)
+          )
+          .catch((e) =>
+            console.warn("[SectionCache] nutrition 저장 실패:", e.message)
+          )
+      );
 
       // 2. 레시피 (음식명만)
-      this.supabaseService
-        .saveSectionCache(
-          "recipe",
-          foodName,
-          {},
-          detailedAnalysis.recipe,
-          Array.from(dataSourceSet)
-        )
-        .catch((e) =>
-          console.warn("[SectionCache] recipe 저장 실패:", e.message)
-        );
+      cachePromises.push(
+        this.supabaseService
+          .saveSectionCache(
+            "recipe",
+            foodName,
+            {},
+            detailedAnalysis.recipe,
+            Array.from(dataSourceSet)
+          )
+          .catch((e) =>
+            console.warn("[SectionCache] recipe 저장 실패:", e.message)
+          )
+      );
 
       // 3. 장단점 (음식명 + 질병)
-      this.supabaseService
-        .saveSectionCache(
-          "pros_cons",
-          foodName,
-          { diseases },
-          { pros: detailedAnalysis.pros, cons: detailedAnalysis.cons },
-          Array.from(dataSourceSet)
-        )
-        .catch((e) =>
-          console.warn("[SectionCache] pros_cons 저장 실패:", e.message)
-        );
+      cachePromises.push(
+        this.supabaseService
+          .saveSectionCache(
+            "pros_cons",
+            foodName,
+            { diseases },
+            { pros: detailedAnalysis.pros, cons: detailedAnalysis.cons },
+            Array.from(dataSourceSet)
+          )
+          .catch((e) =>
+            console.warn("[SectionCache] pros_cons 저장 실패:", e.message)
+          )
+      );
 
       // 4. 대안 추천 (음식명 + 질병)
-      this.supabaseService
-        .saveSectionCache(
-          "alternatives",
-          foodName,
-          { diseases },
-          detailedAnalysis.alternatives || [],
-          Array.from(dataSourceSet)
-        )
-        .catch((e) =>
-          console.warn("[SectionCache] alternatives 저장 실패:", e.message)
-        );
+      cachePromises.push(
+        this.supabaseService
+          .saveSectionCache(
+            "alternatives",
+            foodName,
+            { diseases },
+            detailedAnalysis.alternatives || [],
+            Array.from(dataSourceSet)
+          )
+          .catch((e) =>
+            console.warn("[SectionCache] alternatives 저장 실패:", e.message)
+          )
+      );
 
       // 5. 약물 상호작용 (음식명 + 약물)
-      this.supabaseService
-        .saveSectionCache(
-          "drug_interactions",
-          foodName,
-          { medicines: medicineNames },
-          detailedAnalysis.medicalAnalysis?.drug_food_interactions || [],
-          Array.from(dataSourceSet)
-        )
-        .catch((e) =>
-          console.warn("[SectionCache] drug_interactions 저장 실패:", e.message)
-        );
+      cachePromises.push(
+        this.supabaseService
+          .saveSectionCache(
+            "drug_interactions",
+            foodName,
+            { medicines: medicineNames },
+            detailedAnalysis.medicalAnalysis?.drug_food_interactions || [],
+            Array.from(dataSourceSet)
+          )
+          .catch((e) =>
+            console.warn(
+              "[SectionCache] drug_interactions 저장 실패:",
+              e.message
+            )
+          )
+      );
 
       // 6. 섭취 타이밍 가이드 (음식명 + 약물)
-      this.supabaseService
-        .saveSectionCache(
-          "timing_guide",
-          foodName,
-          { medicines: medicineNames },
-          finalAnalysis.timingGuide || null,
-          Array.from(dataSourceSet)
-        )
-        .catch((e) =>
-          console.warn("[SectionCache] timing_guide 저장 실패:", e.message)
-        );
+      cachePromises.push(
+        this.supabaseService
+          .saveSectionCache(
+            "timing_guide",
+            foodName,
+            { medicines: medicineNames },
+            finalAnalysis.timingGuide || null,
+            Array.from(dataSourceSet)
+          )
+          .catch((e) =>
+            console.warn("[SectionCache] timing_guide 저장 실패:", e.message)
+          )
+      );
 
       // 7. 맞춤 권장 섭취량 (음식명 + 질병 + 나이/성별)
-      this.supabaseService
-        .saveSectionCache(
-          "serving_size",
-          foodName,
-          { diseases, ageGroup, gender: profileInfo?.gender || "unknown" },
-          finalAnalysis.servingSize || null,
-          Array.from(dataSourceSet)
-        )
-        .catch((e) =>
-          console.warn("[SectionCache] serving_size 저장 실패:", e.message)
-        );
+      cachePromises.push(
+        this.supabaseService
+          .saveSectionCache(
+            "serving_size",
+            foodName,
+            { diseases, ageGroup, gender: profileInfo?.gender || "unknown" },
+            finalAnalysis.servingSize || null,
+            Array.from(dataSourceSet)
+          )
+          .catch((e) =>
+            console.warn("[SectionCache] serving_size 저장 실패:", e.message)
+          )
+      );
 
       // 8. 종합 분석 (모든 조건)
-      this.supabaseService
-        .saveSectionCache(
-          "summary",
-          foodName,
-          sectionConditions,
-          {
-            summary: detailedAnalysis.summary,
-            expertAdvice: detailedAnalysis.expertAdvice,
-          },
-          Array.from(dataSourceSet)
-        )
-        .catch((e) =>
-          console.warn("[SectionCache] summary 저장 실패:", e.message)
-        );
+      cachePromises.push(
+        this.supabaseService
+          .saveSectionCache(
+            "summary",
+            foodName,
+            sectionConditions,
+            {
+              summary: detailedAnalysis.summary,
+              expertAdvice: detailedAnalysis.expertAdvice,
+            },
+            Array.from(dataSourceSet)
+          )
+          .catch((e) =>
+            console.warn("[SectionCache] summary 저장 실패:", e.message)
+          )
+      );
 
       // 기존 전체 캐시도 유지 (호환성)
       const cacheKey = this.supabaseService.generateCacheKey(
@@ -2958,18 +3000,26 @@ export class FoodService {
         medicineNames,
         "full"
       );
-      this.supabaseService
-        .saveCachedAnalysis({
-          cacheKey,
-          foodName,
-          score,
-          analysis: finalAnalysis.summary || "",
-          detailedAnalysis,
-          diseases,
-          medicines: medicineNames,
-          analysisMode: "full",
-        })
-        .catch((err) => console.warn("[Cache] 저장 실패:", err.message));
+      cachePromises.push(
+        this.supabaseService
+          .saveCachedAnalysis({
+            cacheKey,
+            foodName,
+            score,
+            analysis: finalAnalysis.summary || "",
+            detailedAnalysis,
+            diseases,
+            medicines: medicineNames,
+            analysisMode: "full",
+          })
+          .catch((err) =>
+            console.warn("[Cache] 전체 캐시 저장 실패:", err.message)
+          )
+      );
+
+      // 모든 캐시 저장 비동기 대기 (프로세스 종료로 인한 누락 방지)
+      await Promise.allSettled(cachePromises);
+      console.log("=== 캐시 데이터 저장 완료 ===");
 
       console.log("=== 스트리밍 분석 완료 ===");
     } catch (error) {
@@ -2977,6 +3027,56 @@ export class FoodService {
       sendEvent("error", {
         message: error.message || "분석 중 오류가 발생했습니다.",
       });
+    }
+  }
+  // =================================================================
+  // 🆕 Helper: Result01 / Admin용 food_cache 데이터 채우기
+  // =================================================================
+  private async _populateFoodCache(foodName: string) {
+    try {
+      const supabase = this.supabaseService.getClient();
+      // 1. 이미 존재하는지 가볍게 체크
+      const { data: existing } = await supabase
+        .from("food_cache")
+        .select("id")
+        .eq("food_name", foodName)
+        .maybeSingle();
+
+      if (existing) return;
+
+      console.log(
+        `[FoodCache] '${foodName}' 캐시 데이터 생성 중 (for Admin)...`
+      );
+      const geminiClient = await this.getGeminiClient();
+
+      // 2. 일반 정보 생성 (영양정보, 장단점, 조리법 등)
+      // nutritionData는 없으므로 undefined 전달 -> Gemini가 텍스트 요약만 생성
+      const generalInfo = await geminiClient.generateGeneralFoodInfo(foodName);
+
+      // 3. food_cache 테이블에 저장
+      const { error } = await supabase.from("food_cache").insert({
+        food_name: foodName,
+        nutrition_json: null, // 상세 수치 데이터는 없음
+        general_analysis_json: JSON.stringify({
+          general_benefit: generalInfo.general_benefit,
+          general_harm: generalInfo.general_harm,
+          nutrition_summary: generalInfo.nutrition_summary,
+        }),
+        cooking_tips_json: JSON.stringify(generalInfo.cooking_tips),
+        updated_at: new Date().toISOString(),
+      });
+
+      if (error) {
+        if (error.code === "23505") {
+          // unique violation -> harmless race condition
+        } else {
+          console.warn(`[FoodCache] Insert failed: ${error.message}`);
+        }
+      } else {
+        console.log(`[FoodCache] '${foodName}' 캐시 생성 완료`);
+      }
+    } catch (e) {
+      console.warn(`[FoodCache] Unexpected error: ${e.message}`);
     }
   }
 }
