@@ -2075,6 +2075,7 @@ export class FoodService {
 
         const finalResult = {
           foodName,
+          imageUrl: foodRule.imageUrl || null, // 🆕 이미지 URL 추가
           score: foodRule.baseScore,
           briefSummary: foodRule.summary,
           goodPoints: foodRule.pros.split("\n").filter((p: string) => p.trim()),
@@ -2113,9 +2114,9 @@ export class FoodService {
                   bestTime: personalAnalysis.timing.bestTime,
                   avoidTime: personalAnalysis.timing.avoidTime,
                   reason: personalAnalysis.timing.reason,
-                  ...foodRule.timing_guide, // 기본 정보 병합
+                  ...foodRule.timingGuide, // 🆕 camelCase로 수정
                 }
-              : foodRule.timing_guide,
+              : foodRule.timingGuide, // 🆕 camelCase로 수정
             // 🆕 프론트엔드 TimingGuideSection 렌더링을 위해 riskFactors 포함
             riskFactors: {
               highSodium: parseFloat(foodRule.nutrients?.sodium) > 400,
