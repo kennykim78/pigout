@@ -3167,10 +3167,15 @@ ${interactions.substring(0, 500)}
     try {
       console.log(`[AI 개인화] 시작: ${params.foodName}`);
 
-      // 약물이 없으면 기본값 반환
+      // 약물이 없어도 음식 특성 + 질병 기반 개인화 적용
       if (!params.medicines || params.medicines.length === 0) {
         const baseResult = {
-          portion: this.calculateBasePortion(params.userProfile),
+          portion: this.calculateBasePortion(
+            params.userProfile,
+            params.baseData.nutrition,
+            params.diseases,
+            params.foodName
+          ),
           interactions: [],
           timing: {
             bestTime: params.baseData.timingGuide?.bestTime || "점심",
@@ -3179,7 +3184,10 @@ ${interactions.substring(0, 500)}
             reason: "복용 중인 약물이 없어 특별한 제한이 없습니다.",
           },
         };
-        console.log(`[AI 개인화] 약물 없음, 기본값 반환`);
+        console.log(
+          `[AI 개인화] 약물 없음, 음식/질병 기반 권장량 계산:`,
+          baseResult.portion
+        );
         return baseResult;
       }
 
@@ -3249,7 +3257,13 @@ ${interactions.substring(0, 500)}
 
       return {
         portion:
-          result.portion || this.calculateBasePortion(params.userProfile),
+          result.portion ||
+          this.calculateBasePortion(
+            params.userProfile,
+            params.baseData.nutrition,
+            params.diseases,
+            params.foodName
+          ),
         interactions: result.interactions || [],
         timing: result.timing || {
           bestTime: "점심",
@@ -3261,7 +3275,12 @@ ${interactions.substring(0, 500)}
     } catch (error) {
       console.error("[AI 개인화] 실패:", error.message);
       return {
-        portion: this.calculateBasePortion(params.userProfile),
+        portion: this.calculateBasePortion(
+          params.userProfile,
+          params.baseData.nutrition,
+          params.diseases,
+          params.foodName
+        ),
         interactions: [],
         timing: {
           bestTime: params.baseData.timingGuide?.bestTime || "점심",
@@ -3274,47 +3293,148 @@ ${interactions.substring(0, 500)}
   }
 
   /**
-   * 나이/성별 기반 기본 권장량 계산
+   * 나이/성별/질병/음식특성 기반 권장량 계산
    */
-  private calculateBasePortion(userProfile?: {
-    age?: number;
-    gender?: string;
-  }): { recommended: string; reason: string; adjustment: number } {
-    if (!userProfile || !userProfile.age) {
-      return {
-        recommended: "1인분 (약 100g)",
-        reason: "일반 성인 기준",
-        adjustment: 1.0,
-      };
+  private calculateBasePortion(
+    userProfile?: { age?: number; gender?: string },
+    nutrition?: any,
+    diseases?: string[],
+    foodName?: string
+  ): { recommended: string; reason: string; adjustment: number } {
+    // 기본 1인분 그램 수 (음식 타입별)
+    let baseGram = 100;
+    let baseAdjustment = 1.0;
+    let reasons: string[] = [];
+
+    // 1. 나이/성별 기반 조정
+    if (userProfile?.age) {
+      const age = userProfile.age;
+      const isMale = userProfile.gender === "male";
+
+      if (age >= 65) {
+        baseAdjustment *= isMale ? 0.8 : 0.7;
+        reasons.push("고령자 소화력 고려");
+      } else if (age >= 50) {
+        baseAdjustment *= isMale ? 1.0 : 0.9;
+        reasons.push("중장년층 대사량 고려");
+      } else if (age >= 19) {
+        baseAdjustment *= isMale ? 1.1 : 1.0;
+      }
     }
 
-    const age = userProfile.age;
-    const isMale = userProfile.gender === "male";
+    // 2. 음식 특성 기반 조정
+    if (nutrition) {
+      const calories = parseFloat(nutrition.calories) || 0;
+      const sodium = parseFloat(nutrition.sodium) || 0;
+      const sugar = parseFloat(nutrition.sugar) || 0;
+      const fat = parseFloat(nutrition.fat) || 0;
+      const potassium = parseFloat(nutrition.potassium) || 0;
 
-    if (age >= 65) {
-      return {
-        recommended: isMale ? "0.8인분 (약 80g)" : "0.7인분 (약 70g)",
-        reason: "고령자 소화력 고려",
-        adjustment: isMale ? 0.8 : 0.7,
-      };
-    } else if (age >= 50) {
-      return {
-        recommended: isMale ? "1인분 (약 100g)" : "0.9인분 (약 90g)",
-        reason: "중장년층 대사량 고려",
-        adjustment: isMale ? 1.0 : 0.9,
-      };
-    } else if (age >= 19) {
-      return {
-        recommended: isMale ? "1.2인분 (약 120g)" : "1인분 (약 100g)",
-        reason: "성인 활동량 기준",
-        adjustment: isMale ? 1.2 : 1.0,
-      };
+      // 고칼로리 음식 (300kcal 이상)
+      if (calories > 300) {
+        baseAdjustment *= 0.7;
+        reasons.push("고칼로리 식품");
+      } else if (calories > 200) {
+        baseAdjustment *= 0.85;
+      }
+
+      // 고나트륨 음식 (400mg 이상)
+      if (sodium > 600) {
+        baseAdjustment *= 0.6;
+        reasons.push("고나트륨 주의");
+      } else if (sodium > 400) {
+        baseAdjustment *= 0.8;
+      }
+
+      // 고당 음식 (10g 이상)
+      if (sugar > 15) {
+        baseAdjustment *= 0.6;
+        reasons.push("당류 과다");
+      } else if (sugar > 10) {
+        baseAdjustment *= 0.85;
+      }
+    }
+
+    // 3. 질병 기반 조정
+    if (diseases && diseases.length > 0) {
+      const lowerDiseases = diseases.map((d) => d.toLowerCase());
+
+      // 당뇨
+      if (
+        lowerDiseases.some((d) => d.includes("당뇨") || d.includes("diabetes"))
+      ) {
+        // 탄수화물/당류 높은 음식 주의
+        if (nutrition?.carbs > 30 || nutrition?.sugar > 5) {
+          baseAdjustment *= 0.7;
+          reasons.push("당뇨 환자 탄수화물 제한");
+        }
+      }
+
+      // 고혈압
+      if (
+        lowerDiseases.some(
+          (d) => d.includes("고혈압") || d.includes("hypertension")
+        )
+      ) {
+        if (nutrition?.sodium > 300) {
+          baseAdjustment *= 0.7;
+          reasons.push("고혈압 환자 나트륨 제한");
+        }
+      }
+
+      // 신장 질환
+      if (
+        lowerDiseases.some(
+          (d) =>
+            d.includes("신장") || d.includes("kidney") || d.includes("신부전")
+        )
+      ) {
+        if (nutrition?.potassium > 200) {
+          baseAdjustment *= 0.6;
+          reasons.push("신장 질환 칼륨 제한");
+        }
+      }
+
+      // 고지혈증
+      if (
+        lowerDiseases.some(
+          (d) =>
+            d.includes("고지혈") ||
+            d.includes("콜레스테롤") ||
+            d.includes("hyperlipidemia")
+        )
+      ) {
+        if (nutrition?.fat > 10) {
+          baseAdjustment *= 0.7;
+          reasons.push("고지혈증 지방 제한");
+        }
+      }
+    }
+
+    // 최소/최대 제한 (50g ~ 200g)
+    const finalGram = Math.round(
+      Math.max(50, Math.min(200, baseGram * baseAdjustment))
+    );
+    const finalAdjustment = Math.max(0.5, Math.min(1.5, baseAdjustment));
+
+    // 권장량 문자열 생성
+    let recommendedStr: string;
+    if (finalGram <= 60) {
+      recommendedStr = `소량 (약 ${finalGram}g)`;
+    } else if (finalGram <= 80) {
+      recommendedStr = `0.8인분 (약 ${finalGram}g)`;
+    } else if (finalGram <= 100) {
+      recommendedStr = `1인분 (약 ${finalGram}g)`;
+    } else if (finalGram <= 130) {
+      recommendedStr = `1.2인분 (약 ${finalGram}g)`;
     } else {
-      return {
-        recommended: "0.8인분 (약 80g)",
-        reason: "청소년 성장기 고려",
-        adjustment: 0.8,
-      };
+      recommendedStr = `1.5인분 (약 ${finalGram}g)`;
     }
+
+    return {
+      recommended: recommendedStr,
+      reason: reasons.length > 0 ? reasons.join(", ") : "일반 성인 기준",
+      adjustment: finalAdjustment,
+    };
   }
 }
