@@ -1,0 +1,477 @@
+[
+  {
+    "food_name": "초콜릿",
+    "recipe": {
+      "healthyTip": "카카오 함량 70% 이상의 다크 초콜릿을 소량만 드세요.",
+      "ingredients": ["카카오", "설탕", "우유", "버터"],
+      "cookingMethod": "시중 제품을 구매하되 카카오 함량을 확인하세요."
+    },
+    "alternatives": [
+      { "name": "다크 초콜릿", "reason": "카카오 함량 높음" },
+      { "name": "카카오 닙스", "reason": "설탕 무첨가" },
+      { "name": "과일", "reason": "자연 당분" }
+    ],
+    "timing_guide": {
+      "bestTime": "간식 (소량)",
+      "avoidTime": "저녁, 취침 전",
+      "withMeal": false,
+      "reason": "당분과 카페인이 있어 낮에 소량만 드세요."
+    }
+  },
+  {
+    "food_name": "추어탕",
+    "recipe": {
+      "healthyTip": "산초를 넣어 드시고 국물은 적당히 드세요.",
+      "ingredients": ["미꾸라지", "우거지", "된장", "고춧가루", "산초"],
+      "cookingMethod": "미꾸라지를 푹 삶아 갈아서 채소와 끓입니다."
+    },
+    "alternatives": [
+      { "name": "청국장", "reason": "발효식품 보양식" },
+      { "name": "설렁탕", "reason": "소 보양식" },
+      { "name": "매운탕", "reason": "생선 탕" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "저녁 늦게",
+      "withMeal": true,
+      "reason": "보양식으로 좋으나 나트륨 주의가 필요합니다."
+    }
+  },
+  {
+    "food_name": "치킨",
+    "recipe": {
+      "healthyTip": "에어프라이어로 조리하고 껍질은 제거하세요.",
+      "ingredients": ["닭", "튀김가루", "식용유"],
+      "cookingMethod": "닭에 튀김옷을 입혀 튀깁니다."
+    },
+    "alternatives": [
+      { "name": "오븐 치킨", "reason": "기름 없이 구움" },
+      { "name": "찜닭", "reason": "튀기지 않음" },
+      { "name": "닭가슴살 구이", "reason": "저지방" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁 (가끔)",
+      "avoidTime": "야식, 자주 섭취",
+      "withMeal": true,
+      "reason": "고칼로리, 고지방으로 가끔만 드세요."
+    }
+  },
+  {
+    "food_name": "카츠동",
+    "recipe": {
+      "healthyTip": "돈가스 양을 줄이고 밥과 채소 비율을 높이세요.",
+      "ingredients": ["돈가스", "달걀", "양파", "간장", "밥"],
+      "cookingMethod": "돈가스를 달걀물에 졸여 밥 위에 얹습니다."
+    },
+    "alternatives": [
+      { "name": "규동", "reason": "튀김 없이" },
+      { "name": "닭가슴살 덮밥", "reason": "저지방" },
+      { "name": "비빔밥", "reason": "채소 위주" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "고칼로리 튀김 요리로 낮에 섭취하세요."
+    }
+  },
+  {
+    "food_name": "칼국수",
+    "recipe": {
+      "healthyTip": "채소를 많이 넣고 국물은 담백하게 만드세요.",
+      "ingredients": ["밀가루 면", "멸치 육수", "호박", "감자", "파"],
+      "cookingMethod": "면을 반죽해 썰고 육수에 채소와 함께 끓입니다."
+    },
+    "alternatives": [
+      { "name": "수제비", "reason": "비슷한 국물 요리" },
+      { "name": "콩국수", "reason": "콩물 사용" },
+      { "name": "소바", "reason": "메밀 면" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "따뜻한 국물 면으로 식사에 적합합니다."
+    }
+  },
+  {
+    "food_name": "커피",
+    "recipe": {
+      "healthyTip": "설탕과 크림을 줄이고 블랙으로 드세요.",
+      "ingredients": ["커피 원두", "물"],
+      "cookingMethod": "원두를 갈아 뜨거운 물로 추출합니다."
+    },
+    "alternatives": [
+      { "name": "디카페인 커피", "reason": "카페인 감소" },
+      { "name": "녹차", "reason": "카페인 적음" },
+      { "name": "허브티", "reason": "카페인 없음" }
+    ],
+    "timing_guide": {
+      "bestTime": "오전 또는 오후",
+      "avoidTime": "저녁 이후 (수면 방해)",
+      "withMeal": false,
+      "reason": "카페인이 수면에 영향을 줄 수 있어 저녁엔 피하세요."
+    }
+  },
+  {
+    "food_name": "케이크",
+    "recipe": {
+      "healthyTip": "생크림 양을 줄이고 과일 케이크를 선택하세요.",
+      "ingredients": ["밀가루", "달걀", "설탕", "버터", "크림"],
+      "cookingMethod": "반죽을 굽고 크림과 데코레이션을 합니다."
+    },
+    "alternatives": [
+      { "name": "과일", "reason": "자연 당분" },
+      { "name": "요거트 케이크", "reason": "지방 감소" },
+      { "name": "당근 케이크", "reason": "채소 첨가" }
+    ],
+    "timing_guide": {
+      "bestTime": "간식 (특별한 날)",
+      "avoidTime": "자주 섭취",
+      "withMeal": false,
+      "reason": "고당분, 고지방으로 특별한 날에만 소량 드세요."
+    }
+  },
+  {
+    "food_name": "콜라",
+    "recipe": {
+      "healthyTip": "제로 칼로리 콜라를 선택하거나 물로 대체하세요.",
+      "ingredients": ["탄산수", "설탕", "카라멜", "카페인"],
+      "cookingMethod": "시중 제품을 구매합니다."
+    },
+    "alternatives": [
+      { "name": "탄산수", "reason": "무설탕, 무칼로리" },
+      { "name": "물", "reason": "무첨가" },
+      { "name": "보리차", "reason": "건강 음료" }
+    ],
+    "timing_guide": {
+      "bestTime": "가급적 피하기",
+      "avoidTime": "식사 중, 자주 섭취",
+      "withMeal": false,
+      "reason": "설탕과 카페인이 많아 가급적 피하세요."
+    }
+  },
+  {
+    "food_name": "콩나물",
+    "recipe": {
+      "healthyTip": "살짝 데쳐 아삭하게 먹으면 영양 손실이 적습니다.",
+      "ingredients": ["콩나물"],
+      "cookingMethod": "끓는 물에 살짝 데쳐 무쳐 먹습니다."
+    },
+    "alternatives": [
+      { "name": "숙주", "reason": "비슷한 채소" },
+      { "name": "시금치", "reason": "녹황색 채소" },
+      { "name": "미나리", "reason": "해독 효과" }
+    ],
+    "timing_guide": {
+      "bestTime": "언제든지",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "저칼로리, 고식이섬유로 언제든 좋습니다."
+    }
+  },
+  {
+    "food_name": "콩나물국",
+    "recipe": {
+      "healthyTip": "간은 약하게 하고 콩나물을 많이 넣으세요.",
+      "ingredients": ["콩나물", "멸치 육수", "대파", "마늘", "소금"],
+      "cookingMethod": "육수에 콩나물을 넣고 끓입니다."
+    },
+    "alternatives": [
+      { "name": "미역국", "reason": "해조류 기반" },
+      { "name": "시금치국", "reason": "녹황색 채소" },
+      { "name": "무국", "reason": "맑은 국" }
+    ],
+    "timing_guide": {
+      "bestTime": "아침",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "해장에 좋고 비타민C가 풍부합니다."
+    }
+  },
+  {
+    "food_name": "쿠키",
+    "recipe": {
+      "healthyTip": "통밀 쿠키나 설탕을 줄인 제품을 선택하세요.",
+      "ingredients": ["밀가루", "버터", "설탕", "달걀"],
+      "cookingMethod": "반죽을 만들어 오븐에 굽습니다."
+    },
+    "alternatives": [
+      { "name": "통밀 쿠키", "reason": "식이섬유 증가" },
+      { "name": "오트밀 쿠키", "reason": "귀리 사용" },
+      { "name": "견과류", "reason": "건강 간식" }
+    ],
+    "timing_guide": {
+      "bestTime": "간식 (소량)",
+      "avoidTime": "식사 대용",
+      "withMeal": false,
+      "reason": "고당분, 고지방으로 소량만 드세요."
+    }
+  },
+  {
+    "food_name": "탕수육",
+    "recipe": {
+      "healthyTip": "소스는 따로 찍어 먹고 채소를 많이 드세요.",
+      "ingredients": ["돼지고기", "전분", "식초", "설탕", "채소"],
+      "cookingMethod": "고기를 튀긴 후 새콤달콤한 소스를 뿌립니다."
+    },
+    "alternatives": [
+      { "name": "불고기", "reason": "튀기지 않음" },
+      { "name": "두부 강정", "reason": "식물성" },
+      { "name": "닭가슴살 샐러드", "reason": "저지방" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "고칼로리 튀김 요리로 낮에 적당량만 드세요."
+    }
+  },
+  {
+    "food_name": "토마토",
+    "recipe": {
+      "healthyTip": "익혀 먹으면 리코펜 흡수율이 높아집니다.",
+      "ingredients": ["토마토"],
+      "cookingMethod": "생으로 먹거나 익혀서 섭취합니다."
+    },
+    "alternatives": [
+      { "name": "파프리카", "reason": "비타민C 풍부" },
+      { "name": "당근", "reason": "베타카로틴 풍부" },
+      { "name": "수박", "reason": "리코펜 함유" }
+    ],
+    "timing_guide": {
+      "bestTime": "언제든지",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "리코펜과 비타민이 풍부해 언제든 좋습니다."
+    }
+  },
+  {
+    "food_name": "튀김",
+    "recipe": {
+      "healthyTip": "에어프라이어로 조리하고 기름 흡수를 줄이세요.",
+      "ingredients": ["재료", "튀김가루", "식용유"],
+      "cookingMethod": "재료에 튀김옷을 입혀 기름에 튀깁니다."
+    },
+    "alternatives": [
+      { "name": "구이", "reason": "기름 없이" },
+      { "name": "찜", "reason": "건강 조리법" },
+      { "name": "에어프라이", "reason": "기름 감소" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 (가끔)",
+      "avoidTime": "야식, 자주 섭취",
+      "withMeal": true,
+      "reason": "고지방, 고칼로리로 자주 먹지 마세요."
+    }
+  },
+  {
+    "food_name": "파스타",
+    "recipe": {
+      "healthyTip": "크림 소스보다 토마토 소스를 선택하고 채소를 많이 넣으세요.",
+      "ingredients": ["파스타 면", "토마토 또는 크림 소스", "올리브유"],
+      "cookingMethod": "면을 삶아 소스와 함께 버무립니다."
+    },
+    "alternatives": [
+      { "name": "곤약 파스타", "reason": "칼로리 매우 낮음" },
+      { "name": "샐러드 파스타", "reason": "채소 위주" },
+      { "name": "리조또", "reason": "쌀 기반" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "탄수화물이 많으니 활동량이 많은 낮에 드세요."
+    }
+  },
+  {
+    "food_name": "파전",
+    "recipe": {
+      "healthyTip": "기름을 적게 사용하고 바삭하게 구워드세요.",
+      "ingredients": ["쪽파", "밀가루", "달걀", "해산물"],
+      "cookingMethod": "밀가루 반죽에 재료를 넣어 팬에 부칩니다."
+    },
+    "alternatives": [
+      { "name": "계란찜", "reason": "기름 없이" },
+      { "name": "두부전", "reason": "단백질 위주" },
+      { "name": "야채전", "reason": "다양한 채소" }
+    ],
+    "timing_guide": {
+      "bestTime": "간식 또는 반찬",
+      "avoidTime": "과량 섭취",
+      "withMeal": true,
+      "reason": "기름에 부친 음식으로 적당량만 드세요."
+    }
+  },
+  {
+    "food_name": "팔보채",
+    "recipe": {
+      "healthyTip": "기름을 줄이고 해산물과 채소를 많이 넣으세요.",
+      "ingredients": ["해산물", "채소", "전분", "굴소스"],
+      "cookingMethod": "재료를 볶고 소스에 버무립니다."
+    },
+    "alternatives": [
+      { "name": "해물볶음", "reason": "소스 없이" },
+      { "name": "샐러드", "reason": "생채소로" },
+      { "name": "해물탕", "reason": "탕으로" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "해산물과 채소가 많아 영양가가 높습니다."
+    }
+  },
+  {
+    "food_name": "피자",
+    "recipe": {
+      "healthyTip": "얇은 도우를 선택하고 채소 토핑을 많이 올리세요.",
+      "ingredients": ["도우", "토마토 소스", "치즈", "토핑"],
+      "cookingMethod": "도우에 소스와 토핑을 올려 오븐에 굽습니다."
+    },
+    "alternatives": [
+      { "name": "또띠아 피자", "reason": "도우 얇음" },
+      { "name": "야채 피자", "reason": "토핑이 채소 위주" },
+      { "name": "그릴드 채소", "reason": "빵 없이" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 (가끔)",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "고칼로리, 고지방으로 가끔만 드세요."
+    }
+  },
+  {
+    "food_name": "한우",
+    "recipe": {
+      "healthyTip": "기름기 적은 부위를 선택하고 채소와 함께 드세요.",
+      "ingredients": ["한우", "소금", "참기름"],
+      "cookingMethod": "불판에 구워 쌈과 함께 섭취합니다."
+    },
+    "alternatives": [
+      { "name": "닭가슴살", "reason": "저지방" },
+      { "name": "돼지 안심", "reason": "기름기 적음" },
+      { "name": "두부 스테이크", "reason": "식물성" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "고급 단백질원으로 특별한 날 적당량 드세요."
+    }
+  },
+  {
+    "food_name": "해물파전",
+    "recipe": {
+      "healthyTip": "기름을 적게 사용하고 해산물을 많이 넣으세요.",
+      "ingredients": ["밀가루", "해산물", "쪽파", "달걀"],
+      "cookingMethod": "반죽에 재료를 넣어 팬에 부칩니다."
+    },
+    "alternatives": [
+      { "name": "해물전골", "reason": "기름 없이" },
+      { "name": "해물찜", "reason": "찜으로" },
+      { "name": "야채전", "reason": "채소 위주" }
+    ],
+    "timing_guide": {
+      "bestTime": "간식 또는 반찬",
+      "avoidTime": "과량 섭취",
+      "withMeal": true,
+      "reason": "해산물이 들어가 단백질을 보충할 수 있습니다."
+    }
+  },
+  {
+    "food_name": "햄버거",
+    "recipe": {
+      "healthyTip": "패티는 기름기 적은 고기로, 채소를 많이 넣으세요.",
+      "ingredients": ["번", "패티", "치즈", "채소", "소스"],
+      "cookingMethod": "패티를 굽고 빵 사이에 재료를 쌓습니다."
+    },
+    "alternatives": [
+      { "name": "치킨 버거", "reason": "닭가슴살 사용" },
+      { "name": "채소 랩", "reason": "빵 없이" },
+      { "name": "샐러드", "reason": "채소 위주" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 (가끔)",
+      "avoidTime": "야식, 자주 섭취",
+      "withMeal": true,
+      "reason": "고칼로리, 고나트륨으로 가끔만 드세요."
+    }
+  },
+  {
+    "food_name": "현미밥",
+    "recipe": {
+      "healthyTip": "충분히 불려서 짓고 잘 씹어 드세요.",
+      "ingredients": ["현미", "물"],
+      "cookingMethod": "현미를 불려 밥솥에 지읍니다."
+    },
+    "alternatives": [
+      { "name": "잡곡밥", "reason": "다양한 곡물" },
+      { "name": "귀리밥", "reason": "베타글루칸" },
+      { "name": "흑미밥", "reason": "안토시아닌" }
+    ],
+    "timing_guide": {
+      "bestTime": "매끼 식사",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "통곡물로 식이섬유가 풍부해 백미보다 권장됩니다."
+    }
+  },
+  {
+    "food_name": "호두",
+    "recipe": {
+      "healthyTip": "소금 없이 생호두를 드세요.",
+      "ingredients": ["호두"],
+      "cookingMethod": "그대로 먹거나 요리에 첨가합니다."
+    },
+    "alternatives": [
+      { "name": "아몬드", "reason": "비타민E 풍부" },
+      { "name": "캐슈넛", "reason": "마그네슘 풍부" },
+      { "name": "피칸", "reason": "비슷한 견과류" }
+    ],
+    "timing_guide": {
+      "bestTime": "간식 (한 줌)",
+      "avoidTime": "무제한 섭취",
+      "withMeal": false,
+      "reason": "오메가-3가 풍부하나 칼로리가 높아 적당량만 드세요."
+    }
+  },
+  {
+    "food_name": "호박죽",
+    "recipe": {
+      "healthyTip": "설탕을 줄이고 호박 본연의 단맛을 즐기세요.",
+      "ingredients": ["호박", "쌀가루", "물", "소금"],
+      "cookingMethod": "호박을 삶아 갈고 쌀가루를 넣어 끓입니다."
+    },
+    "alternatives": [
+      { "name": "전복죽", "reason": "해산물 기반" },
+      { "name": "팥죽", "reason": "다른 맛" },
+      { "name": "삼계죽", "reason": "닭 기반" }
+    ],
+    "timing_guide": {
+      "bestTime": "아침 또는 간식",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "소화가 잘 되고 베타카로틴이 풍부합니다."
+    }
+  },
+  {
+    "food_name": "회",
+    "recipe": {
+      "healthyTip": "신선한 재료를 사용하고 초장보다 와사비 간장을 선택하세요.",
+      "ingredients": ["생선", "와사비", "간장"],
+      "cookingMethod": "신선한 생선을 얇게 썰어 냅니다."
+    },
+    "alternatives": [
+      { "name": "초밥", "reason": "밥과 함께" },
+      { "name": "생선구이", "reason": "익혀서" },
+      { "name": "해물찜", "reason": "찜으로" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "면역력 약할 때",
+      "withMeal": true,
+      "reason": "신선한 생선으로 오메가-3를 섭취할 수 있습니다."
+    }
+  }
+]

@@ -1,0 +1,382 @@
+[
+  {
+    "food_name": "빵",
+    "recipe": {
+      "healthyTip": "통밀빵이나 호밀빵을 선택하세요.",
+      "ingredients": ["밀가루", "이스트", "물", "소금", "설탕"],
+      "cookingMethod": "반죽하여 발효 후 오븐에 굽습니다."
+    },
+    "alternatives": [
+      { "name": "통밀빵", "reason": "식이섬유 풍부" },
+      { "name": "호밀빵", "reason": "저GI 식품" },
+      { "name": "현미밥", "reason": "한식 탄수화물" }
+    ],
+    "timing_guide": {
+      "bestTime": "아침",
+      "avoidTime": "저녁 늦게",
+      "withMeal": true,
+      "reason": "탄수화물이 많아 아침에 에너지원으로 섭취하세요."
+    }
+  },
+  {
+    "food_name": "사과",
+    "recipe": {
+      "healthyTip": "껍질째 드시면 식이섬유 섭취가 증가합니다.",
+      "ingredients": ["사과"],
+      "cookingMethod": "깨끗이 씻어 그대로 또는 잘라서 섭취합니다."
+    },
+    "alternatives": [
+      { "name": "배", "reason": "수분이 많고 시원함" },
+      { "name": "감", "reason": "비타민A 풍부" },
+      { "name": "키위", "reason": "비타민C 풍부" }
+    ],
+    "timing_guide": {
+      "bestTime": "아침 또는 간식",
+      "avoidTime": "없음",
+      "withMeal": false,
+      "reason": "식이섬유와 비타민이 풍부해 언제든 좋습니다."
+    }
+  },
+  {
+    "food_name": "삼겹살",
+    "recipe": {
+      "healthyTip": "채소 쌈과 함께 먹고 기름은 따로 빼세요.",
+      "ingredients": ["삼겹살", "상추", "깻잎", "마늘", "쌈장"],
+      "cookingMethod": "팬이나 불판에 구워 채소와 함께 섭취합니다."
+    },
+    "alternatives": [
+      { "name": "목살", "reason": "지방이 적은 부위" },
+      { "name": "닭가슴살 구이", "reason": "저지방 고단백" },
+      { "name": "오리고기", "reason": "불포화지방산 함유" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁 (가끔)",
+      "avoidTime": "야식, 자주 섭취",
+      "withMeal": true,
+      "reason": "지방이 많아 자주 먹지 말고 채소와 함께 섭취하세요."
+    }
+  },
+  {
+    "food_name": "삼계죽",
+    "recipe": {
+      "healthyTip": "간을 약하게 하고 닭고기를 충분히 넣으세요.",
+      "ingredients": ["닭", "쌀", "마늘", "대추", "인삼"],
+      "cookingMethod": "닭 육수에 쌀을 넣고 푹 끓여 죽을 만듭니다."
+    },
+    "alternatives": [
+      { "name": "전복죽", "reason": "해산물 기반" },
+      { "name": "호박죽", "reason": "채소 기반" },
+      { "name": "야채죽", "reason": "다양한 채소" }
+    ],
+    "timing_guide": {
+      "bestTime": "아침 또는 점심",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "소화가 잘 되어 아픈 날이나 보양식으로 좋습니다."
+    }
+  },
+  {
+    "food_name": "삼계탕",
+    "recipe": {
+      "healthyTip": "국물보다 닭고기 위주로 드세요.",
+      "ingredients": ["영계", "인삼", "대추", "밤", "찹쌀"],
+      "cookingMethod": "닭 안에 재료를 넣고 물을 부어 푹 끓입니다."
+    },
+    "alternatives": [
+      { "name": "닭볶음탕", "reason": "다른 조리법의 닭요리" },
+      { "name": "오골계탕", "reason": "보양 강화" },
+      { "name": "곰탕", "reason": "소 보양식" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "저녁 늦게",
+      "withMeal": true,
+      "reason": "보양식으로 좋으나 저녁 늦게는 소화 부담이 있습니다."
+    }
+  },
+  {
+    "food_name": "샌드위치",
+    "recipe": {
+      "healthyTip": "통밀빵을 사용하고 마요네즈는 줄이세요.",
+      "ingredients": ["빵", "채소", "치즈", "햄 또는 달걀", "소스"],
+      "cookingMethod": "빵 사이에 재료를 넣어 완성합니다."
+    },
+    "alternatives": [
+      { "name": "샐러드", "reason": "빵 없이 채소 위주" },
+      { "name": "랩", "reason": "또띠아 사용" },
+      { "name": "김밥", "reason": "한식 대안" }
+    ],
+    "timing_guide": {
+      "bestTime": "아침 또는 점심",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "간편한 식사로 아침이나 점심에 적합합니다."
+    }
+  },
+  {
+    "food_name": "샐러드",
+    "recipe": {
+      "healthyTip": "드레싱은 적게 사용하고 올리브 오일 기반을 선택하세요.",
+      "ingredients": ["양상추", "토마토", "오이", "당근", "드레싱"],
+      "cookingMethod": "채소를 씻어 섞고 드레싱을 뿌립니다."
+    },
+    "alternatives": [
+      { "name": "그릴드 샐러드", "reason": "구운 채소 추가" },
+      { "name": "과일 샐러드", "reason": "과일 위주" },
+      { "name": "퀴노아 샐러드", "reason": "단백질 보충" }
+    ],
+    "timing_guide": {
+      "bestTime": "언제든지",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "저칼로리 고영양 식품으로 언제든 좋습니다."
+    }
+  },
+  {
+    "food_name": "설렁탕",
+    "recipe": {
+      "healthyTip": "소금은 적게 넣고 채소를 곁들이세요.",
+      "ingredients": ["소뼈", "사골", "양지", "대파", "당면"],
+      "cookingMethod": "뼈와 고기를 푹 끓여 국물을 우려냅니다."
+    },
+    "alternatives": [
+      { "name": "곰탕", "reason": "비슷한 보양식" },
+      { "name": "소고기 무국", "reason": "맑은 국" },
+      { "name": "콩나물국밥", "reason": "채소 위주" }
+    ],
+    "timing_guide": {
+      "bestTime": "아침 또는 점심",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "보양식으로 좋으나 나트륨 주의가 필요합니다."
+    }
+  },
+  {
+    "food_name": "소고기",
+    "recipe": {
+      "healthyTip": "기름기 적은 부위를 선택하고 굽거나 찌세요.",
+      "ingredients": ["소고기", "소금", "후추"],
+      "cookingMethod": "팬에 굽거나 삶아 조리합니다."
+    },
+    "alternatives": [
+      { "name": "닭가슴살", "reason": "저지방 고단백" },
+      { "name": "돼지 안심", "reason": "기름기 적은 부위" },
+      { "name": "두부", "reason": "식물성 단백질" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "양질의 단백질원으로 식사에 적합합니다."
+    }
+  },
+  {
+    "food_name": "소바",
+    "recipe": {
+      "healthyTip": "메밀 함량이 높은 면을 선택하세요.",
+      "ingredients": ["메밀면", "쯔유", "무", "파", "김"],
+      "cookingMethod": "면을 삶아 차갑게 또는 따뜻하게 쯔유와 함께 냅니다."
+    },
+    "alternatives": [
+      { "name": "냉면", "reason": "한식 메밀면" },
+      { "name": "막국수", "reason": "메밀 막국수" },
+      { "name": "우동", "reason": "밀면 대안" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "메밀은 루틴이 풍부해 건강에 좋습니다."
+    }
+  },
+  {
+    "food_name": "수제비",
+    "recipe": {
+      "healthyTip": "채소를 많이 넣고 국물은 담백하게 만드세요.",
+      "ingredients": ["밀가루", "감자", "호박", "양파", "멸치 육수"],
+      "cookingMethod": "반죽을 뜯어 육수에 채소와 함께 끓입니다."
+    },
+    "alternatives": [
+      { "name": "칼국수", "reason": "비슷한 국물 면" },
+      { "name": "옹심이", "reason": "감자로 만든 수제비" },
+      { "name": "떡국", "reason": "떡 기반 국물" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "따뜻한 국물 요리로 식사에 적합합니다."
+    }
+  },
+  {
+    "food_name": "순대",
+    "recipe": {
+      "healthyTip": "찜 순대를 선택하고 내장은 적게 드세요.",
+      "ingredients": ["돼지 창자", "당면", "채소", "선지"],
+      "cookingMethod": "재료를 창자에 넣어 쪄서 조리합니다."
+    },
+    "alternatives": [
+      { "name": "야채 순대", "reason": "채소 위주 소" },
+      { "name": "오징어 순대", "reason": "해산물 기반" },
+      { "name": "두부 요리", "reason": "식물성 대안" }
+    ],
+    "timing_guide": {
+      "bestTime": "간식 또는 식사",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "철분이 풍부하나 콜레스테롤에 주의가 필요합니다."
+    }
+  },
+  {
+    "food_name": "순두부찌개",
+    "recipe": {
+      "healthyTip": "해산물이나 채소를 넣고 기름을 줄이세요.",
+      "ingredients": ["순두부", "해산물 또는 고기", "달걀", "고춧가루", "파"],
+      "cookingMethod": "육수에 순두부와 재료를 넣어 끓입니다."
+    },
+    "alternatives": [
+      { "name": "된장찌개", "reason": "발효식품 기반" },
+      { "name": "콩비지찌개", "reason": "콩 기반" },
+      { "name": "청국장", "reason": "발효콩 요리" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "단백질이 풍부하고 소화가 잘 됩니다."
+    }
+  },
+  {
+    "food_name": "스테이크",
+    "recipe": {
+      "healthyTip": "등심이나 안심 같은 기름기 적은 부위를 선택하세요.",
+      "ingredients": ["소고기", "소금", "후추", "올리브유", "버터"],
+      "cookingMethod": "팬에 고온에서 양면을 구워냅니다."
+    },
+    "alternatives": [
+      { "name": "닭 스테이크", "reason": "저지방" },
+      { "name": "연어 스테이크", "reason": "오메가-3 풍부" },
+      { "name": "두부 스테이크", "reason": "식물성" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "단백질이 풍부하나 지방 섭취에 주의하세요."
+    }
+  },
+  {
+    "food_name": "시금치",
+    "recipe": {
+      "healthyTip": "데쳐서 나물로 먹거나 국에 넣으세요.",
+      "ingredients": ["시금치"],
+      "cookingMethod": "끓는 물에 살짝 데쳐 무쳐 먹습니다."
+    },
+    "alternatives": [
+      { "name": "근대", "reason": "비슷한 녹황색 채소" },
+      { "name": "콩나물", "reason": "식이섬유 풍부" },
+      { "name": "브로콜리", "reason": "비타민K 풍부" }
+    ],
+    "timing_guide": {
+      "bestTime": "언제든지",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "철분과 비타민이 풍부해 언제든 좋습니다."
+    }
+  },
+  {
+    "food_name": "시금치나물",
+    "recipe": {
+      "healthyTip": "참기름은 적당히 넣고 간은 약하게 하세요.",
+      "ingredients": ["시금치", "참기름", "깨", "마늘", "소금"],
+      "cookingMethod": "데친 시금치를 양념에 무칩니다."
+    },
+    "alternatives": [
+      { "name": "콩나물무침", "reason": "식이섬유 풍부" },
+      { "name": "숙주나물", "reason": "아삭한 식감" },
+      { "name": "미나리무침", "reason": "해독 효과" }
+    ],
+    "timing_guide": {
+      "bestTime": "언제든지",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "반찬으로 언제든 적합합니다."
+    }
+  },
+  {
+    "food_name": "아몬드",
+    "recipe": {
+      "healthyTip": "소금이나 설탕 없이 생아몬드를 드세요.",
+      "ingredients": ["아몬드"],
+      "cookingMethod": "그대로 먹거나 살짝 볶아 먹습니다."
+    },
+    "alternatives": [
+      { "name": "호두", "reason": "오메가-3 풍부" },
+      { "name": "캐슈넛", "reason": "마그네슘 풍부" },
+      { "name": "피스타치오", "reason": "섬유질 풍부" }
+    ],
+    "timing_guide": {
+      "bestTime": "오전 또는 오후 간식",
+      "avoidTime": "무제한 섭취",
+      "withMeal": false,
+      "reason": "건강한 지방이지만 한 줌(약 20개) 정도만 드세요."
+    }
+  },
+  {
+    "food_name": "아이스크림",
+    "recipe": {
+      "healthyTip": "저지방, 저당 제품을 선택하고 소량만 드세요.",
+      "ingredients": ["우유", "설탕", "크림", "향료"],
+      "cookingMethod": "재료를 섞어 얼려 만듭니다."
+    },
+    "alternatives": [
+      { "name": "요거트 아이스", "reason": "단백질 함유" },
+      { "name": "셔벗", "reason": "지방 없음" },
+      { "name": "냉동 과일", "reason": "자연 당분" }
+    ],
+    "timing_guide": {
+      "bestTime": "간식 (소량)",
+      "avoidTime": "식사 대용, 야식",
+      "withMeal": false,
+      "reason": "고당분, 고지방으로 가끔 소량만 즐기세요."
+    }
+  },
+  {
+    "food_name": "양배추",
+    "recipe": {
+      "healthyTip": "생으로 또는 살짝 익혀서 드세요.",
+      "ingredients": ["양배추"],
+      "cookingMethod": "생으로 썰어 먹거나 살짝 볶아 먹습니다."
+    },
+    "alternatives": [
+      { "name": "적양배추", "reason": "안토시아닌 풍부" },
+      { "name": "브로콜리", "reason": "비슷한 영양" },
+      { "name": "청경채", "reason": "아시아 채소" }
+    ],
+    "timing_guide": {
+      "bestTime": "언제든지",
+      "avoidTime": "없음 (과다 시 가스 유발)",
+      "withMeal": true,
+      "reason": "저칼로리 채소로 위 건강에 좋습니다."
+    }
+  },
+  {
+    "food_name": "양장피",
+    "recipe": {
+      "healthyTip": "소스는 적게 뿌리고 채소를 많이 드세요.",
+      "ingredients": ["해파리", "오이", "달걀", "고기", "겨자 소스"],
+      "cookingMethod": "재료를 채썰어 준비하고 겨자 소스에 비빕니다."
+    },
+    "alternatives": [
+      { "name": "샐러드", "reason": "채소 위주" },
+      { "name": "잡채", "reason": "한식 비빔" },
+      { "name": "냉채", "reason": "다양한 채소" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "시원하고 담백해 식욕을 돋웁니다."
+    }
+  }
+]

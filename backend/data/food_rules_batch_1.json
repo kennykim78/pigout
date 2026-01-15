@@ -1,0 +1,385 @@
+[
+  {
+    "food_name": "곰탕",
+    "recipe": {
+      "healthyTip": "기름을 걷어내고 국물은 적당히 섭취하세요.",
+      "ingredients": ["소뼈", "소고기", "무", "대파", "마늘"],
+      "cookingMethod": "소뼈와 고기를 푹 삶아 국물을 우려내고 기름을 걷어냅니다."
+    },
+    "alternatives": [
+      {
+        "name": "설렁탕",
+        "reason": "비슷한 국물 요리, 기름기 적은 부위 선택 가능"
+      },
+      { "name": "소고기 무국", "reason": "나트륨이 낮은 맑은 국" },
+      { "name": "콩나물국", "reason": "식물성 단백질, 저칼로리" }
+    ],
+    "timing_guide": {
+      "bestTime": "아침 또는 점심",
+      "avoidTime": "늦은 저녁",
+      "withMeal": true,
+      "reason": "단백질 보충에 좋으나 나트륨이 높아 저녁보다는 낮에 섭취하세요."
+    }
+  },
+  {
+    "food_name": "과자",
+    "recipe": {
+      "healthyTip": "통곡물 과자나 저염 과자를 선택하고 소량만 드세요.",
+      "ingredients": ["밀가루", "설탕", "버터", "소금"],
+      "cookingMethod": "시중 제품 구매 시 영양성분표를 확인하세요."
+    },
+    "alternatives": [
+      { "name": "견과류", "reason": "건강한 지방과 단백질 함유" },
+      { "name": "과일", "reason": "자연 당분과 비타민 섭취" },
+      { "name": "요거트", "reason": "단백질과 칼슘 함유" }
+    ],
+    "timing_guide": {
+      "bestTime": "오후 간식 (소량)",
+      "avoidTime": "식사 대용",
+      "withMeal": false,
+      "reason": "고당분, 고지방 식품으로 간식으로만 소량 섭취하세요."
+    }
+  },
+  {
+    "food_name": "규동",
+    "recipe": {
+      "healthyTip": "밥의 양을 줄이고 채소를 곁들여 드세요.",
+      "ingredients": ["소고기", "양파", "간장", "설탕", "밥"],
+      "cookingMethod": "얇게 썬 소고기를 양파와 함께 달콤 짭짤하게 조리합니다."
+    },
+    "alternatives": [
+      { "name": "닭가슴살 덮밥", "reason": "저지방 고단백" },
+      { "name": "두부 덮밥", "reason": "식물성 단백질" },
+      { "name": "잡곡밥 규동", "reason": "식이섬유 증가" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "저녁 늦게",
+      "withMeal": true,
+      "reason": "탄수화물과 단백질이 균형있어 점심 식사로 적합합니다."
+    }
+  },
+  {
+    "food_name": "그라탕",
+    "recipe": {
+      "healthyTip": "치즈 양을 줄이고 채소를 많이 넣으세요.",
+      "ingredients": ["감자", "양파", "버터", "우유", "치즈"],
+      "cookingMethod": "베샤멜 소스에 재료를 섞어 오븐에 굽습니다."
+    },
+    "alternatives": [
+      { "name": "구운 채소", "reason": "치즈 없이 오븐에 구운 채소" },
+      { "name": "저지방 그라탕", "reason": "저지방 치즈 사용" },
+      { "name": "야채 수프", "reason": "크림 대신 채수 사용" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁 (소량)",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "고칼로리, 고지방 식품으로 양 조절이 중요합니다."
+    }
+  },
+  {
+    "food_name": "김밥",
+    "recipe": {
+      "healthyTip": "현미밥으로 만들고 소금을 줄이세요.",
+      "ingredients": ["밥", "김", "단무지", "시금치", "달걀", "당근"],
+      "cookingMethod": "밥에 참기름과 소금을 약간 섞어 김에 재료와 함께 말아줍니다."
+    },
+    "alternatives": [
+      { "name": "현미 김밥", "reason": "식이섬유 풍부" },
+      { "name": "야채 김밥", "reason": "채소 비율 증가" },
+      { "name": "샐러드 롤", "reason": "밥 없이 채소만 사용" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 간식",
+      "avoidTime": "늦은 저녁",
+      "withMeal": true,
+      "reason": "탄수화물이 주성분으로 활동량이 많은 낮에 섭취하세요."
+    }
+  },
+  {
+    "food_name": "김치",
+    "recipe": {
+      "healthyTip": "짜지 않게 담그고 적당량만 섭취하세요.",
+      "ingredients": ["배추", "고춧가루", "마늘", "젓갈", "소금"],
+      "cookingMethod": "배추를 절인 후 양념을 버무려 숙성시킵니다."
+    },
+    "alternatives": [
+      { "name": "물김치", "reason": "나트륨이 낮은 김치" },
+      { "name": "백김치", "reason": "고춧가루 없이 담근 김치" },
+      { "name": "겉절이", "reason": "발효 과정 없는 신선한 김치" }
+    ],
+    "timing_guide": {
+      "bestTime": "식사 반찬으로 적당량",
+      "avoidTime": "과량 섭취",
+      "withMeal": true,
+      "reason": "유산균이 풍부하나 나트륨이 높아 적당량만 섭취하세요."
+    }
+  },
+  {
+    "food_name": "김치볶음밥",
+    "recipe": {
+      "healthyTip": "기름을 적게 사용하고 채소를 많이 넣으세요.",
+      "ingredients": ["밥", "김치", "식용유", "달걀", "파"],
+      "cookingMethod": "팬에 김치를 볶다가 밥을 넣고 함께 볶습니다."
+    },
+    "alternatives": [
+      { "name": "현미 김치볶음밥", "reason": "식이섬유 증가" },
+      { "name": "콩나물 비빔밥", "reason": "채소 비율 증가" },
+      { "name": "두부 김치", "reason": "밥 없이 반찬으로" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "저녁 늦게",
+      "withMeal": true,
+      "reason": "나트륨과 탄수화물이 높아 낮에 섭취하고 양을 조절하세요."
+    }
+  },
+  {
+    "food_name": "김치전",
+    "recipe": {
+      "healthyTip": "기름을 적게 사용하고 바삭하게 구워드세요.",
+      "ingredients": ["김치", "밀가루", "달걀", "식용유"],
+      "cookingMethod": "김치를 잘게 썰어 밀가루 반죽에 섞어 팬에 부칩니다."
+    },
+    "alternatives": [
+      { "name": "야채전", "reason": "다양한 채소 사용" },
+      { "name": "두부 부침", "reason": "단백질 위주" },
+      { "name": "계란찜", "reason": "기름 없이 조리" }
+    ],
+    "timing_guide": {
+      "bestTime": "간식 또는 반찬",
+      "avoidTime": "과량 섭취",
+      "withMeal": true,
+      "reason": "기름에 부친 음식으로 적당량만 섭취하세요."
+    }
+  },
+  {
+    "food_name": "김치찌개",
+    "recipe": {
+      "healthyTip": "돼지고기 대신 두부를 사용하고 국물은 조금만 드세요.",
+      "ingredients": ["김치", "돼지고기", "두부", "대파", "고춧가루"],
+      "cookingMethod": "김치와 돼지고기를 볶다가 물을 넣고 끓입니다."
+    },
+    "alternatives": [
+      { "name": "순두부찌개", "reason": "돼지고기 없이 두부 위주" },
+      { "name": "된장찌개", "reason": "발효식품 기반" },
+      { "name": "콩비지찌개", "reason": "식이섬유 풍부" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "취침 전",
+      "withMeal": true,
+      "reason": "나트륨이 높아 저녁보다는 점심에 섭취하고 국물은 줄이세요."
+    }
+  },
+  {
+    "food_name": "깍두기",
+    "recipe": {
+      "healthyTip": "짜지 않게 담그고 적당량만 섭취하세요.",
+      "ingredients": ["무", "고춧가루", "마늘", "젓갈", "파"],
+      "cookingMethod": "무를 깍둑썰기하여 양념을 버무려 숙성시킵니다."
+    },
+    "alternatives": [
+      { "name": "무생채", "reason": "발효 없이 신선하게" },
+      { "name": "물김치", "reason": "나트륨이 낮음" },
+      { "name": "오이소박이", "reason": "다른 채소 김치" }
+    ],
+    "timing_guide": {
+      "bestTime": "식사 반찬으로",
+      "avoidTime": "과량 섭취",
+      "withMeal": true,
+      "reason": "유산균이 풍부하나 나트륨 주의가 필요합니다."
+    }
+  },
+  {
+    "food_name": "깐풍기",
+    "recipe": {
+      "healthyTip": "튀김 대신 에어프라이어로 굽고 소스 양을 줄이세요.",
+      "ingredients": ["닭고기", "전분", "고추", "마늘", "간장"],
+      "cookingMethod": "닭고기를 튀긴 후 매콤달콤한 소스에 버무립니다."
+    },
+    "alternatives": [
+      { "name": "닭가슴살 구이", "reason": "저지방 고단백" },
+      { "name": "찜닭", "reason": "기름에 튀기지 않음" },
+      { "name": "닭볶음탕", "reason": "국물 요리" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "고칼로리 튀김 요리로 낮에 적당량만 섭취하세요."
+    }
+  },
+  {
+    "food_name": "냉면",
+    "recipe": {
+      "healthyTip": "육수는 적게 마시고 고명을 충분히 드세요.",
+      "ingredients": ["냉면 면", "육수", "무", "오이", "달걀", "식초"],
+      "cookingMethod": "면을 삶아 차가운 육수에 고명을 얹어 냅니다."
+    },
+    "alternatives": [
+      { "name": "막국수", "reason": "메밀 면 사용" },
+      { "name": "비빔냉면", "reason": "육수 없이 양념만" },
+      { "name": "콩국수", "reason": "식물성 단백질 국물" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 (여름철)",
+      "avoidTime": "저녁 늦게",
+      "withMeal": true,
+      "reason": "차가운 음식으로 소화에 부담이 될 수 있어 낮에 섭취하세요."
+    }
+  },
+  {
+    "food_name": "너겟",
+    "recipe": {
+      "healthyTip": "에어프라이어로 굽고 튀김 대신 오븐 조리를 권장합니다.",
+      "ingredients": ["닭고기", "빵가루", "달걀", "밀가루"],
+      "cookingMethod": "닭고기에 빵가루를 입혀 튀기거나 오븐에 굽습니다."
+    },
+    "alternatives": [
+      { "name": "닭가슴살 구이", "reason": "튀기지 않은 고단백 음식" },
+      { "name": "두부 너겟", "reason": "식물성 단백질" },
+      { "name": "에어프라이드 치킨", "reason": "기름 사용 감소" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 간식",
+      "avoidTime": "저녁 식사 대용",
+      "withMeal": false,
+      "reason": "가공식품으로 소량만 간식으로 섭취하세요."
+    }
+  },
+  {
+    "food_name": "녹차",
+    "recipe": {
+      "healthyTip": "카페인에 민감하면 연하게 우려드세요.",
+      "ingredients": ["녹차잎", "뜨거운 물"],
+      "cookingMethod": "70-80도 물에 녹차를 우려 마십니다."
+    },
+    "alternatives": [
+      { "name": "보리차", "reason": "카페인 없음" },
+      { "name": "현미차", "reason": "구수한 맛, 카페인 없음" },
+      { "name": "허브티", "reason": "다양한 효능" }
+    ],
+    "timing_guide": {
+      "bestTime": "오전 또는 오후",
+      "avoidTime": "저녁 (수면 방해)",
+      "withMeal": false,
+      "reason": "카페인이 있어 저녁에는 피하고 공복에 마시지 않는 것이 좋습니다."
+    }
+  },
+  {
+    "food_name": "닭가슴살",
+    "recipe": {
+      "healthyTip": "삶거나 구워서 조리하면 칼로리가 낮습니다.",
+      "ingredients": ["닭가슴살", "소금", "후추", "올리브유"],
+      "cookingMethod": "소금 후추로 간하여 팬에 굽거나 끓는 물에 삶습니다."
+    },
+    "alternatives": [
+      { "name": "두부", "reason": "식물성 단백질" },
+      { "name": "생선구이", "reason": "오메가-3 지방산 함유" },
+      { "name": "계란", "reason": "간편한 단백질원" }
+    ],
+    "timing_guide": {
+      "bestTime": "언제든지, 특히 운동 후",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "저지방 고단백 식품으로 언제든 좋습니다."
+    }
+  },
+  {
+    "food_name": "닭갈비",
+    "recipe": {
+      "healthyTip": "양념의 설탕을 줄이고 채소를 많이 넣으세요.",
+      "ingredients": ["닭고기", "고추장", "양파", "양배추", "고구마"],
+      "cookingMethod": "닭고기에 양념을 재워 채소와 함께 볶습니다."
+    },
+    "alternatives": [
+      { "name": "닭가슴살 구이", "reason": "양념 없이 담백하게" },
+      { "name": "닭볶음탕", "reason": "조림 형태로 기름 적게" },
+      { "name": "두부 김치", "reason": "닭고기 대신 두부" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "자극적인 양념으로 소화시간이 필요해 늦은 시간은 피하세요."
+    }
+  },
+  {
+    "food_name": "닭볶음탕",
+    "recipe": {
+      "healthyTip": "기름을 적게 사용하고 감자는 적당히 넣으세요.",
+      "ingredients": ["닭", "감자", "당근", "고추장", "간장"],
+      "cookingMethod": "닭과 채소를 양념과 함께 끓여 조립니다."
+    },
+    "alternatives": [
+      { "name": "삼계탕", "reason": "맑은 국물, 보양식" },
+      { "name": "찜닭", "reason": "비슷한 재료, 다른 조리법" },
+      { "name": "닭가슴살 스튜", "reason": "저지방 부위 사용" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "단백질과 채소가 균형있는 요리로 식사로 적합합니다."
+    }
+  },
+  {
+    "food_name": "당근",
+    "recipe": {
+      "healthyTip": "익혀 먹으면 베타카로틴 흡수율이 높아집니다.",
+      "ingredients": ["당근"],
+      "cookingMethod": "생으로 또는 살짝 데치거나 볶아 섭취합니다."
+    },
+    "alternatives": [
+      { "name": "단호박", "reason": "비슷한 영양소 함유" },
+      { "name": "고구마", "reason": "베타카로틴 풍부" },
+      { "name": "시금치", "reason": "녹황색 채소" }
+    ],
+    "timing_guide": {
+      "bestTime": "언제든지",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "저칼로리 채소로 언제든 섭취 가능합니다."
+    }
+  },
+  {
+    "food_name": "돈가스",
+    "recipe": {
+      "healthyTip": "에어프라이어로 조리하고 소스는 적게 드세요.",
+      "ingredients": ["돼지고기", "빵가루", "달걀", "밀가루", "소스"],
+      "cookingMethod": "돼지고기에 빵가루를 입혀 튀기거나 에어프라이어에 굽습니다."
+    },
+    "alternatives": [
+      { "name": "돼지고기 구이", "reason": "튀기지 않아 칼로리 낮음" },
+      { "name": "치킨 스테이크", "reason": "저지방 부위 사용" },
+      { "name": "두부 스테이크", "reason": "식물성 단백질" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "저녁 늦게, 야식",
+      "withMeal": true,
+      "reason": "고칼로리 튀김 요리로 활동량이 많은 낮에 섭취하세요."
+    }
+  },
+  {
+    "food_name": "돼지갈비",
+    "recipe": {
+      "healthyTip": "지방을 제거하고 양념의 당도를 줄이세요.",
+      "ingredients": ["돼지갈비", "배", "간장", "설탕", "마늘"],
+      "cookingMethod": "갈비를 양념에 재워 굽거나 찜으로 조리합니다."
+    },
+    "alternatives": [
+      { "name": "닭갈비", "reason": "저지방 단백질" },
+      { "name": "돼지고기 목살 구이", "reason": "지방이 적은 부위" },
+      { "name": "소갈비", "reason": "다른 육류 선택" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "저녁 늦게",
+      "withMeal": true,
+      "reason": "지방이 많아 소화 시간이 필요하므로 낮에 섭취하세요."
+    }
+  }
+]

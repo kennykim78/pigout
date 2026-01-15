@@ -1,0 +1,382 @@
+[
+  {
+    "food_name": "된장찌개",
+    "recipe": {
+      "healthyTip": "두부와 채소를 많이 넣고 국물은 적게 드세요.",
+      "ingredients": ["된장", "두부", "호박", "감자", "대파", "고추"],
+      "cookingMethod": "된장을 풀고 채소와 두부를 넣어 끓입니다."
+    },
+    "alternatives": [
+      { "name": "청국장찌개", "reason": "발효식품, 더 강한 풍미" },
+      { "name": "순두부찌개", "reason": "부드러운 두부 위주" },
+      { "name": "콩나물국", "reason": "맑은 국, 나트륨 낮음" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "발효식품으로 건강에 좋으나 나트륨 주의가 필요합니다."
+    }
+  },
+  {
+    "food_name": "두부",
+    "recipe": {
+      "healthyTip": "튀기지 말고 찌거나 구워서 드세요.",
+      "ingredients": ["두부"],
+      "cookingMethod": "얇게 썰어 팬에 굽거나 찌개에 넣어 조리합니다."
+    },
+    "alternatives": [
+      { "name": "연두부", "reason": "더 부드럽고 소화 용이" },
+      { "name": "순두부", "reason": "찌개용으로 적합" },
+      { "name": "콩", "reason": "원재료 그대로" }
+    ],
+    "timing_guide": {
+      "bestTime": "언제든지",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "식물성 단백질로 언제 먹어도 좋습니다."
+    }
+  },
+  {
+    "food_name": "떡국",
+    "recipe": {
+      "healthyTip": "떡의 양을 줄이고 소고기와 달걀을 충분히 넣으세요.",
+      "ingredients": ["떡", "소고기", "달걀", "대파", "간장"],
+      "cookingMethod": "육수를 우려내고 떡과 고명을 넣어 끓입니다."
+    },
+    "alternatives": [
+      { "name": "만둣국", "reason": "만두로 대체" },
+      { "name": "소고기 무국", "reason": "떡 없이 맑은 국" },
+      { "name": "곰탕", "reason": "단백질 위주" }
+    ],
+    "timing_guide": {
+      "bestTime": "아침 또는 점심",
+      "avoidTime": "저녁 늦게",
+      "withMeal": true,
+      "reason": "탄수화물이 높아 활동량이 많은 낮에 섭취하세요."
+    }
+  },
+  {
+    "food_name": "떡볶이",
+    "recipe": {
+      "healthyTip": "현미떡을 사용하고 채소를 많이 넣으세요.",
+      "ingredients": ["떡", "고추장", "어묵", "양배추", "대파"],
+      "cookingMethod": "고추장 양념에 떡과 어묵을 넣고 졸입니다."
+    },
+    "alternatives": [
+      { "name": "곤약 떡볶이", "reason": "칼로리가 매우 낮음" },
+      { "name": "쌀떡볶이", "reason": "밀떡보다 GI 낮음" },
+      { "name": "야채 볶음", "reason": "탄수화물 없이" }
+    ],
+    "timing_guide": {
+      "bestTime": "간식 (소량)",
+      "avoidTime": "식사 대용, 야식",
+      "withMeal": false,
+      "reason": "고탄수화물 간식으로 양과 섭취 시간을 조절하세요."
+    }
+  },
+  {
+    "food_name": "라멘",
+    "recipe": {
+      "healthyTip": "국물은 남기고 면보다 고명과 채소를 많이 드세요.",
+      "ingredients": ["라멘 면", "돼지고기", "달걀", "파", "차슈"],
+      "cookingMethod": "육수를 끓이고 삶은 면과 고명을 올립니다."
+    },
+    "alternatives": [
+      { "name": "우동", "reason": "국물이 덜 기름진 선택" },
+      { "name": "소바", "reason": "메밀 면, 저칼로리" },
+      { "name": "쌀국수", "reason": "맑은 국물" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "저녁, 야식",
+      "withMeal": true,
+      "reason": "나트륨과 지방이 높아 낮에 섭취하고 국물은 남기세요."
+    }
+  },
+  {
+    "food_name": "라면",
+    "recipe": {
+      "healthyTip": "수프는 반만 넣고 채소와 달걀을 추가하세요.",
+      "ingredients": ["라면", "수프", "물", "달걀", "파"],
+      "cookingMethod": "끓는 물에 면과 수프를 넣고 끓입니다."
+    },
+    "alternatives": [
+      { "name": "쌀국수", "reason": "유탕면이 아닌 건면" },
+      { "name": "칼국수", "reason": "생면, 첨가물 적음" },
+      { "name": "당면국", "reason": "저칼로리 면" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 (가끔)",
+      "avoidTime": "야식, 자주 섭취",
+      "withMeal": true,
+      "reason": "나트륨과 지방이 높아 가급적 자주 먹지 마세요."
+    }
+  },
+  {
+    "food_name": "리조또",
+    "recipe": {
+      "healthyTip": "버터와 치즈 양을 줄이고 채소를 많이 넣으세요.",
+      "ingredients": ["쌀", "버터", "치즈", "양파", "육수"],
+      "cookingMethod": "쌀을 버터에 볶다가 육수를 조금씩 넣며 익힙니다."
+    },
+    "alternatives": [
+      { "name": "죽", "reason": "한국식 죽, 담백함" },
+      { "name": "볶음밥", "reason": "간편하게 조리" },
+      { "name": "현미 리조또", "reason": "식이섬유 증가" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "크림 기반으로 칼로리가 높아 양을 조절하세요."
+    }
+  },
+  {
+    "food_name": "마라샹궈",
+    "recipe": {
+      "healthyTip": "기름양을 줄이고 채소 비율을 높이세요.",
+      "ingredients": ["각종 채소", "고기", "마라 소스", "식용유"],
+      "cookingMethod": "재료를 마라 양념에 볶습니다."
+    },
+    "alternatives": [
+      { "name": "채소 볶음", "reason": "마라 없이 담백하게" },
+      { "name": "두부 야채 볶음", "reason": "식물성 단백질" },
+      { "name": "샐러드", "reason": "생채소로" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "저녁, 야식",
+      "withMeal": true,
+      "reason": "자극적이고 기름진 음식으로 저녁에는 피하세요."
+    }
+  },
+  {
+    "food_name": "마라탕",
+    "recipe": {
+      "healthyTip": "채소를 많이 넣고 국물은 적게 드세요.",
+      "ingredients": ["마라 베이스", "각종 채소", "면", "고기"],
+      "cookingMethod": "마라 국물에 원하는 재료를 넣고 끓입니다."
+    },
+    "alternatives": [
+      { "name": "샤브샤브", "reason": "맑은 국물" },
+      { "name": "해물탕", "reason": "한국식 국물 요리" },
+      { "name": "부대찌개", "reason": "한국식 찌개" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "저녁, 야식",
+      "withMeal": true,
+      "reason": "나트륨과 지방이 높아 낮에 적당량만 섭취하세요."
+    }
+  },
+  {
+    "food_name": "만두",
+    "recipe": {
+      "healthyTip": "찌거나 삶아서 드세요. 튀기면 칼로리가 높아집니다.",
+      "ingredients": ["만두피", "돼지고기", "채소", "두부"],
+      "cookingMethod": "소를 만들어 피에 싸서 찌거나 삶습니다."
+    },
+    "alternatives": [
+      { "name": "물만두", "reason": "삶아서 칼로리 낮음" },
+      { "name": "왕만두", "reason": "크기로 양 조절" },
+      { "name": "두부만두", "reason": "채소 위주 소" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 간식",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "탄수화물과 단백질이 균형 있어 식사로 적합합니다."
+    }
+  },
+  {
+    "food_name": "물",
+    "recipe": {
+      "healthyTip": "하루 1.5~2L 정도 충분히 드세요.",
+      "ingredients": ["물"],
+      "cookingMethod": "그대로 마시거나 끓여서 마십니다."
+    },
+    "alternatives": [
+      { "name": "보리차", "reason": "수분 보충 + 구수한 맛" },
+      { "name": "현미차", "reason": "따뜻하게 마시기 좋음" },
+      { "name": "레몬수", "reason": "비타민C 추가" }
+    ],
+    "timing_guide": {
+      "bestTime": "하루 종일",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "충분한 수분 섭취는 건강의 기본입니다."
+    }
+  },
+  {
+    "food_name": "미역국",
+    "recipe": {
+      "healthyTip": "국물은 적당히 마시고 미역을 많이 드세요.",
+      "ingredients": ["미역", "소고기", "참기름", "간장", "마늘"],
+      "cookingMethod": "미역과 소고기를 볶다가 물을 넣어 끓입니다."
+    },
+    "alternatives": [
+      { "name": "콩나물국", "reason": "식물성 위주" },
+      { "name": "시금치국", "reason": "철분 풍부" },
+      { "name": "무국", "reason": "맑은 국" }
+    ],
+    "timing_guide": {
+      "bestTime": "아침 또는 점심",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "미네랄이 풍부해 보양식으로 좋습니다."
+    }
+  },
+  {
+    "food_name": "바나나",
+    "recipe": {
+      "healthyTip": "익은 것보다 약간 덜 익은 바나나가 GI가 낮습니다.",
+      "ingredients": ["바나나"],
+      "cookingMethod": "껍질을 벗겨 그대로 섭취합니다."
+    },
+    "alternatives": [
+      { "name": "사과", "reason": "식이섬유 풍부" },
+      { "name": "키위", "reason": "비타민C 풍부" },
+      { "name": "블루베리", "reason": "항산화 물질 풍부" }
+    ],
+    "timing_guide": {
+      "bestTime": "아침 또는 운동 전후",
+      "avoidTime": "저녁 늦게 (당분)",
+      "withMeal": false,
+      "reason": "에너지원으로 좋으나 당분이 있어 저녁에는 주의하세요."
+    }
+  },
+  {
+    "food_name": "밥",
+    "recipe": {
+      "healthyTip": "잡곡을 섞어 지으면 식이섬유가 증가합니다.",
+      "ingredients": ["쌀", "물"],
+      "cookingMethod": "쌀을 씻어 적당량의 물과 함께 밥솥에 지읍니다."
+    },
+    "alternatives": [
+      { "name": "잡곡밥", "reason": "식이섬유, 미네랄 풍부" },
+      { "name": "현미밥", "reason": "통곡물로 영양 우수" },
+      { "name": "귀리밥", "reason": "베타글루칸 함유" }
+    ],
+    "timing_guide": {
+      "bestTime": "식사 시간",
+      "avoidTime": "없음 (양 조절)",
+      "withMeal": true,
+      "reason": "주식으로 적당량 섭취하되, 반찬과 균형있게 드세요."
+    }
+  },
+  {
+    "food_name": "볶음밥",
+    "recipe": {
+      "healthyTip": "기름을 적게 사용하고 채소를 많이 넣으세요.",
+      "ingredients": ["밥", "달걀", "채소", "식용유", "간장"],
+      "cookingMethod": "달걀을 먼저 볶고 밥과 채소를 함께 볶습니다."
+    },
+    "alternatives": [
+      { "name": "비빔밥", "reason": "볶지 않아 기름 적음" },
+      { "name": "잡곡 볶음밥", "reason": "식이섬유 증가" },
+      { "name": "콩나물밥", "reason": "채소 위주" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "저녁 늦게",
+      "withMeal": true,
+      "reason": "탄수화물 위주로 낮에 활동량이 많을 때 섭취하세요."
+    }
+  },
+  {
+    "food_name": "부대찌개",
+    "recipe": {
+      "healthyTip": "가공육을 줄이고 채소와 두부를 많이 넣으세요.",
+      "ingredients": ["햄", "소시지", "두부", "파", "김치", "라면"],
+      "cookingMethod": "재료를 넣고 육수를 부어 끓입니다."
+    },
+    "alternatives": [
+      { "name": "김치찌개", "reason": "가공육 없이" },
+      { "name": "된장찌개", "reason": "발효식품 위주" },
+      { "name": "순두부찌개", "reason": "두부 위주" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "나트륨과 가공육이 많아 자주 섭취하지 않는 것이 좋습니다."
+    }
+  },
+  {
+    "food_name": "불고기",
+    "recipe": {
+      "healthyTip": "기름기 적은 부위를 사용하고 채소를 곁들이세요.",
+      "ingredients": ["소고기", "간장", "배", "양파", "참기름"],
+      "cookingMethod": "고기를 양념에 재워 팬에 굽거나 볶습니다."
+    },
+    "alternatives": [
+      { "name": "닭불고기", "reason": "저지방 단백질" },
+      { "name": "두부 불고기", "reason": "식물성 대체" },
+      { "name": "버섯 불고기", "reason": "채소 위주" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "단백질 요리로 식사에 적합하나 양념에 당분이 있어 주의하세요."
+    }
+  },
+  {
+    "food_name": "브로콜리",
+    "recipe": {
+      "healthyTip": "살짝 데쳐 먹으면 영양 손실이 적습니다.",
+      "ingredients": ["브로콜리"],
+      "cookingMethod": "끓는 물에 1-2분 데치거나 스팀으로 쪄서 섭취합니다."
+    },
+    "alternatives": [
+      { "name": "콜리플라워", "reason": "비슷한 채소" },
+      { "name": "아스파라거스", "reason": "식이섬유 풍부" },
+      { "name": "시금치", "reason": "녹황색 채소" }
+    ],
+    "timing_guide": {
+      "bestTime": "언제든지",
+      "avoidTime": "없음",
+      "withMeal": true,
+      "reason": "저칼로리 고영양 채소로 언제든 섭취 가능합니다."
+    }
+  },
+  {
+    "food_name": "비빔국수",
+    "recipe": {
+      "healthyTip": "양념을 줄이고 채소를 많이 올리세요.",
+      "ingredients": ["국수", "고추장", "오이", "달걀", "참기름"],
+      "cookingMethod": "삶은 면에 양념과 고명을 올려 비빕니다."
+    },
+    "alternatives": [
+      { "name": "비빔냉면", "reason": "메밀면 사용" },
+      { "name": "쫄면", "reason": "쫄깃한 식감" },
+      { "name": "샐러드파스타", "reason": "채소 위주" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 (여름철)",
+      "avoidTime": "저녁 늦게",
+      "withMeal": true,
+      "reason": "시원하게 즐기되 나트륨 주의가 필요합니다."
+    }
+  },
+  {
+    "food_name": "비빔밥",
+    "recipe": {
+      "healthyTip": "고추장은 적당히 넣고 채소를 충분히 드세요.",
+      "ingredients": ["밥", "나물", "달걀", "고추장", "참기름"],
+      "cookingMethod": "밥 위에 나물과 달걀을 올려 고추장과 비빕니다."
+    },
+    "alternatives": [
+      { "name": "잡곡 비빔밥", "reason": "식이섬유 증가" },
+      { "name": "샐러드", "reason": "밥 없이 채소만" },
+      { "name": "콩나물밥", "reason": "나물 위주" }
+    ],
+    "timing_guide": {
+      "bestTime": "점심 또는 저녁",
+      "avoidTime": "야식",
+      "withMeal": true,
+      "reason": "균형 잡힌 한 끼 식사로 적합합니다."
+    }
+  }
+]
