@@ -92,7 +92,6 @@ const servingSizeMap: Record<string, { amount: number; unit: string }> = {
   통닭: { amount: 2, unit: "조각" },
   닭갈비: { amount: 1, unit: "인분" },
   닭볶음탕: { amount: 1, unit: "인분" },
-  삼계탕: { amount: 1, unit: "인분" },
 
   // 해산물 (1인분 또는 개수)
   초밥: { amount: 8, unit: "개" },
@@ -120,7 +119,6 @@ const servingSizeMap: Record<string, { amount: number; unit: string }> = {
   붕어빵: { amount: 2, unit: "개" },
 
   // 분식류
-  김밥: { amount: 1, unit: "줄" },
   라볶이: { amount: 1, unit: "인분" },
   튀김: { amount: 3, unit: "개" },
   핫도그: { amount: 1, unit: "개" },
