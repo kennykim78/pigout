@@ -4,6 +4,7 @@ import "./IntroSplash.scss";
 import pigoutLogo from "../assets/images/pigout_logo.svg";
 import pigoutAni from "../assets/images/pigout_ani.mp4";
 import { getUserProfile, getSelectedDiseases } from "../utils/deviceId";
+import GradientBubbles from "../components/GradientBubbles";
 
 const IntroSplash = () => {
   const navigate = useNavigate();
@@ -44,34 +45,8 @@ const IntroSplash = () => {
       <div className="intro-splash__container">
         <div className="intro-splash__logo-section">
           <div className="intro-splash__logo-mask">
-            {/* SVG 필터 정의 - Goo/Morphing 효과 (Main과 동일) */}
-            <svg style={{ position: "absolute", width: 0, height: 0 }}>
-              <defs>
-                <filter id="splash-goo-filter">
-                  <feGaussianBlur
-                    in="SourceGraphic"
-                    stdDeviation="12"
-                    result="blur"
-                  />
-                  <feColorMatrix
-                    in="blur"
-                    mode="matrix"
-                    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"
-                    result="goo"
-                  />
-                  <feBlend in="SourceGraphic" in2="goo" />
-                </filter>
-              </defs>
-            </svg>
-
             <div className="intro-splash__logo-aurora">
-              <div className="intro-splash__gradient-container">
-                <div className="intro-splash__gradient-bubble intro-splash__gradient-bubble--1"></div>
-                <div className="intro-splash__gradient-bubble intro-splash__gradient-bubble--2"></div>
-                <div className="intro-splash__gradient-bubble intro-splash__gradient-bubble--3"></div>
-                <div className="intro-splash__gradient-bubble intro-splash__gradient-bubble--4"></div>
-                <div className="intro-splash__gradient-bubble intro-splash__gradient-bubble--5"></div>
-              </div>
+              <GradientBubbles className="intro-splash__gradient-container" />
             </div>
           </div>
         </div>

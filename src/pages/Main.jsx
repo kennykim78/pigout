@@ -3,6 +3,7 @@ import imgphoto from "../assets/images/img_photo.png";
 
 import NoMedicineAlertModal from "../components/NoMedicineAlertModal";
 import ImageSourceModal from "../components/ImageSourceModal";
+import GradientBubbles from "../components/GradientBubbles";
 import { useRef, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -98,14 +99,14 @@ const Main = () => {
         console.log("[Main] 복용 중인 약 목록:", medicines);
         console.log(
           "[Main] 약 개수:",
-          Array.isArray(medicines) ? medicines.length : 0
+          Array.isArray(medicines) ? medicines.length : 0,
         );
 
         // 약 이름 목록 출력
         if (Array.isArray(medicines) && medicines.length > 0) {
           console.log(
             "[Main] 약 이름들:",
-            medicines.map((m) => m.name || m.itemName).join(", ")
+            medicines.map((m) => m.name || m.itemName).join(", "),
           );
         }
 
@@ -252,7 +253,7 @@ const Main = () => {
                     lastModified: Date.now(),
                   });
                   console.log(
-                    `압축 완료: ${file.size} -> ${compressedFile.size} bytes (quality: ${quality})`
+                    `압축 완료: ${file.size} -> ${compressedFile.size} bytes (quality: ${quality})`,
                   );
                   resolve(compressedFile);
                 } else {
@@ -262,7 +263,7 @@ const Main = () => {
                 }
               },
               "image/jpeg",
-              quality
+              quality,
             );
           };
 
@@ -390,7 +391,7 @@ const Main = () => {
       // 이미지가 없고 캐시가 있다면 즉시 이동
       if (cached && !selectedImage) {
         console.log(
-          "[Main] 모든 조건이 동일한 기존 분석 결과 발견! 캐시 데이터 사용"
+          "[Main] 모든 조건이 동일한 기존 분석 결과 발견! 캐시 데이터 사용",
         );
         navigate("/result01", {
           state: {
@@ -414,7 +415,7 @@ const Main = () => {
         console.log("🚀 빠른 AI 분석 (이미지+텍스트):", voiceText);
         result = await simpleAnalyzeFoodWithImage(
           voiceText.trim(),
-          selectedImage
+          selectedImage,
         );
       } else if (selectedImage) {
         // 이미지만 있는 경우 - AI가 이미지에서 제품명 추출
@@ -434,11 +435,11 @@ const Main = () => {
       console.log("medicineInteractions:", result.data?.medicineInteractions);
       console.log(
         "analysis.medicineWarnings:",
-        result.data?.analysis?.medicineWarnings
+        result.data?.analysis?.medicineWarnings,
       );
       console.log(
         "detailedAnalysis.interactions:",
-        result.data?.detailedAnalysis?.interactions
+        result.data?.detailedAnalysis?.interactions,
       );
 
       console.log("result.data?.foodName:", result.data?.foodName);
@@ -446,7 +447,7 @@ const Main = () => {
       console.log("result.data?.analysis:", result.data?.analysis);
       console.log(
         "result.data?.detailedAnalysis:",
-        result.data?.detailedAnalysis
+        result.data?.detailedAnalysis,
       );
 
       if (result.data?.detailedAnalysis) {
@@ -455,7 +456,7 @@ const Main = () => {
         console.log("  - cons:", result.data.detailedAnalysis.cons);
         console.log(
           "  - cookingTips:",
-          result.data.detailedAnalysis.cookingTips
+          result.data.detailedAnalysis.cookingTips,
         );
       } else {
         console.error("❌ detailedAnalysis 없음!");
@@ -480,18 +481,18 @@ const Main = () => {
       console.log("전달 데이터 확인 - analysis:", navigationData.analysis);
       console.log(
         "전달 데이터 확인 - detailedAnalysis:",
-        navigationData.detailedAnalysis
+        navigationData.detailedAnalysis,
       );
 
       if (navigationData.detailedAnalysis) {
         console.log("✅ navigationData에 detailedAnalysis 포함됨");
         console.log(
           "  - pros 개수:",
-          navigationData.detailedAnalysis.pros?.length
+          navigationData.detailedAnalysis.pros?.length,
         );
         console.log(
           "  - cons 개수:",
-          navigationData.detailedAnalysis.cons?.length
+          navigationData.detailedAnalysis.cons?.length,
         );
       } else {
         console.error("❌ navigationData에 detailedAnalysis 없음!");
@@ -517,7 +518,7 @@ const Main = () => {
 
       if (error.code === "ERR_NETWORK") {
         alert(
-          "서버에 연결할 수 없습니다. 백엔드 서버가 실행 중인지 확인해주세요.\n(http://localhost:3001)"
+          "서버에 연결할 수 없습니다. 백엔드 서버가 실행 중인지 확인해주세요.\n(http://localhost:3001)",
         );
       } else if (
         error.response?.status === 400 &&
@@ -564,26 +565,6 @@ const Main = () => {
         <div className="main__action-section">
           {/* 카메라 촬영 영역 */}
           <div className="main__camera-circle">
-            {/* SVG 필터 정의 - Goo/Morphing 효과 */}
-            <svg style={{ position: "absolute", width: 0, height: 0 }}>
-              <defs>
-                <filter id="goo-filter">
-                  <feGaussianBlur
-                    in="SourceGraphic"
-                    stdDeviation="10"
-                    result="blur"
-                  />
-                  <feColorMatrix
-                    in="blur"
-                    mode="matrix"
-                    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"
-                    result="goo"
-                  />
-                  <feBlend in="SourceGraphic" in2="goo" />
-                </filter>
-              </defs>
-            </svg>
-
             <div
               className={`main__camera-outer ${
                 previewUrl ? "main__camera-outer--has-image" : ""
@@ -591,13 +572,7 @@ const Main = () => {
             >
               {/* 몽환적인 그라데이션 버블들 - 이미지가 없을 때만 표시 */}
               {!previewUrl && (
-                <div className="main__gradient-container">
-                  <div className="main__gradient-bubble main__gradient-bubble--1"></div>
-                  <div className="main__gradient-bubble main__gradient-bubble--2"></div>
-                  <div className="main__gradient-bubble main__gradient-bubble--3"></div>
-                  <div className="main__gradient-bubble main__gradient-bubble--4"></div>
-                  <div className="main__gradient-bubble main__gradient-bubble--5"></div>
-                </div>
+                <GradientBubbles className="main__gradient-container" />
               )}
 
               {/* 이미지가 있으면 이미지 표시, 없으면 기존 촬영 버튼 */}

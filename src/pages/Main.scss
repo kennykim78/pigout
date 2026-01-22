@@ -44,11 +44,10 @@
     height: 280px;
     border-radius: 50%;
     @include flex-center;
-    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
     position: relative;
     overflow: hidden;
     transition: all 0.3s ease;
-    background: #0a0a0a;
+    background: deeppink;
 
     &--has-image {
       background: transparent;
@@ -70,93 +69,6 @@
     filter: url(#goo-filter);
     overflow: hidden;
     border-radius: 50%;
-  }
-
-  // 개별 그라데이션 버블
-  &__gradient-bubble {
-    position: absolute;
-    border-radius: 50%;
-    mix-blend-mode: hard-light;
-    opacity: 0.9;
-
-    // 버블 1 - 큰 퍼플
-    &--1 {
-      width: 180px;
-      height: 180px;
-      background: radial-gradient(
-        circle at 50% 50%,
-        #8b45a0 0%,
-        #4a1942 50%,
-        transparent 70%
-      );
-      top: -20%;
-      left: -10%;
-      animation: bubbleFloat1 8s ease-in-out infinite;
-    }
-
-    // 버블 2 - 중간 레드
-    &--2 {
-      width: 150px;
-      height: 150px;
-      background: radial-gradient(
-        circle at 50% 50%,
-        #c2185b 0%,
-        #5c1a3b 50%,
-        transparent 70%
-      );
-      top: 60%;
-      right: -15%;
-      animation: bubbleFloat2 10s ease-in-out infinite;
-      animation-delay: -2s;
-    }
-
-    // 버블 3 - 작은 딥퍼플
-    &--3 {
-      width: 120px;
-      height: 120px;
-      background: radial-gradient(
-        circle at 50% 50%,
-        #7b1fa2 0%,
-        #2d1b4e 50%,
-        transparent 70%
-      );
-      bottom: -10%;
-      left: 20%;
-      animation: bubbleFloat3 7s ease-in-out infinite;
-      animation-delay: -4s;
-    }
-
-    // 버블 4 - 중간 마젠타
-    &--4 {
-      width: 100px;
-      height: 100px;
-      background: radial-gradient(
-        circle at 50% 50%,
-        #e91e63 0%,
-        #880e4f 50%,
-        transparent 70%
-      );
-      top: 30%;
-      left: 50%;
-      animation: bubbleFloat4 9s ease-in-out infinite;
-      animation-delay: -1s;
-    }
-
-    // 버블 5 - 작은 바이올렛
-    &--5 {
-      width: 80px;
-      height: 80px;
-      background: radial-gradient(
-        circle at 50% 50%,
-        #9c27b0 0%,
-        #4a148c 50%,
-        transparent 70%
-      );
-      top: 10%;
-      right: 20%;
-      animation: bubbleFloat5 6s ease-in-out infinite;
-      animation-delay: -3s;
-    }
   }
 
   &__camera-inner {
@@ -199,7 +111,11 @@
     .material-symbols-rounded {
       font-size: 28px;
       color: $color-white;
-      font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 48;
+      font-variation-settings:
+        "FILL" 0,
+        "wght" 400,
+        "GRAD" 0,
+        "opsz" 48;
     }
     span:not(.material-symbols-rounded) {
       font-family: $font-family;
@@ -357,7 +273,11 @@
     .material-symbols-rounded {
       font-size: 22px;
       color: $color-white;
-      font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 48;
+      font-variation-settings:
+        "FILL" 1,
+        "wght" 400,
+        "GRAD" 0,
+        "opsz" 48;
     }
   }
 

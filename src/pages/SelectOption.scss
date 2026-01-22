@@ -2,7 +2,7 @@
 @import '../styles/mixins';
 
 .select-option {
-  width: 100%; min-height: 100vh; background-color: $color-primary-yellow; position: relative; overflow: hidden;
+  width: 100%; min-height: 100vh; background-color: $color-bg-base; position: relative; overflow: hidden;
 
   &__background { width: 100%; min-height: 100vh; position: relative; }
   &__red-shape { position: absolute; top: 300px; left: -30%; width: 150vw; height: 100px; background-color: $color-primary-red; transform: rotate(-30deg); transform-origin: center; z-index: 1; }
