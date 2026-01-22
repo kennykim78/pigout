@@ -13,7 +13,7 @@ export class MedicineService {
 
   constructor(
     private readonly supabaseService: SupabaseService,
-    private readonly externalApiClient: ExternalApiClient
+    private readonly externalApiClient: ExternalApiClient,
   ) {
     // 의약품 검색 캐싱을 위해 SupabaseService 주입
     this.externalApiClient.setSupabaseService(supabaseService);
@@ -37,7 +37,7 @@ export class MedicineService {
       // 1️⃣ 약품명으로 검색 (1차 - 우선)
       let nameResults = await this.externalApiClient.getMedicineInfo(
         keyword,
-        apiLimit
+        apiLimit,
       );
 
       console.log(`[약품 검색-디버그] nameResults 개수: ${nameResults.length}`);
@@ -56,11 +56,11 @@ export class MedicineService {
         (item: any) =>
           item._isAIGenerated !== true &&
           item.itemSeq &&
-          !item.itemSeq.startsWith("AI_")
+          !item.itemSeq.startsWith("AI_"),
       );
 
       console.log(
-        `[약품 검색-디버그] hasRealNameResults: ${hasRealNameResults}`
+        `[약품 검색-디버그] hasRealNameResults: ${hasRealNameResults}`,
       );
 
       let efficacyResults: any[] = [];
@@ -72,21 +72,21 @@ export class MedicineService {
 
         efficacyResults = await this.externalApiClient.searchMedicineByEfficacy(
           keyword,
-          apiLimit
+          apiLimit,
         );
         manufacturerResults =
           await this.externalApiClient.searchMedicineByManufacturer(
             keyword,
-            apiLimit
+            apiLimit,
           );
       } else {
         console.log(
-          `[약품 검색] 약품명 성공 (${nameResults.length}건) → 효능/제조사 스킵 ⏭️ (API 절약)`
+          `[약품 검색] 약품명 성공 (${nameResults.length}건) → 효능/제조사 스킵 ⏭️ (API 절약)`,
         );
       }
 
       console.log(
-        `[약품 검색] 결과 - 약품명: ${nameResults.length}건, 효능: ${efficacyResults.length}건, 제조사: ${manufacturerResults.length}건`
+        `[약품 검색] 결과 - 약품명: ${nameResults.length}건, 효능: ${efficacyResults.length}건, 제조사: ${manufacturerResults.length}건`,
       );
 
       // 3️⃣ 결과 병합 및 중복 제거 (itemSeq 기준)
@@ -96,7 +96,7 @@ export class MedicineService {
         ...manufacturerResults,
       ];
       const uniqueResults = Array.from(
-        new Map(combinedResults.map((item) => [item.itemSeq, item])).values()
+        new Map(combinedResults.map((item) => [item.itemSeq, item])).values(),
       );
 
       console.log(`[약품 검색] 중복제거 후: ${uniqueResults.length}건`);
@@ -114,7 +114,7 @@ export class MedicineService {
       };
 
       const realResults = uniqueResults.filter(
-        (item: any) => !isAIGenerated(item)
+        (item: any) => !isAIGenerated(item),
       );
 
       // 📊 필터링 상세 로그
@@ -123,7 +123,7 @@ export class MedicineService {
         console.log(`[약품 검색] AI 데이터 필터링: ${aiCount}건 제거`);
       }
       console.log(
-        `[약품 검색] AI 데이터 필터링 후: ${realResults.length}건 (실제 약품)`
+        `[약품 검색] AI 데이터 필터링 후: ${realResults.length}건 (실제 약품)`,
       );
 
       // 전체 결과 반환 (200개 제한 제거)
@@ -147,7 +147,8 @@ export class MedicineService {
         // API 전체 결과를 캐시에 저장
         const fullMedicineData = finalResults.find(
           (item: any) =>
-            item.itemSeq === result.itemSeq && item.entpName === result.entpName
+            item.itemSeq === result.itemSeq &&
+            item.entpName === result.entpName,
         );
 
         if (fullMedicineData) {
@@ -155,7 +156,7 @@ export class MedicineService {
             result.itemSeq,
             result.entpName,
             fullMedicineData,
-            "의약품(e약은요)"
+            "의약품(e약은요)",
           );
         }
       }
@@ -176,7 +177,7 @@ export class MedicineService {
   async searchHealthFood(keyword: string, numOfRows: number = 200) {
     try {
       console.log(
-        `[건강기능식품 검색] 키워드: ${keyword}, 요청 수: ${numOfRows}`
+        `[건강기능식품 검색] 키워드: ${keyword}, 요청 수: ${numOfRows}`,
       );
 
       // 최대값 200으로 통일 (식약처 API 안정성 및 성능 고려)
@@ -185,14 +186,14 @@ export class MedicineService {
       // 건강기능식품 API 검색
       let results = await this.externalApiClient.searchHealthFunctionalFood(
         keyword,
-        apiLimit
+        apiLimit,
       );
 
       // 🆕 AI 생성 데이터 필터링
       const hasRealResults =
         results &&
         results.some(
-          (item: any) => item.itemSeq && !item.itemSeq.startsWith("AI_HF_")
+          (item: any) => item.itemSeq && !item.itemSeq.startsWith("AI_HF_"),
         );
 
       if (!hasRealResults && results && results.length > 0) {
@@ -218,7 +219,7 @@ export class MedicineService {
           const fullData = results.find(
             (item: any) =>
               item.itemSeq === result.itemSeq &&
-              item.entpName === result.entpName
+              item.entpName === result.entpName,
           );
 
           if (fullData) {
@@ -226,31 +227,30 @@ export class MedicineService {
               result.itemSeq,
               result.entpName,
               fullData,
-              "건강기능식품"
+              "건강기능식품",
             );
           }
         }
 
         console.log(
-          `[건강기능식품 검색] ✅ ${formattedResults.length}건 검색됨, 캐시 저장 완료`
+          `[건강기능식품 검색] ✅ ${formattedResults.length}건 검색됨, 캐시 저장 완료`,
         );
         return formattedResults;
       }
 
       // 🆕 먼저 AI에게 제품 유형 판단 요청 (의약품 검색 전에!)
-      const productType = await this.externalApiClient.classifyProductType(
-        keyword
-      );
+      const productType =
+        await this.externalApiClient.classifyProductType(keyword);
       console.log(`[건강기능식품 검색] AI 제품 유형 판단: ${productType}`);
 
       // 건강기능식품으로 판단된 경우 - AI 생성 결과 반환 (의약품 탭 안내 안함)
       if (productType === "healthFood") {
         console.log(
-          `[건강기능식품 검색] AI가 건강기능식품으로 판단 - AI 정보 생성`
+          `[건강기능식품 검색] AI가 건강기능식품으로 판단 - AI 정보 생성`,
         );
         const aiResults = await this.externalApiClient.generateAIHealthFoodInfo(
           keyword,
-          10
+          10,
         );
 
         if (aiResults && aiResults.length > 0) {
@@ -278,7 +278,7 @@ export class MedicineService {
         console.log(`[건강기능식품 검색] API 결과 없음 - 의약품 검색 시도`);
         let medicineResults = await this.externalApiClient.getMedicineInfo(
           keyword,
-          5
+          5,
         );
 
         // 의약품 검색에서 AI 데이터 제거 (itemSeq가 AI_로 시작하거나 _isAIGenerated 플래그)
@@ -286,13 +286,13 @@ export class MedicineService {
           (item: any) =>
             item.itemSeq &&
             !item.itemSeq.startsWith("AI_") &&
-            !item._isAIGenerated
+            !item._isAIGenerated,
         );
 
         if (realMedicineResults.length > 0) {
           // 실제 의약품에서 발견됨 - 탭 이동 안내
           console.log(
-            `[건강기능식품 검색] ✅ 의약품 탭에서 ${realMedicineResults.length}건 발견 - 탭 이동 안내`
+            `[건강기능식품 검색] ✅ 의약품 탭에서 ${realMedicineResults.length}건 발견 - 탭 이동 안내`,
           );
           return {
             results: [],
@@ -318,8 +318,7 @@ export class MedicineService {
   /**
    * 통합 검색 (의약품 + 건강기능식품)
    * AI가 키워드를 분류하여 적절한 검색 전략 적용
-   * - 의약품: 공공데이터 우선 → 네이버 백과 폴백 (이미지 없음)
-   * - 건강기능식품: 네이버 쇼핑 우선 (이미지 포함) → 공공데이터 보완
+   * 🆕 제조사/질병 검색 시 두 카테고리 모두 검색
    */
   async searchUnified(keyword: string, numOfRows: number = 100) {
     try {
@@ -327,7 +326,9 @@ export class MedicineService {
 
       // 1. AI로 키워드 분류
       const classification = await this.classifyKeyword(keyword);
-      console.log(`[통합 검색] 분류 결과: ${classification.type}`);
+      console.log(
+        `[통합 검색] 분류 결과: type=${classification.type}, intent=${classification.searchIntent}`,
+      );
 
       // 2. 비관련 키워드는 즉시 거부
       if (classification.type === "unrelated") {
@@ -336,48 +337,100 @@ export class MedicineService {
           type: "unrelated",
           message: "의약품 또는 건강기능식품만 검색 가능합니다.",
           results: [],
+          medicineResults: [],
+          healthFoodResults: [],
         };
       }
 
-      // 3. 의약품 검색 (공공데이터 우선, 네이버 백과 폴백)
-      if (classification.type === "medicine") {
-        // 공공데이터 검색
-        let results = await this.searchMedicine(keyword, numOfRows);
+      const searchQuery = classification.suggestedQuery || keyword;
+      const searchIntent = classification.searchIntent || "productName";
 
-        // 공공데이터 결과가 없으면 네이버 백과 폴백
+      console.log(
+        `[통합 검색] 실제 검색어: "${searchQuery}" (intent: ${searchIntent})`,
+      );
+
+      // 🆕 제조사/증상 검색 시 두 카테고리 모두 검색
+      if (searchIntent === "manufacturer" || searchIntent === "symptom") {
+        console.log(`[통합 검색] 제조사/증상 검색 → 두 카테고리 모두 검색`);
+
+        // 의약품 검색
+        let medicineResults = await this.searchMedicine(keyword, numOfRows);
+        if (!medicineResults || medicineResults.length === 0) {
+          // 네이버 백과 폴백
+          medicineResults = await this.naverSearchClient.searchEncyc(
+            keyword,
+            20,
+          );
+        }
+
+        // 건강기능식품 검색 (네이버 쇼핑)
+        let healthFoodResults = await this.naverSearchClient.searchShop(
+          keyword,
+          30,
+        );
+
+        // 건강기능식품 공공데이터로 보완
+        if (healthFoodResults.length < 5) {
+          const publicResults = await this.searchHealthFood(keyword, 50);
+          if (Array.isArray(publicResults)) {
+            const existingNames = new Set(
+              healthFoodResults.map((r: any) => r.itemName?.toLowerCase()),
+            );
+            const newResults = publicResults.filter(
+              (r: any) => !existingNames.has(r.itemName?.toLowerCase()),
+            );
+            healthFoodResults = [...healthFoodResults, ...newResults];
+          }
+        }
+
+        const totalCount = medicineResults.length + healthFoodResults.length;
+        console.log(
+          `[통합 검색] 의약품 ${medicineResults.length}건, 건강기능식품 ${healthFoodResults.length}건`,
+        );
+
+        return {
+          success: totalCount > 0,
+          type: "both", // 🆕 두 카테고리 모두 반환
+          searchIntent: searchIntent,
+          message: `의약품 ${medicineResults.length}건, 건강기능식품 ${healthFoodResults.length}건 검색됨`,
+          results: [], // 기존 호환성 (deprecated)
+          medicineResults: medicineResults,
+          healthFoodResults: healthFoodResults,
+        };
+      }
+
+      // 제품명 검색: 기존 로직 (해당 카테고리만 반환)
+      if (classification.type === "medicine") {
+        let results = await this.searchMedicine(searchQuery, numOfRows);
+
         if (!results || results.length === 0) {
           console.log(`[통합 검색] 공공데이터 없음 → 네이버 백과 폴백`);
-          const naverResults = await this.naverSearchClient.searchEncyc(
-            keyword,
-            20
-          );
-          results = naverResults;
+          results = await this.naverSearchClient.searchEncyc(searchQuery, 20);
         }
 
         return {
           success: true,
           type: "medicine",
+          searchIntent: searchIntent,
           message: `의약품 ${results.length}건 검색됨`,
           results: results,
+          medicineResults: results,
+          healthFoodResults: [],
         };
       }
 
-      // 4. 건강기능식품 검색 (네이버 쇼핑 우선)
       if (classification.type === "healthFood") {
-        // 네이버 쇼핑 우선 검색 (이미지 포함)
-        let results = await this.naverSearchClient.searchShop(keyword, 30);
+        let results = await this.naverSearchClient.searchShop(searchQuery, 30);
 
-        // 결과가 적으면 공공데이터로 보완
         if (results.length < 5) {
           console.log(`[통합 검색] 네이버 결과 부족 → 공공데이터 보완`);
-          const publicResults = await this.searchHealthFood(keyword, 50);
+          const publicResults = await this.searchHealthFood(searchQuery, 50);
           if (Array.isArray(publicResults)) {
-            // 중복 제거 (제품명 기준)
             const existingNames = new Set(
-              results.map((r: any) => r.itemName?.toLowerCase())
+              results.map((r: any) => r.itemName?.toLowerCase()),
             );
             const newResults = publicResults.filter(
-              (r: any) => !existingNames.has(r.itemName?.toLowerCase())
+              (r: any) => !existingNames.has(r.itemName?.toLowerCase()),
             );
             results = [...results, ...newResults];
           }
@@ -386,8 +439,11 @@ export class MedicineService {
         return {
           success: true,
           type: "healthFood",
+          searchIntent: searchIntent,
           message: `건강기능식품 ${results.length}건 검색됨`,
           results: results,
+          medicineResults: [],
+          healthFoodResults: results,
         };
       }
 
@@ -397,6 +453,8 @@ export class MedicineService {
         type: "unknown",
         message: "검색 결과가 없습니다.",
         results: [],
+        medicineResults: [],
+        healthFoodResults: [],
       };
     } catch (error) {
       console.error("[통합 검색] 오류:", error.message);
@@ -407,10 +465,13 @@ export class MedicineService {
   /**
    * AI 키워드 분류기
    * 키워드가 의약품인지, 건강기능식품인지, 비관련인지 분류
+   * 🆕 제조사명, 질병명 검색도 올바르게 처리
    */
   async classifyKeyword(keyword: string): Promise<{
     type: "medicine" | "healthFood" | "unrelated";
     confidence: number;
+    searchIntent?: "productName" | "manufacturer" | "symptom" | "unknown";
+    suggestedQuery?: string;
   }> {
     try {
       const { GeminiClient } = await import("../ai/utils/gemini.client");
@@ -423,19 +484,38 @@ export class MedicineService {
       const geminiClient = new GeminiClient(geminiApiKey);
       const prompt = `키워드: "${keyword}"
 
-이 키워드가 무엇인지 분류하세요:
-- "medicine": 의약품 (처방약, 일반의약품, 전문의약품, 약국에서 판매하는 약)
-- "healthFood": 건강기능식품 (비타민, 영양제, 오메가3, 유산균, 홍삼, 프로바이오틱스 등)
-- "unrelated": 위 카테고리에 해당하지 않는 것 (음식, 물건, 일반 명사 등)
+이 키워드를 분석하여 분류하세요:
+
+1. **type** (제품 유형):
+   - "medicine": 의약품 (처방약, 일반의약품, 전문의약품, 약국에서 판매하는 약)
+   - "healthFood": 건강기능식품 (비타민, 영양제, 오메가3, 유산균, 홍삼, 프로바이오틱스 등)
+   - "unrelated": 위 카테고리에 해당하지 않는 것 (일반 음식, 물건, 무관한 명사)
+
+2. **searchIntent** (검색 의도):
+   - "productName": 제품명 검색 (예: 타이레놀, 센트룸, 종합비타민)
+   - "manufacturer": 제조사/브랜드 검색 (예: 종근당, 유한양행, 대웅제약, 일동제약)
+   - "symptom": 증상/질병/효과 검색 (예: 피로, 관절, 눈건강, 혈압, 간건강, 면역력)
+   - "unknown": 알 수 없음
+
+3. **suggestedQuery** (변환된 검색어):
+   - 제조사 검색 시: "제조사명 건강기능식품" 또는 "제조사명 약"
+   - 증상 검색 시: "증상에 좋은 영양제" 또는 "증상 건강기능식품"
+   - 제품명 검색 시: 원본 그대로
+
+주요 건강기능식품 제조사: 종근당, 종근당건강, 대웅제약, 유한양행, 일동제약, 동아제약, 광동제약, 녹십자, 일양약품, 한국야쿠르트, 뉴트리원, 콜마비앤에이치, GNC, 안국건강, 고려은단
+주요 의약품 제조사: 한미약품, 녹십자, 유한양행, 대웅제약, 동아제약, JW중외제약, 일동제약
+
+제조사나 브랜드명으로만 검색한 경우에도 "unrelated"가 아닌 "healthFood" 또는 "medicine"으로 분류하세요.
+증상/질병명으로 검색한 경우에도 관련 건강기능식품이나 의약품을 찾으려는 것이므로 적절히 분류하세요.
 
 JSON 형식으로만 응답:
-{"type": "medicine|healthFood|unrelated", "confidence": 0.0-1.0}`;
+{"type": "medicine|healthFood|unrelated", "confidence": 0.0-1.0, "searchIntent": "productName|manufacturer|symptom|unknown", "suggestedQuery": "변환된 검색어"}`;
 
       const rawText = await geminiClient.generateText(prompt);
       const parsed = geminiClient.extractJsonObject(rawText);
 
       console.log(
-        `[키워드 분류] "${keyword}" → ${parsed.type} (${parsed.confidence})`
+        `[키워드 분류] "${keyword}" → type: ${parsed.type}, intent: ${parsed.searchIntent}, suggested: ${parsed.suggestedQuery} (confidence: ${parsed.confidence})`,
       );
       return parsed;
     } catch (error) {
@@ -446,12 +526,73 @@ JSON 형식으로만 응답:
 
   /**
    * 키워드 분류 폴백 (AI 없이 규칙 기반)
+   * 🆕 제조사/증상 키워드 추가
    */
   private classifyKeywordFallback(keyword: string): {
     type: "medicine" | "healthFood" | "unrelated";
     confidence: number;
+    searchIntent?: "productName" | "manufacturer" | "symptom" | "unknown";
+    suggestedQuery?: string;
   } {
     const lowerKeyword = keyword.toLowerCase();
+
+    // 🆕 주요 제조사 키워드 (건강기능식품/의약품 공통)
+    const manufacturerKeywords = [
+      "종근당",
+      "종근당건강",
+      "대웅제약",
+      "유한양행",
+      "일동제약",
+      "동아제약",
+      "광동제약",
+      "녹십자",
+      "일양약품",
+      "한국야쿠르트",
+      "뉴트리원",
+      "콜마비앤에이치",
+      "gnc",
+      "안국건강",
+      "고려은단",
+      "한미약품",
+      "jw중외제약",
+      "중외제약",
+      "삼성제약",
+      "셀트리온",
+      "보령제약",
+      "현대약품",
+      "경동제약",
+    ];
+
+    // 🆕 증상/효과 키워드
+    const symptomKeywords = [
+      "피로",
+      "관절",
+      "눈건강",
+      "눈",
+      "혈압",
+      "간건강",
+      "간",
+      "면역력",
+      "면역",
+      "수면",
+      "숙면",
+      "스트레스",
+      "다이어트",
+      "체중",
+      "혈당",
+      "당뇨",
+      "뼈건강",
+      "골다공증",
+      "기억력",
+      "두뇌",
+      "피부",
+      "탈모",
+      "노화",
+      "항산화",
+      "장건강",
+      "소화",
+      "변비",
+    ];
 
     // 의약품 키워드
     const medicineKeywords = [
@@ -496,22 +637,66 @@ JSON 형식으로만 응답:
       "프로폴리스",
       "밀크씨슬",
       "글루코사민",
+      "코엔자임",
+      "크릴오일",
+      "MSM",
     ];
 
-    for (const kw of medicineKeywords) {
+    // 1. 제조사 검색 확인
+    for (const kw of manufacturerKeywords) {
       if (lowerKeyword.includes(kw)) {
-        return { type: "medicine", confidence: 0.7 };
+        return {
+          type: "healthFood", // 제조사는 주로 건강기능식품 검색
+          confidence: 0.8,
+          searchIntent: "manufacturer",
+          suggestedQuery: `${keyword} 건강기능식품`,
+        };
       }
     }
 
+    // 2. 증상/효과 검색 확인
+    for (const kw of symptomKeywords) {
+      if (lowerKeyword.includes(kw)) {
+        return {
+          type: "healthFood",
+          confidence: 0.7,
+          searchIntent: "symptom",
+          suggestedQuery: `${keyword} 영양제`,
+        };
+      }
+    }
+
+    // 3. 의약품 키워드 확인
+    for (const kw of medicineKeywords) {
+      if (lowerKeyword.includes(kw)) {
+        return {
+          type: "medicine",
+          confidence: 0.7,
+          searchIntent: "productName",
+          suggestedQuery: keyword,
+        };
+      }
+    }
+
+    // 4. 건강기능식품 키워드 확인
     for (const kw of healthFoodKeywords) {
       if (lowerKeyword.includes(kw)) {
-        return { type: "healthFood", confidence: 0.7 };
+        return {
+          type: "healthFood",
+          confidence: 0.7,
+          searchIntent: "productName",
+          suggestedQuery: keyword,
+        };
       }
     }
 
     // 기본적으로 건강기능식품으로 추정 (더 넓은 범위)
-    return { type: "healthFood", confidence: 0.5 };
+    return {
+      type: "healthFood",
+      confidence: 0.5,
+      searchIntent: "unknown",
+      suggestedQuery: keyword,
+    };
   }
 
   /**
@@ -521,7 +706,7 @@ JSON 형식으로만 응답:
    */
   async analyzeMedicineImage(
     imageBase64: string,
-    mimeType: string = "image/jpeg"
+    mimeType: string = "image/jpeg",
   ) {
     try {
       console.log(`[약품 이미지 분석] 시작`);
@@ -534,15 +719,14 @@ JSON 형식으로만 응답:
       }
 
       const geminiClient = new GeminiClient(geminiApiKey);
-      const analysisResult = await geminiClient.analyzeMedicineImage(
-        imageBase64
-      );
+      const analysisResult =
+        await geminiClient.analyzeMedicineImage(imageBase64);
 
       console.log(
         `[약품 이미지 분석] AI 분석 결과:`,
         analysisResult.success
           ? `${analysisResult.totalCount}개 약품 감지`
-          : "분석 실패"
+          : "분석 실패",
       );
 
       if (!analysisResult.success || analysisResult.medicines.length === 0) {
@@ -568,7 +752,7 @@ JSON 형식으로만 응답:
         // e약은요 API로 약품 검색 - 약품명/제조사만 가져오고 상세정보는 제외
         const apiResults = await this.externalApiClient.getMedicineInfo(
           medicine.name,
-          3
+          3,
         );
 
         if (apiResults && apiResults.length > 0) {
@@ -635,7 +819,7 @@ JSON 형식으로만 응답:
       console.log(
         `[약품 이미지 분석] 완료 - 검증됨: ${
           verifiedMedicines.filter((m) => m.verified).length
-        }건`
+        }건`,
       );
 
       return {
@@ -669,7 +853,7 @@ JSON 형식으로만 응답:
       medicineData.isHealthFood || medicineData._isHealthFunctionalFood;
 
     console.log(
-      `[약 등록(Fast Track)] ${itemName} (${entpName}) - 기본 저장 후 백그라운드 분석 시작`
+      `[약 등록(Fast Track)] ${itemName} (${entpName}) - 기본 저장 후 백그라운드 분석 시작`,
     );
 
     // 1️⃣ 기본 정보로 먼저 DB 저장 (Fast Track)
@@ -708,7 +892,7 @@ JSON 형식으로만 응답:
     this.processBackgroundAnalysis(data.id, userId, medicineData).catch(
       (err) => {
         console.error(`⚠️ [백그라운드 분석 에러] ID: ${data.id}`, err);
-      }
+      },
     );
 
     console.log(`[약 등록(Fast Track) 완료] ID: ${data.id} - 응답 반환`);
@@ -726,7 +910,7 @@ JSON 형식으로만 응답:
   async processBackgroundAnalysis(
     recordId: string,
     userId: string,
-    medicineData: any
+    medicineData: any,
   ) {
     const client = this.supabaseService.getClient();
     const itemName = medicineData.itemName || medicineData.name;
@@ -736,7 +920,7 @@ JSON 형식으로만 응답:
       medicineData.isHealthFood || medicineData._isHealthFunctionalFood;
 
     console.log(
-      `🔄 [백그라운드 분석 시작] ID: ${recordId}, Name: ${itemName} - 상세 조회 및 AI 분석`
+      `🔄 [백그라운드 분석 시작] ID: ${recordId}, Name: ${itemName} - 상세 조회 및 AI 분석`,
     );
 
     // 1. 상세 정보 조회 (API)
@@ -759,7 +943,7 @@ JSON 형식으로만 응답:
       detailedData.intrcQesitm = normalize(detailedData.intrcQesitm);
       detailedData.seQesitm = normalize(detailedData.seQesitm);
       detailedData.depositMethodQesitm = normalize(
-        detailedData.depositMethodQesitm
+        detailedData.depositMethodQesitm,
       );
     };
 
@@ -773,7 +957,7 @@ JSON 형식으로만 응답:
           // 의약품
           const eDrugDetail = await this.externalApiClient.getMedicineInfo(
             itemName,
-            1
+            1,
           );
           if (
             eDrugDetail &&
@@ -823,10 +1007,10 @@ JSON 형식으로만 응답:
         aiResult = await geminiClient.analyzeMedicineComprehensive(
           itemName,
           entpName,
-          detailedData
+          detailedData,
         );
         console.log(
-          `✅ [백그라운드] AI 분석 완료 (성분: ${aiResult.mainIngredient})`
+          `✅ [백그라운드] AI 분석 완료 (성분: ${aiResult.mainIngredient})`,
         );
       }
     } catch (e) {
@@ -888,11 +1072,11 @@ JSON 형식으로만 응답:
     if (error) {
       console.error(
         `⚠️ [백그라운드] DB 업데이트 실패 (ID: ${recordId}):`,
-        error
+        error,
       );
     } else {
       console.log(
-        `✨ [백그라운드] 분석 완료 및 DB 업데이트 성공 (ID: ${recordId})`
+        `✨ [백그라운드] 분석 완료 및 DB 업데이트 성공 (ID: ${recordId})`,
       );
     }
 
@@ -903,7 +1087,7 @@ JSON 형식으로만 응답:
           itemSeq,
           entpName,
           detailedData,
-          "의약품(백그라운드)"
+          "의약품(백그라운드)",
         );
       } catch (err) {}
     }
@@ -945,7 +1129,7 @@ JSON 형식으로만 응답:
       } catch (err: any) {
         console.warn(
           `[getMyMedicines] qr_code_data 파싱 실패 (ID: ${record.id}):`,
-          err.message
+          err.message,
         );
       }
 
@@ -1077,7 +1261,7 @@ JSON 형식으로만 응답:
       // 음식 상호작용 체크
       const foodInteractions = medicine.food_interactions || [];
       const hasInteraction = foodInteractions.some(
-        (food) => foodName.includes(food) || food.includes(foodName)
+        (food) => foodName.includes(food) || food.includes(foodName),
       );
 
       if (hasInteraction) {
@@ -1125,7 +1309,7 @@ JSON 형식으로만 응답:
       } catch (err) {
         console.warn(
           `[updateMedicineRecord] qr_code_data 파싱 실패:`,
-          err.message
+          err.message,
         );
       }
 
@@ -1163,8 +1347,8 @@ JSON 형식으로만 응답:
 
     console.log(
       `✅ [약 복용 시간 업데이트] ID: ${recordId}, 시간대: ${updates.timeSlots?.join(
-        ", "
-      )}`
+        ", ",
+      )}`,
     );
     return data;
   }
@@ -1190,7 +1374,7 @@ JSON 형식으로만 응답:
    */
   async analyzeAllMedicineInteractions(
     userId: string,
-    userProfile?: { age?: number; gender?: string }
+    userProfile?: { age?: number; gender?: string },
   ) {
     const client = this.supabaseService.getClient();
 
@@ -1210,7 +1394,7 @@ JSON 형식으로만 응답:
       console.log(
         `[약물 상관관계 분석] 환자 정보: ${userProfile.age}세, ${
           userProfile.gender === "male" ? "남성" : "여성"
-        }`
+        }`,
       );
     }
 
@@ -1235,7 +1419,7 @@ JSON 형식으로만 응답:
       if (itemSeq && entpName) {
         cachedData = await this.supabaseService.getMedicineDetailCache(
           itemSeq,
-          entpName
+          entpName,
         );
         if (cachedData) {
           console.log(`[약물 상관관계 분석] ✅ 캐시 사용: ${medicine.name}`);
@@ -1281,7 +1465,7 @@ JSON 형식으로만 응답:
             publicData.itemSeq,
             publicData.entpName,
             publicData,
-            "의약품(e약은요)"
+            "의약품(e약은요)",
           )
           .catch((err) => console.warn("[캐시 저장 오류]:", err.message));
       }
@@ -1322,29 +1506,28 @@ JSON 형식으로만 응답:
       };
     });
 
-    const analyzedMedicineInfo = await geminiClient.analyzeMedicineInfoBatch(
-      medicineInfoBatch
-    );
+    const analyzedMedicineInfo =
+      await geminiClient.analyzeMedicineInfoBatch(medicineInfoBatch);
     console.log(
-      `[약물 상관관계 분석] ✅ ${analyzedMedicineInfo.length}개 약품 분석 완료`
+      `[약물 상관관계 분석] ✅ ${analyzedMedicineInfo.length}개 약품 분석 완료`,
     );
 
     // Step 2: 약물 상호작용 분석
     console.log(`[약물 상관관계 분석] Step 2: 약물 상호작용 분석...`);
     const analysisResult = await geminiClient.analyzeAllDrugInteractions(
       drugDetails,
-      userProfile
+      userProfile,
     );
 
     console.log(`[약물 상관관계 분석] 완료`);
     console.log(
-      `  - 위험한 조합: ${analysisResult.dangerousCombinations?.length || 0}개`
+      `  - 위험한 조합: ${analysisResult.dangerousCombinations?.length || 0}개`,
     );
     console.log(
-      `  - 주의 필요: ${analysisResult.cautionCombinations?.length || 0}개`
+      `  - 주의 필요: ${analysisResult.cautionCombinations?.length || 0}개`,
     );
     console.log(
-      `  - 긍정적 효과: ${analysisResult.synergisticEffects?.length || 0}개`
+      `  - 긍정적 효과: ${analysisResult.synergisticEffects?.length || 0}개`,
     );
 
     // 🆕 네트워크 도표용 interactions 배열 변환
@@ -1387,7 +1570,7 @@ JSON 형식으로만 응답:
       // synergistic effects는 2개 이상의 약물이 포함될 수 있음
       const medicineIds = effect.drugs
         .map(
-          (drugName: string) => medicines.find((m) => m.name === drugName)?.id
+          (drugName: string) => medicines.find((m) => m.name === drugName)?.id,
         )
         .filter(Boolean);
 
@@ -1402,7 +1585,7 @@ JSON 형식으로만 응답:
     });
 
     console.log(
-      `[약물 상관관계 분석] 네트워크 도표용 interactions 생성: ${interactions.length}개`
+      `[약물 상관관계 분석] 네트워크 도표용 interactions 생성: ${interactions.length}개`,
     );
 
     // 캐시 여부 판단 (내부 로깅용, 응답에는 포함하지 않음)
@@ -1415,11 +1598,11 @@ JSON 형식으로만 응답:
 
     if (allFromCache) {
       console.log(
-        `[약물 상관관계 분석] 캐시에서 모든 정보 조회 (API 호출 0회)`
+        `[약물 상관관계 분석] 캐시에서 모든 정보 조회 (API 호출 0회)`,
       );
     } else {
       console.log(
-        `[약물 상관관계 분석] 캐시: ${cacheInfo.fromCache}개, API: ${cacheInfo.fromAPI}개`
+        `[약물 상관관계 분석] 캐시: ${cacheInfo.fromCache}개, API: ${cacheInfo.fromAPI}개`,
       );
     }
 
@@ -1453,7 +1636,7 @@ JSON 형식으로만 응답:
   async analyzeAllMedicineInteractionsStream(
     userId: string,
     sendEvent: (event: string, data: any) => void,
-    userProfile?: { age?: number; gender?: string }
+    userProfile?: { age?: number; gender?: string },
   ) {
     console.log(`[약물 상관관계 스트리밍 분석] 사용자 ${userId} 분석 시작`);
 
@@ -1535,7 +1718,7 @@ JSON 형식으로만 응답:
       const cacheKey = `${medicineIds}_${ageGroup}_${genderStr}`;
 
       console.log(
-        `[약물 분석 캐시] 캐시 키: ${cacheKey} (연령대: ${ageGroup})`
+        `[약물 분석 캐시] 캐시 키: ${cacheKey} (연령대: ${ageGroup})`,
       );
 
       // 캐시된 분석 결과 조회
@@ -1545,7 +1728,7 @@ JSON 형식으로만 응답:
         .eq("cache_key", cacheKey)
         .gte(
           "created_at",
-          new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()
+          new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
         ) // 90일 이내
         .order("created_at", { ascending: false })
         .limit(1)
@@ -1602,7 +1785,7 @@ JSON 형식으로만 응답:
         if (itemSeq && entpName) {
           const cached = await this.supabaseService.getMedicineDetailCache(
             itemSeq,
-            entpName
+            entpName,
           );
           if (cached) {
             publicData = cached.api_data;
@@ -1653,9 +1836,8 @@ JSON 형식으로만 응답:
         };
       });
 
-      const analyzedMedicineInfo = await geminiClient.analyzeMedicineInfoBatch(
-        medicineInfoBatch
-      );
+      const analyzedMedicineInfo =
+        await geminiClient.analyzeMedicineInfoBatch(medicineInfoBatch);
 
       sendEvent("stage", {
         stage: 3,
@@ -1673,7 +1855,7 @@ JSON 형식으로만 응답:
 
       const analysisResult: any = await geminiClient.analyzeAllDrugInteractions(
         drugDetails,
-        userProfile
+        userProfile,
       );
 
       // 네트워크 도표용 interactions 변환
@@ -1708,7 +1890,8 @@ JSON 형식으로만 응답:
       (analysisResult.synergisticEffects || []).forEach((effect: any) => {
         const medicineIds = effect.drugs
           .map(
-            (drugName: string) => medicines.find((m) => m.name === drugName)?.id
+            (drugName: string) =>
+              medicines.find((m) => m.name === drugName)?.id,
           )
           .filter(Boolean);
         if (medicineIds.length >= 2) {
@@ -1765,10 +1948,10 @@ JSON 형식으로만 응답:
             overallScore: analysisResult.overallScore,
             scoreReason: analysisResult.scoreReason,
           },
-          dataSources
+          dataSources,
         )
         .catch((e) =>
-          console.warn("[MedicineSectionCache] safety 저장 실패:", e.message)
+          console.warn("[MedicineSectionCache] safety 저장 실패:", e.message),
         );
 
       // 2. 상호작용 (약물 조합만)
@@ -1783,13 +1966,13 @@ JSON 형식으로만 응답:
             cautionCombinations: analysisResult.cautionCombinations || [],
             synergisticEffects: analysisResult.synergisticEffects || [],
           },
-          dataSources
+          dataSources,
         )
         .catch((e) =>
           console.warn(
             "[MedicineSectionCache] interactions 저장 실패:",
-            e.message
-          )
+            e.message,
+          ),
         );
 
       // 3. 복용 가이드 (약물 + 연령대)
@@ -1801,10 +1984,10 @@ JSON 형식으로만 응답:
           {
             actionGuide: analysisResult.actionGuide || [],
           },
-          dataSources
+          dataSources,
         )
         .catch((e) =>
-          console.warn("[MedicineSectionCache] guide 저장 실패:", e.message)
+          console.warn("[MedicineSectionCache] guide 저장 실패:", e.message),
         );
 
       // 4. 대안 추천 (약물 + 연령대)
@@ -1816,13 +1999,13 @@ JSON 형식으로만 응답:
           {
             alternatives: analysisResult.alternatives || [],
           },
-          dataSources
+          dataSources,
         )
         .catch((e) =>
           console.warn(
             "[MedicineSectionCache] alternatives 저장 실패:",
-            e.message
-          )
+            e.message,
+          ),
         );
 
       // 5. 한줄 요약 (약물 + 연령대 + 성별)
@@ -1835,10 +2018,10 @@ JSON 형식으로만 응답:
             actionSummary: analysisResult.actionSummary,
             summary: analysisResult.summary,
           },
-          dataSources
+          dataSources,
         )
         .catch((e) =>
-          console.warn("[MedicineSectionCache] summary 저장 실패:", e.message)
+          console.warn("[MedicineSectionCache] summary 저장 실패:", e.message),
         );
 
       // 기존 전체 분석 결과 캐시 저장 (연령대로 저장) - 호환성 유지

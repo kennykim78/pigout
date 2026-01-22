@@ -17,8 +17,10 @@ const MedicineAdd = () => {
 
   // 통합 검색 상태
   const [searchKeyword, setSearchKeyword] = useState("");
-  const [searchResults, setSearchResults] = useState([]);
-  const [searchResultType, setSearchResultType] = useState(null); // 'medicine' | 'healthFood' | 'unrelated'
+  const [searchResults, setSearchResults] = useState([]); // 기존 호환성 유지
+  const [medicineResults, setMedicineResults] = useState([]); // 🆕 의약품 결과
+  const [healthFoodResults, setHealthFoodResults] = useState([]); // 🆕 건강기능식품 결과
+  const [searchResultType, setSearchResultType] = useState(null); // 'medicine' | 'healthFood' | 'both' | 'unrelated'
   const [searchErrorMessage, setSearchErrorMessage] = useState(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [displayCount, setDisplayCount] = useState(30);
@@ -84,7 +86,7 @@ const MedicineAdd = () => {
                 }
               },
               "image/jpeg",
-              quality
+              quality,
             );
           };
 
@@ -105,6 +107,8 @@ const MedicineAdd = () => {
     setDisplayCount(30);
     setSearchErrorMessage(null);
     setSearchResultType(null);
+    setMedicineResults([]);
+    setHealthFoodResults([]);
 
     try {
       console.log("[통합 검색] 키워드:", searchKeyword);
@@ -114,21 +118,38 @@ const MedicineAdd = () => {
       // 비관련 키워드
       if (!response.success || response.type === "unrelated") {
         setSearchErrorMessage(
-          response.message || "의약품 또는 건강기능식품만 검색 가능합니다."
+          response.message || "의약품 또는 건강기능식품만 검색 가능합니다.",
         );
         setSearchResults([]);
         setSearchResultType("unrelated");
+        setMedicineResults([]);
+        setHealthFoodResults([]);
         return;
       }
 
-      // 검색 결과 설정
+      // 🆕 두 카테고리 모두 반환된 경우 (both)
+      if (response.type === "both") {
+        setMedicineResults(response.medicineResults || []);
+        setHealthFoodResults(response.healthFoodResults || []);
+        setSearchResults([]); // deprecated
+        setSearchResultType("both");
+        return;
+      }
+
+      // 단일 카테고리 결과 (기존 로직)
       setSearchResults(response.results || []);
+      setMedicineResults(response.medicineResults || response.results || []);
+      setHealthFoodResults(response.healthFoodResults || []);
       setSearchResultType(response.type); // 'medicine' or 'healthFood'
 
       // 100개 이상 결과 알럿
-      if (response.results?.length >= 100) {
+      const totalCount =
+        (response.medicineResults?.length || 0) +
+        (response.healthFoodResults?.length || 0) +
+        (response.results?.length || 0);
+      if (totalCount >= 100) {
         alert(
-          "검색결과가 100개 이상입니다.\n정확한 명칭이나, 제조사 등 세부적으로 검색바랍니다."
+          "검색결과가 100개 이상입니다.\n정확한 명칭이나, 제조사 등 세부적으로 검색바랍니다.",
         );
       }
     } catch (error) {
@@ -313,37 +334,142 @@ const MedicineAdd = () => {
           <div className="medicine__results">
             {isLoading ? (
               <p className="medicine__loading">검색 중...</p>
-            ) : searchResults.length === 0 ? (
+            ) : searchResultType === "both" ? (
+              /* 🆕 두 카테고리 모두 표시 (제조사/질병 검색) */
+              <>
+                {/* 의약품 섹션 */}
+                {medicineResults.length > 0 && (
+                  <div className="medicine__section">
+                    <h3 className="medicine__section-title">
+                      💊 의약품 ({medicineResults.length}건)
+                    </h3>
+                    <ul className="medicine__result-list">
+                      {medicineResults
+                        .slice(0, displayCount)
+                        .map((item, idx) => (
+                          <li
+                            key={item.itemSeq || `med-${idx}`}
+                            className="medicine__result-item"
+                            onClick={() => handleAddMedicine(item)}
+                          >
+                            <div className="medicine__result-info">
+                              <h4>{item.itemName}</h4>
+                              <p>{item.entpName}</p>
+                            </div>
+                            <button
+                              className="medicine__add-item-btn"
+                              disabled={isAdding}
+                            >
+                              {isAdding ? "..." : "+"}
+                            </button>
+                          </li>
+                        ))}
+                    </ul>
+                    {displayCount < medicineResults.length && (
+                      <button
+                        className="medicine__load-more"
+                        onClick={() => setDisplayCount((prev) => prev + 30)}
+                      >
+                        더보기 ({medicineResults.length - displayCount}개 남음)
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* 건강기능식품 섹션 */}
+                {healthFoodResults.length > 0 && (
+                  <div className="medicine__section">
+                    <h3 className="medicine__section-title">
+                      💚 건강기능식품 ({healthFoodResults.length}건)
+                    </h3>
+                    <div className="medicine__card-grid">
+                      {healthFoodResults
+                        .slice(0, displayCount)
+                        .map((item, idx) => (
+                          <div
+                            key={item.itemSeq || `hf-${idx}`}
+                            className="medicine__card"
+                            onClick={() => handleAddMedicine(item)}
+                          >
+                            {item.image && (
+                              <img
+                                src={item.image}
+                                alt={item.itemName}
+                                className="medicine__card-image"
+                              />
+                            )}
+                            <div className="medicine__card-info">
+                              <h4>{item.itemName}</h4>
+                              <p>{item.entpName}</p>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                    {displayCount < healthFoodResults.length && (
+                      <button
+                        className="medicine__load-more"
+                        onClick={() => setDisplayCount((prev) => prev + 30)}
+                      >
+                        더보기 ({healthFoodResults.length - displayCount}개
+                        남음)
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* 둘 다 없으면 */}
+                {medicineResults.length === 0 &&
+                  healthFoodResults.length === 0 && (
+                    <p className="medicine__no-results">
+                      검색 결과가 없습니다.
+                    </p>
+                  )}
+              </>
+            ) : searchResults.length === 0 &&
+              medicineResults.length === 0 &&
+              healthFoodResults.length === 0 ? (
               <p className="medicine__no-results">검색 결과가 없습니다.</p>
             ) : (
               <>
+                {/* 검색 결과 타입 표시 */}
+                {searchResultType && searchResultType !== "unrelated" && (
+                  <p className="medicine__result-type">
+                    {searchResultType === "medicine"
+                      ? "💊 의약품"
+                      : "💚 건강기능식품"}{" "}
+                    검색 결과
+                  </p>
+                )}
+
                 {/* 건강기능식품: 이미지 카드 형태 */}
                 {searchResultType === "healthFood" ? (
                   <div className="medicine__card-grid">
-                    {displayedResults.map((item, idx) => (
-                      <div
-                        key={item.itemSeq || idx}
-                        className="medicine__card"
-                        onClick={() => handleAddMedicine(item)}
-                      >
-                        {item.image && (
-                          <img
-                            src={item.image}
-                            alt={item.itemName}
-                            className="medicine__card-image"
-                          />
-                        )}
-                        <div className="medicine__card-info">
-                          <h4>{item.itemName}</h4>
-                          <p>{item.entpName}</p>
+                    {healthFoodResults
+                      .slice(0, displayCount)
+                      .map((item, idx) => (
+                        <div
+                          key={item.itemSeq || idx}
+                          className="medicine__card"
+                          onClick={() => handleAddMedicine(item)}
+                        >
+                          {item.image && (
+                            <img
+                              src={item.image}
+                              alt={item.itemName}
+                              className="medicine__card-image"
+                            />
+                          )}
+                          <div className="medicine__card-info">
+                            <h4>{item.itemName}</h4>
+                            <p>{item.entpName}</p>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
                   </div>
                 ) : (
                   /* 의약품: 텍스트 리스트 형태 */
                   <ul className="medicine__result-list">
-                    {displayedResults.map((item, idx) => (
+                    {medicineResults.slice(0, displayCount).map((item, idx) => (
                       <li
                         key={item.itemSeq || idx}
                         className="medicine__result-item"
@@ -365,12 +491,19 @@ const MedicineAdd = () => {
                 )}
 
                 {/* 더보기 버튼 */}
-                {displayCount < searchResults.length && (
+                {displayCount <
+                  (searchResultType === "healthFood"
+                    ? healthFoodResults.length
+                    : medicineResults.length) && (
                   <button
                     className="medicine__load-more"
                     onClick={() => setDisplayCount((prev) => prev + 30)}
                   >
-                    더보기 ({searchResults.length - displayCount}개 남음)
+                    더보기 (
+                    {(searchResultType === "healthFood"
+                      ? healthFoodResults.length
+                      : medicineResults.length) - displayCount}
+                    개 남음)
                   </button>
                 )}
               </>
