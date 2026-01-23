@@ -193,12 +193,13 @@ const MyStatus = () => {
       {/* 1. Header: Main Life Stats Card */}
       <header className="status-header">
         <div className="status-header__top">
+          <div></div>
           <h1>내 상태</h1>
           <button
             className="status-header__settings-btn"
             onClick={() => navigate("/settings")}
           >
-            <span className="material-symbols-rounded">settings</span> 설정
+            <span className="material-symbols-rounded">settings</span>
           </button>
         </div>
 

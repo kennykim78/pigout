@@ -14,7 +14,7 @@ export class RecommendationService {
   constructor(
     private readonly supabaseService: SupabaseService,
     private readonly configService: ConfigService,
-    private readonly imageService: ImageService
+    private readonly imageService: ImageService,
   ) {
     const geminiApiKey = this.configService.get<string>("GEMINI_API_KEY");
     if (geminiApiKey) {
@@ -40,7 +40,7 @@ export class RecommendationService {
   private generateCacheKey(
     ageGroup: string,
     gender: string,
-    diseases: string[]
+    diseases: string[],
   ): string {
     const sortedDiseases = [...diseases].sort().join(",") || "없음";
     return `${ageGroup}_${gender || "미설정"}_${sortedDiseases}`;
@@ -86,10 +86,10 @@ export class RecommendationService {
     this.logger.log(
       `[Recommendation] User: ${userId}, Age: ${
         userProfile?.age
-      }, Gender: ${gender}, Diseases: ${JSON.stringify(diseases)}`
+      }, Gender: ${gender}, Diseases: ${JSON.stringify(diseases)}`,
     );
     this.logger.log(
-      `[Recommendation] CacheKey: "${cacheKey}", Index: ${contentIndex}/30`
+      `[Recommendation] CacheKey: "${cacheKey}", Index: ${contentIndex}/30`,
     );
 
     // 2. 오늘 이 사용자가 이미 받은 추천이 있는지 확인 (개인 캐시)
@@ -102,7 +102,7 @@ export class RecommendationService {
 
     if (userToday) {
       this.logger.log(
-        `[User Cache Hit] ${userId} already has today's recommendation`
+        `[User Cache Hit] ${userId} already has today's recommendation`,
       );
       return userToday;
     }
@@ -121,7 +121,7 @@ export class RecommendationService {
     if (globalCache) {
       // 글로벌 캐시 히트! AI 호출 없이 반환
       this.logger.log(
-        `[Global Cache Hit] ✅ Key: ${cacheKey}, Index: ${contentIndex}`
+        `[Global Cache Hit] ✅ Key: ${cacheKey}, Index: ${contentIndex}`,
       );
 
       // 히트 카운트 증가
@@ -138,7 +138,7 @@ export class RecommendationService {
     } else {
       // 글로벌 캐시 미스 → AI 생성
       this.logger.log(
-        `[Global Cache Miss] 🔄 Generating Key: ${cacheKey}, Index: ${contentIndex}`
+        `[Global Cache Miss] 🔄 Generating Key: ${cacheKey}, Index: ${contentIndex}`,
       );
 
       const { data: medicines } = await client
@@ -149,7 +149,7 @@ export class RecommendationService {
 
       recommendationContent = await this.generateDailyContent(
         userProfile,
-        medicines || []
+        medicines || [],
       );
 
       // 글로벌 캐시 풀에 저장 (90일 만료 = 분기별 갱신)
@@ -165,7 +165,7 @@ export class RecommendationService {
           remedy_content: recommendationContent.remedy,
           exercise_content: recommendationContent.exercise,
           expires_at: new Date(
-            Date.now() + 90 * 24 * 60 * 60 * 1000
+            Date.now() + 90 * 24 * 60 * 60 * 1000,
           ).toISOString(),
           hit_count: 0,
         });
@@ -174,7 +174,7 @@ export class RecommendationService {
         this.logger.warn("Failed to save global cache", cacheError);
       } else {
         this.logger.log(
-          `[Global Cache Saved] ✅ Key: ${cacheKey}, Index: ${contentIndex}`
+          `[Global Cache Saved] ✅ Key: ${cacheKey}, Index: ${contentIndex}`,
         );
       }
     }
@@ -245,10 +245,10 @@ export class RecommendationService {
 - 복용 약물: ${medicineNames || "없음"}
 
 [요청 사항 - 간결하게 작성]
-- 설명은 핵심 위주로 작성하되, **오늘의 추천 음식은 반드시 구체적인 요리 혹은 레시피 중심(준비물, 조리법 등 요소 포함)**으로 추천하세요.
+- **중요**: 오늘의 추천 음식 설명에는 **절대로 레시피, 조리법, 재료 목록을 포함하지 마세요.** 오직 음식의 효능과 추천 이유만 1-2문장으로 간단히 작성하세요.
 - 민간요법의 설명은 재미있고 유익하게 **3~4문장 정도로 평소보다 길게** 작성하세요.
 
-1. **오늘의 추천 음식**: 사용자의 질병/약물과 상충하지 않는 건강 요리(Dish/Recipe) 1가지.
+1. **오늘의 추천 음식**: 사용자의 질병/약물과 상충하지 않는 건강 요리(Dish) 1가지.
 2. **세계의 민간요법**: **${randomCountry}**의 민간요법 1가지. 유래나 구체적인 방법을 포함하여 재미있게.
 3. **오늘의 추천 운동**: **"${randomExerciseCategory}"** 카테고리에서, 구체적인 운동 1가지. (걷기/달리기 제외)
 
@@ -256,8 +256,8 @@ export class RecommendationService {
 {
   "food": {
     "name": "요리명",
-    "summary": "요리의 특징과 추천 이유를 포함한 1-2문장",
-    "searchKeyword": "요리 레시피 검색 키워드"
+    "summary": "추천 이유와 효능 (레시피 제외)",
+    "searchKeyword": "요리 검색 키워드"
   },
   "remedy": {
     "country": "${randomCountry}",
@@ -292,18 +292,15 @@ JSON만 출력하세요.
       ]);
 
       // 최상위 로직 수행 (실제 URL 찾기 및 이미지 매칭)
-      const remedyKeyword =
-        parsed.remedy?.searchKeyword ||
-        parsed.remedy?.country + " " + parsed.remedy?.title;
-
+      // ⚠️ 민간요법은 이미지/링크 미제공으로 변경 (빈 객체 반환)
       const [foodResult, exerciseResult, remedyResult] = await Promise.all([
         this.generateContentResult(foodKeyword, translatedFood, "food"),
         this.generateContentResult(
           exerciseKeyword,
           translatedExercise,
-          "exercise"
+          "exercise",
         ),
-        this.generateRemedyContentResult(remedyKeyword), // remedy는 Google 검색(블로그/기사)
+        Promise.resolve({ imageUrl: "", link: "", videoId: null }), // 민간요법 미디어 생략
       ]);
 
       // 🏳️ 국가 국기 매핑
@@ -380,17 +377,17 @@ JSON만 출력하세요.
   private async generateContentResult(
     keyword: string,
     englishKeyword: string,
-    type: "food" | "exercise"
+    type: "food" | "exercise",
   ): Promise<{ imageUrl: string; link: string; videoId: string | null }> {
     const searchKeyword =
       type === "exercise" ? `${keyword} 운동법` : `${keyword} 레시피`;
 
     const defaultLinks = {
       food: `https://www.youtube.com/results?search_query=${encodeURIComponent(
-        keyword + " 레시피"
+        keyword + " 레시피",
       )}`,
       exercise: `https://www.youtube.com/results?search_query=${encodeURIComponent(
-        keyword + " 운동법"
+        keyword + " 운동법",
       )}`,
     };
 
@@ -404,9 +401,8 @@ JSON만 출력하세요.
     try {
       // 1. YouTube 전용 검색 시도
       this.logger.log(`[Youtube] Searching for: ${searchKeyword}`);
-      const ytResult = await this.imageService.searchYoutubeContent(
-        searchKeyword
-      );
+      const ytResult =
+        await this.imageService.searchYoutubeContent(searchKeyword);
 
       if (ytResult && ytResult.link && ytResult.imageUrl) {
         this.logger.log(`[Youtube] Found: ${ytResult.link}`);
@@ -415,7 +411,7 @@ JSON만 출력하세요.
         // 썸네일을 우리 Supabase Storage에 최적화하여 업로드
         const optimizedImageUrl = await this.imageService.processAndUploadImage(
           ytResult.imageUrl,
-          `${type}_yt_${Date.now()}`
+          `${type}_yt_${Date.now()}`,
         );
 
         return {
@@ -431,7 +427,7 @@ JSON만 출력하세요.
       let imageUrl = "";
       // Fallback: 구글 검색으로 전환
       const fallbackLink = `https://www.google.com/search?q=${encodeURIComponent(
-        searchKeyword
+        searchKeyword,
       )}`;
 
       // OG 이미지 또는 Unsplash 이미지로 폴백
@@ -442,7 +438,7 @@ JSON만 출력하세요.
           imageUrl =
             (await this.imageService.processAndUploadImage(
               ogImageUrl,
-              `${type}_og_${Date.now()}`
+              `${type}_og_${Date.now()}`,
             )) || "";
         }
       }
@@ -452,14 +448,13 @@ JSON만 출력하세요.
           type === "exercise"
             ? `${englishKeyword} workout`
             : `${englishKeyword} food`;
-        const unsplashUrl = await this.imageService.searchUnsplash(
-          unsplashKeyword
-        );
+        const unsplashUrl =
+          await this.imageService.searchUnsplash(unsplashKeyword);
         if (unsplashUrl) {
           imageUrl =
             (await this.imageService.processAndUploadImage(
               unsplashUrl,
-              `${type}_unsplash_${Date.now()}`
+              `${type}_unsplash_${Date.now()}`,
             )) || "";
         }
       }
@@ -476,11 +471,11 @@ JSON만 출력하세요.
    * YouTube 검색을 하지 않고 Google 검색으로 블로그/기사 링크를 찾음
    */
   private async generateRemedyContentResult(
-    keyword: string
+    keyword: string,
   ): Promise<{ imageUrl: string; link: string; videoId: string | null }> {
     const searchKeyword = `${keyword} 효능`;
     const fallbackLink = `https://www.google.com/search?q=${encodeURIComponent(
-      searchKeyword
+      searchKeyword,
     )}`;
 
     try {
@@ -501,7 +496,7 @@ JSON만 출력하세요.
           imageUrl =
             (await this.imageService.processAndUploadImage(
               ogImageUrl,
-              `remedy_og_${Date.now()}`
+              `remedy_og_${Date.now()}`,
             )) || "";
           this.logger.log(`[Remedy] OG Image: ${imageUrl || "none"}`);
         }
@@ -548,7 +543,7 @@ JSON만 출력하세요.
     // 2. 캐시 미스 → 7일간 분석 데이터 집계
     this.logger.log("[Food Ranking] Cache miss, aggregating...");
     const sevenDaysAgo = new Date(
-      Date.now() - 7 * 24 * 60 * 60 * 1000
+      Date.now() - 7 * 24 * 60 * 60 * 1000,
     ).toISOString();
 
     const { data: analyses, error } = await client
@@ -601,12 +596,12 @@ JSON만 출력하세요.
     const now = new Date();
     const startOfYear = new Date(now.getFullYear(), 0, 1);
     const days = Math.floor(
-      (now.getTime() - startOfYear.getTime()) / (24 * 60 * 60 * 1000)
+      (now.getTime() - startOfYear.getTime()) / (24 * 60 * 60 * 1000),
     );
     const weekNumber = Math.ceil((days + startOfYear.getDay() + 1) / 7);
     const weekKey = `${now.getFullYear()}-${String(weekNumber).padStart(
       2,
-      "0"
+      "0",
     )}`;
 
     this.logger.log(`[Balance Game] Week key: ${weekKey}`);
@@ -726,7 +721,7 @@ JSON만 출력하세요.
     // 다음 주 월요일까지 유효
     const nextMonday = new Date();
     nextMonday.setDate(
-      nextMonday.getDate() + ((8 - nextMonday.getDay()) % 7 || 7)
+      nextMonday.getDate() + ((8 - nextMonday.getDay()) % 7 || 7),
     );
     nextMonday.setHours(0, 0, 0, 0);
 

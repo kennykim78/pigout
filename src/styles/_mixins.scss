@@ -81,26 +81,23 @@
   .action-btn {
     width: 40px;
     height: 40px;
-    background: none;
+    background: $color-black;
     border: none;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: $color-black; // #000 or #333
+    color: $color-white;
     transition: background-color 0.2s;
     border-radius: 50%;
     z-index: 10; // 제목보다 위에 위치
-
-    &:hover {
-      background-color: rgba(0, 0, 0, 0.05);
-    }
 
     span.material-symbols-rounded,
     svg {
       font-size: 24px;
       width: 24px;
       height: 24px;
+      color: $color-white;
     }
   }
 
@@ -117,5 +114,6 @@
     transform: translateX(-50%);
     white-space: nowrap;
     text-align: center;
+    top:20px;
   }
 }

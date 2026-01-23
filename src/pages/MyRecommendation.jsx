@@ -58,7 +58,7 @@ const PigRanking = () => {
 
   const loadRanking = async () => {
     try {
-      const data = await getFoodRanking(5);
+      const data = await getFoodRanking(3); // 🔥 Top 3로 제한
       setRankings(data || []);
     } catch (error) {
       console.error("Failed to load ranking:", error);
@@ -137,7 +137,7 @@ const PigRanking = () => {
     <div className="pig-ranking-section">
       {/* 랭킹 카드 */}
       <div className="ranking-card">
-        <h3 className="section-title">🔥 이번 주 인기 음식 TOP 5</h3>
+        <h3 className="section-title">🔥 이번 주 인기 음식 TOP 3</h3>
         {loadingRanking ? (
           <div className="loading-placeholder">불러오는 중...</div>
         ) : rankings.length > 0 ? (
@@ -290,10 +290,7 @@ const MyRecommendation = () => {
   return (
     <div className="recommendation-page">
       <header className="page-header">
-        <h1>내 추천</h1>
-        <p className="date-label">
-          {new Date(data.date).toLocaleDateString()} 오늘의 큐레이션
-        </p>
+        <h1>오늘, 추천</h1>
       </header>
 
       <div className="cards-container">
@@ -336,12 +333,7 @@ const MyRecommendation = () => {
             <span className="icon">🌍</span>
             <h2>세계의 민간요법</h2>
           </div>
-          <MediaContent
-            videoId={remedy.videoId}
-            imageUrl={remedy.imageUrl}
-            title={remedy.title}
-            relatedLink={remedy.relatedLink}
-          />
+          {/* ⚠️ 민간요법 이미지/링크 제외 요청 반영 */}
           <div className="card-body">
             <div className="country-badge">
               {remedy.flag && <span className="flag">{remedy.flag}</span>}
