@@ -157,17 +157,6 @@
     }
   }
 
-  .medicine__result-type {
-    font-size: 14px;
-    color: $color-primary; // 강조색
-    font-weight: 700;
-    margin-bottom: 12px;
-    padding: 8px 12px;
-    background: rgba($color-primary, 0.1);
-    border-radius: 8px;
-    display: inline-block;
-  }
-
   .medicine__search-error {
     background: #fff5f5;
     color: #fa5252;

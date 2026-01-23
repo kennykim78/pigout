@@ -98,7 +98,7 @@ export class GeminiClient {
   private async callWithRestApi(
     model: string,
     parts: any[],
-    apiKey?: string
+    apiKey?: string,
   ): Promise<string> {
     // Rate limiting 적용
     await this.throttleRequest();
@@ -149,7 +149,7 @@ export class GeminiClient {
 
   async analyzeImageForFood(
     imageBase64: string,
-    retries = 2
+    retries = 2,
   ): Promise<{
     isValid: boolean;
     category: "food" | "medicine" | "supplement" | "invalid";
@@ -206,7 +206,7 @@ JSON 형식으로만 응답:
         } catch (sdkError) {
           console.log(
             `Vision SDK 오류, REST API 시도 (${attempt + 1}/${retries + 1}):`,
-            sdkError.message
+            sdkError.message,
           );
           // Fallback: direct v1 REST
           rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -221,7 +221,7 @@ JSON 형식으로만 응답:
         lastError = error;
         console.error(
           `Gemini 이미지 분석 실패 (시도 ${attempt + 1}/${retries + 1}):`,
-          error.message
+          error.message,
         );
 
         if (attempt < retries) {
@@ -236,7 +236,7 @@ JSON 형식으로만 응답:
     throw new Error(
       `Gemini image analysis failed after ${retries + 1} attempts: ${
         lastError?.message
-      }`
+      }`,
     );
   }
 
@@ -248,7 +248,7 @@ JSON 형식으로만 응답:
    */
   async analyzeMedicineImage(
     imageBase64: string,
-    retries = 2
+    retries = 2,
   ): Promise<{
     success: boolean;
     medicines: Array<{
@@ -342,7 +342,7 @@ JSON 형식으로만 응답:
             `[약품 이미지 분석] SDK 오류, REST API 시도 (${attempt + 1}/${
               retries + 1
             }):`,
-            sdkError.message
+            sdkError.message,
           );
           // Fallback: direct v1 REST
           rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -353,14 +353,14 @@ JSON 형식으로만 응답:
 
         const parsed = this.extractJsonObject(rawText);
         console.log(
-          `[약품 이미지 분석] 성공: ${parsed.totalCount}개 약품 인식`
+          `[약품 이미지 분석] 성공: ${parsed.totalCount}개 약품 인식`,
         );
         return parsed;
       } catch (error) {
         lastError = error;
         console.error(
           `[약품 이미지 분석] 실패 (시도 ${attempt + 1}/${retries + 1}):`,
-          error.message
+          error.message,
         );
 
         if (attempt < retries) {
@@ -419,7 +419,7 @@ JSON 형식으로만 응답:
     diseases: string[],
     nutritionData?: any,
     publicData?: any,
-    cachedGeneralInfo?: any // [New] 캐시된 일반 분석 정보
+    cachedGeneralInfo?: any, // [New] 캐시된 일반 분석 정보
   ): Promise<{
     suitabilityScore: number;
     pros: string[];
@@ -544,7 +544,7 @@ JSON 형식으로만 응답:
           console.log(
             `SDK 오류, REST API로 재시도 (시도 ${attempt + 1}/${
               maxRetries + 1
-            })...`
+            })...`,
           );
           rawText = await this.callWithRestApi("gemini-2.5-flash", [
             { text: prompt },
@@ -555,7 +555,7 @@ JSON 형식으로만 응답:
         lastError = error;
         console.error(
           `Gemini 분석 실패 (시도 ${attempt + 1}/${maxRetries + 1}):`,
-          error.message
+          error.message,
         );
 
         if (attempt < maxRetries) {
@@ -579,7 +579,7 @@ JSON 형식으로만 응답:
         diseases.length > 0
           ? [
               `${diseases.join(
-                ", "
+                ", ",
               )} 질환이 있으시다면 섭취량에 주의가 필요합니다.`,
               "과도한 섭취는 피하시는 것이 좋습니다.",
             ]
@@ -620,7 +620,7 @@ JSON 형식으로만 응답:
       caution_foods: string[];
       dietary_reason: string;
     }>,
-    userProfile?: { age?: number; gender?: string }
+    userProfile?: { age?: number; gender?: string },
   ): Promise<{
     suitabilityScore: number;
     briefSummary: string;
@@ -678,8 +678,8 @@ JSON 형식으로만 응답:
             userProfile.age < 18
               ? "소아/청소년"
               : userProfile.age >= 65
-              ? "고령자"
-              : "성인";
+                ? "고령자"
+                : "성인";
           patientInfo = `\n환자 정보: ${userProfile.age}세, ${genderKo} (${ageGroup})`;
         }
 
@@ -728,7 +728,7 @@ JSON 형식:
           console.log(
             `quickAIAnalysis SDK 오류, REST API로 재시도 (시도 ${attempt + 1}/${
               maxRetries + 1
-            })...`
+            })...`,
           );
           rawText = await this.callWithRestApi("gemini-2.5-flash", [
             { text: prompt },
@@ -745,7 +745,7 @@ JSON 형식:
         lastError = error;
         console.error(
           `quickAIAnalysis 실패 (시도 ${attempt + 1}/${maxRetries + 1}):`,
-          error.message
+          error.message,
         );
 
         if (attempt < maxRetries) {
@@ -767,7 +767,7 @@ JSON 형식:
   async generateDetailedAnalysis(
     foodName: string,
     diseases: string[],
-    nutritionData?: any
+    nutritionData?: any,
   ): Promise<{
     pros: string[];
     cons: string[];
@@ -883,7 +883,7 @@ JSON 포맷:
    */
   async generateGeneralFoodInfo(
     foodName: string,
-    nutritionData?: any
+    nutritionData?: any,
   ): Promise<{
     general_benefit: string[];
     general_harm: string[];
@@ -962,7 +962,7 @@ JSON 포맷:
       // 점수가 없으면 기본값 설정
       if (!jsonResult.final_score) {
         jsonResult.final_score = this.calculateScoreFromLevel(
-          jsonResult.interaction_assessment?.level || "insufficient_data"
+          jsonResult.interaction_assessment?.level || "insufficient_data",
         );
       }
 
@@ -993,7 +993,7 @@ JSON 포맷:
    */
   private async callWithRetry(
     fn: () => Promise<string>,
-    maxRetries: number = 1
+    maxRetries: number = 1,
   ): Promise<string> {
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
@@ -1022,7 +1022,7 @@ JSON 포맷:
           process.env.GEMINI_API_KEY_BACKUP
         ) {
           console.warn(
-            `[Gemini] 인증/권한 오류 감지 (status=${status}) - 백업 키로 전환 시도`
+            `[Gemini] 인증/권한 오류 감지 (status=${status}) - 백업 키로 전환 시도`,
           );
           if (this.switchToBackupKey()) {
             try {
@@ -1064,7 +1064,7 @@ JSON 포맷:
           console.warn(
             `[Gemini] 분당 요청 제한 – ${delay.toFixed(0)}ms 후 재시도 (${
               attempt + 1
-            }/${maxRetries})`
+            }/${maxRetries})`,
           );
           await new Promise((resolve) => setTimeout(resolve, delay));
           continue;
@@ -1079,8 +1079,8 @@ JSON 포맷:
         console.warn(
           `[Gemini] 요청 실패: status=${status}, attempt=${attempt}, msg=${errorMsg.substring(
             0,
-            100
-          )}`
+            100,
+          )}`,
         );
         throw error;
       }
@@ -1096,7 +1096,7 @@ JSON 포맷:
       healthFunctionalFoods?: any;
       diseaseInfo?: any;
     },
-    userProfile?: { age?: number; gender?: string }
+    userProfile?: { age?: number; gender?: string },
   ): Promise<{
     components: Array<{ name: string; amount: string; description: string }>;
     riskFactors: {
@@ -1192,7 +1192,7 @@ JSON만 반환:
     }>,
     diseases: string[],
     userProfile?: { age?: number; gender?: string },
-    publicInteractionWarnings?: string[] // 🆕 파싱된 공공데이터 경고
+    publicInteractionWarnings?: string[], // 🆕 파싱된 공공데이터 경고
   ): Promise<{
     interactions: Array<{
       medicine_name: string;
@@ -1212,8 +1212,8 @@ JSON만 반환:
             userProfile.gender === "male"
               ? "남성"
               : userProfile.gender === "female"
-              ? "여성"
-              : ""
+                ? "여성"
+                : ""
           }`
         : "정보 없음";
       const components = foodAnalysis.components || [];
@@ -1223,7 +1223,7 @@ JSON만 반환:
       const warningContext =
         publicInteractionWarnings && publicInteractionWarnings.length > 0
           ? `\n🚨 [식약처 공공데이터 경고 (최우선 반영 필수)]:\n${publicInteractionWarnings.join(
-              "\n"
+              "\n",
             )}\n(위 경고에 해당하는 약물은 반드시 risk_level을 'danger' 또는 'caution'으로 설정하세요.)`
           : "";
 
@@ -1311,7 +1311,7 @@ ${medicinesSummary
         // 429 할당량 소진 시 기본 안전 응답 반환
         if (sdkError.message?.includes("429") || sdkError.status === 429) {
           console.warn(
-            "[analyzeDrugFoodInteractions] 429 에러 - 안전 기본 응답 반환"
+            "[analyzeDrugFoodInteractions] 429 에러 - 안전 기본 응답 반환",
           );
           return {
             interactions: drugDetails.map((drug) => ({
@@ -1331,7 +1331,7 @@ ${medicinesSummary
 
         console.warn(
           "[analyzeDrugFoodInteractions] SDK 실패, REST API로 폴백:",
-          sdkError.message
+          sdkError.message,
         );
         try {
           rawText = await this.callWithRetry(async () => {
@@ -1343,7 +1343,7 @@ ${medicinesSummary
           // V1도 실패 시 기본 안전 응답
           if (v1Error.message?.includes("429") || v1Error.status === 429) {
             console.warn(
-              "[analyzeDrugFoodInteractions] V1도 429 에러 - 안전 기본 응답 반환"
+              "[analyzeDrugFoodInteractions] V1도 429 에러 - 안전 기본 응답 반환",
             );
             return {
               interactions: drugDetails.map((drug) => ({
@@ -1376,7 +1376,7 @@ ${medicinesSummary
           recommendation: interaction.recommendation,
           medicines: interaction.medicines || [interaction.medicine_name],
           food_components: interaction.food_components || [],
-        })
+        }),
       );
 
       return {
@@ -1410,7 +1410,7 @@ ${medicinesSummary
     foodName: string,
     foodAnalysis: any,
     interactionAnalysis: any,
-    diseases: string[]
+    diseases: string[],
   ): Promise<{
     suitabilityScore: number;
     briefSummary: string;
@@ -1546,7 +1546,7 @@ JSON 형식으로만 응답:
     foodName: string,
     finalAnalysis: any,
     recipeData: any,
-    diseases: string[]
+    diseases: string[],
   ): Promise<string[]> {
     try {
       const diseaseList = diseases.length > 0 ? diseases.join(", ") : "없음";
@@ -1666,7 +1666,7 @@ JSON 형식으로만 응답:
       needDetailedRecipes?: boolean;
       publicDataFailed?: boolean;
     },
-    userProfile?: { age?: number; gender?: string }
+    userProfile?: { age?: number; gender?: string },
   ): Promise<{
     finalAnalysis: {
       pros: string[];
@@ -1699,8 +1699,8 @@ JSON 형식으로만 응답:
             userProfile.gender === "male"
               ? "남성"
               : userProfile.gender === "female"
-              ? "여성"
-              : ""
+                ? "여성"
+                : ""
           }`
         : "정보 없음";
       const drugList =
@@ -1719,7 +1719,7 @@ JSON 형식으로만 응답:
       }
 - 약물 상호작용: ${interactionAnalysis.interactions?.length || 0}건 (위험 ${
         interactionAnalysis.interactions?.filter(
-          (i: any) => i.risk_level === "danger"
+          (i: any) => i.risk_level === "danger",
         ).length || 0
       }건)
 
@@ -1828,7 +1828,7 @@ JSON 출력:
    */
   async analyzeAllDrugInteractions(
     drugDetails: any[],
-    userProfile?: { age?: number; gender?: string }
+    userProfile?: { age?: number; gender?: string },
   ): Promise<{
     overallSafety: "safe" | "caution" | "danger";
     overallScore: number;
@@ -1917,6 +1917,19 @@ ${JSON.stringify(drugDetails, null, 2)}
       "icon": "❗" | "⚠️" | "🔄"
     }
   ],
+
+  "wellnessGuide": [
+    {
+      "title": "생활 수칙",
+      "content": "현재 복용 중인 약물을 고려한 생활 가이드 (1문장)",
+      "icon": "daily"
+    },
+    {
+      "title": "음식 조언",
+      "content": "도움이 되거나 피해야 할 음식 조언",
+      "icon": "food"
+    }
+  ],
   
   "actionGuide": [
     {
@@ -1928,11 +1941,12 @@ ${JSON.stringify(drugDetails, null, 2)}
   
   "alternatives": [
     {
-      "currentItem": "현재 복용 중인 약물/건기식",
-      "alternativeType": "medicine" | "supplement" | "food",
-      "alternative": "대체 가능한 옵션",
-      "reason": "대체 이유 (1문장)",
-      "icon": "🔁" | "🌿" | "🥗"
+      "alternative": "비타민D", // ⚠️ 중요: 영양소/성분명만 정확하게 기재 (설명 불가)
+      "chemName": "Vitamin D", // 영문 성분명
+      "reason": "약물로 인한 결핍 보충",
+      "dailyDose": "1일 1000IU",
+      "recommendationType": "supplement", // supplement | food | lifestyle
+      "tags": ["골다공증 예방", "면역력"]
     }
   ],
   
@@ -1958,11 +1972,10 @@ ${JSON.stringify(drugDetails, null, 2)}
 ---
 
 # 중요 규칙
-1. keyInteractions는 해당되는 것만 표시 (위험/주의/중립)
-2. alternatives는 최대 3개까지만 제시
-3. actionSummary는 사용자가 바로 행동할 수 있는 1문장
-4. 불확실한 경우 보수적으로 판단 (안전 우선)
-5. JSON 형식으로만 응답`;
+1. **내용 풍부화**: 등록된 약물이 적거나 상호작용이 없더라도 'wellnessGuide'와 'recommendations'를 통해 유용한 건강 정보를 충분히 제공하세요.
+2. **영양제 추천 명확화**: 'alternatives'의 'alternative' 필드에는 "비타민C", "오메가3", "마그네슘" 처럼 **핵심 성분명**만 적으세요. 문장으로 쓰지 마세요.
+3. **긍정적 피드백**: 문제가 없는 경우 "관리가 아주 잘 되고 있습니다" 같은 긍정적 멘트를 포함하세요.
+4. JSON 형식으로만 응답하세요.`;
 
       let rawText: string;
       let lastError: any;
@@ -1981,14 +1994,14 @@ ${JSON.stringify(drugDetails, null, 2)}
           console.error(
             `[analyzeAllDrugInteractions] 시도 ${attempt} 실패:`,
             status,
-            apiError.message
+            apiError.message,
           );
 
           // 503 (Service Unavailable) 또는 429 (Rate Limit) 에러 시 재시도
           if ((status === 503 || status === 429) && attempt < 3) {
             const waitTime = Math.pow(2, attempt) * 1000; // 2초, 4초, 8초
             console.warn(
-              `[analyzeAllDrugInteractions] ${waitTime}ms 대기 후 재시도...`
+              `[analyzeAllDrugInteractions] ${waitTime}ms 대기 후 재시도...`,
             );
             await new Promise((resolve) => setTimeout(resolve, waitTime));
             continue;
@@ -1996,7 +2009,7 @@ ${JSON.stringify(drugDetails, null, 2)}
 
           // 마지막 시도 실패 또는 재시도 불가능한 에러 - 안전 기본 응답 반환
           console.warn(
-            "[analyzeAllDrugInteractions] 모든 시도 실패 - 안전 기본 응답 반환"
+            "[analyzeAllDrugInteractions] 모든 시도 실패 - 안전 기본 응답 반환",
           );
           return {
             overallSafety: "caution" as const,
@@ -2012,8 +2025,8 @@ ${JSON.stringify(drugDetails, null, 2)}
                         status === 503
                           ? "서버 과부하"
                           : status === 429
-                          ? "API 한도 초과"
-                          : "서비스 오류"
+                            ? "API 한도 초과"
+                            : "서비스 오류"
                       }). 안전을 위해 의사 또는 약사와 상담하세요.`,
                       recommendation:
                         "복용 전 반드시 의료 전문가와 상담하세요.",
@@ -2045,7 +2058,7 @@ ${JSON.stringify(drugDetails, null, 2)}
    */
   async generateMedicineInfo(
     productName: string,
-    numOfRows: number = 5
+    numOfRows: number = 5,
   ): Promise<any[]> {
     try {
       console.log(`[AI] 의약품/건강기능식품 정보 생성: ${productName}`);
@@ -2055,7 +2068,7 @@ ${JSON.stringify(drugDetails, null, 2)}
 
 이 제품과 관련된 의약품 또는 건강기능식품 정보를 ${Math.min(
         numOfRows,
-        5
+        5,
       )}개 생성해주세요.
 실제로 존재하는 제품명과 유사하게 생성하되, 정확한 정보를 제공해주세요.
 
@@ -2131,7 +2144,7 @@ ${JSON.stringify(drugDetails, null, 2)}
    */
   async generateHealthFoodInfo(
     keyword: string,
-    numOfRows: number = 10
+    numOfRows: number = 10,
   ): Promise<any[]> {
     try {
       console.log(`[AI] 건강기능식품 정보 생성: ${keyword}`);
@@ -2143,7 +2156,7 @@ ${JSON.stringify(drugDetails, null, 2)}
 
 "${keyword}"과 관련된 실제 건강기능식품 정보를 ${Math.min(
         numOfRows,
-        10
+        10,
       )}개 생성해주세요.
 
 다음 JSON 배열 형식으로 응답하세요:
@@ -2217,7 +2230,7 @@ ${JSON.stringify(drugDetails, null, 2)}
    * @returns 'medicine' | 'healthFood' | 'unknown'
    */
   async classifyProductType(
-    keyword: string
+    keyword: string,
   ): Promise<"medicine" | "healthFood" | "unknown"> {
     try {
       console.log(`[AI] 제품 유형 분류: ${keyword}`);
@@ -2332,7 +2345,7 @@ ${JSON.stringify(drugDetails, null, 2)}
   async extractMedicineComponents(
     itemName: string,
     efcyQesitm?: string,
-    entpName?: string
+    entpName?: string,
   ): Promise<{
     components: Array<{ name: string; category: string; description: string }>;
     mainIngredient: string;
@@ -2417,7 +2430,7 @@ ${JSON.stringify(drugDetails, null, 2)}
    */
   async analyzeMedicineInfo(
     medicineName: string,
-    publicData?: any
+    publicData?: any,
   ): Promise<{
     name: string;
     efficacy: string;
@@ -2548,7 +2561,7 @@ JSON 형식으로만 응답:
    * @returns 분석된 약품 정보 배열
    */
   async analyzeMedicineInfoBatch(
-    medicines: Array<{ name: string; publicData?: any }>
+    medicines: Array<{ name: string; publicData?: any }>,
   ): Promise<
     Array<{
       name: string;
@@ -2579,8 +2592,8 @@ JSON 형식으로만 응답:
             components: [],
             dataCompleteness: "partial" as const,
           };
-        })
-      )
+        }),
+      ),
     );
 
     console.log(`[AI] ${medicines.length}개 약품 분석 완료`);
@@ -2595,7 +2608,7 @@ JSON 형식으로만 응답:
    */
   async analyzeMedicineSchedule(
     medicineName: string,
-    publicData?: any
+    publicData?: any,
   ): Promise<{
     timesPerDay: number;
     timeSlots: Array<"morning" | "afternoon" | "evening">;
@@ -2694,7 +2707,7 @@ JSON 형식으로만 응답:
       } catch (error) {
         console.warn(
           "[AI] 복용 시간 분석 실패, REST API 재시도:",
-          error.message
+          error.message,
         );
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
           { text: prompt },
@@ -2845,7 +2858,7 @@ ${interactions.substring(0, 500)}
       const result = this.extractJsonObject(rawText);
 
       console.log(
-        `[AI 약 정보 강화] 성공: ${medicineData.itemName} - 카테고리: ${result.category}`
+        `[AI 약 정보 강화] 성공: ${medicineData.itemName} - 카테고리: ${result.category}`,
       );
 
       return {
@@ -2966,7 +2979,7 @@ ${interactions.substring(0, 500)}
       const result = this.extractJsonObject(rawText);
 
       console.log(
-        `[AI 질병 정보 강화] 성공: ${diseaseName} - 카테고리: ${result.category}`
+        `[AI 질병 정보 강화] 성공: ${diseaseName} - 카테고리: ${result.category}`,
       );
 
       return {
@@ -3015,7 +3028,7 @@ ${interactions.substring(0, 500)}
   async analyzeMedicineComprehensive(
     medicineName: string,
     entpName: string,
-    publicData?: any
+    publicData?: any,
   ): Promise<{
     mainIngredient: string;
     drugClass: string;
@@ -3174,7 +3187,7 @@ ${interactions.substring(0, 500)}
             params.userProfile,
             params.baseData.nutrition,
             params.diseases,
-            params.foodName
+            params.foodName,
           ),
           interactions: [],
           timing: {
@@ -3186,7 +3199,7 @@ ${interactions.substring(0, 500)}
         };
         console.log(
           `[AI 개인화] 약물 없음, 음식/질병 기반 권장량 계산:`,
-          baseResult.portion
+          baseResult.portion,
         );
         return baseResult;
       }
@@ -3262,7 +3275,7 @@ ${interactions.substring(0, 500)}
             params.userProfile,
             params.baseData.nutrition,
             params.diseases,
-            params.foodName
+            params.foodName,
           ),
         interactions: result.interactions || [],
         timing: result.timing || {
@@ -3279,7 +3292,7 @@ ${interactions.substring(0, 500)}
           params.userProfile,
           params.baseData.nutrition,
           params.diseases,
-          params.foodName
+          params.foodName,
         ),
         interactions: [],
         timing: {
@@ -3300,7 +3313,7 @@ ${interactions.substring(0, 500)}
     userProfile?: { age?: number; gender?: string },
     nutrition?: any,
     diseases?: string[],
-    foodName?: string
+    foodName?: string,
   ): { recommended: string; reason: string; adjustment: number } {
     let baseAdjustment = 1.0;
     let reasons: string[] = [];
@@ -3475,7 +3488,7 @@ ${interactions.substring(0, 500)}
 
       if (
         lowerDiseases.some(
-          (d) => d.includes("고혈압") || d.includes("hypertension")
+          (d) => d.includes("고혈압") || d.includes("hypertension"),
         )
       ) {
         if (nutrition?.sodium > 300) {
@@ -3495,7 +3508,7 @@ ${interactions.substring(0, 500)}
 
       if (
         lowerDiseases.some(
-          (d) => d.includes("고지혈") || d.includes("콜레스테롤")
+          (d) => d.includes("고지혈") || d.includes("콜레스테롤"),
         )
       ) {
         if (nutrition?.fat > 10) {

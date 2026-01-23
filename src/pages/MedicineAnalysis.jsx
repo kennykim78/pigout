@@ -362,7 +362,7 @@ const StackingCardsSection = ({
             <div className="overview-top">
               {renderDonutChart(
                 analysis.overallScore || 0,
-                analysis.overallSafety
+                analysis.overallSafety,
               )}
               <div className="overview-text">
                 <div
@@ -371,8 +371,8 @@ const StackingCardsSection = ({
                   {analysis.overallSafety === "safe"
                     ? "안심 복용"
                     : analysis.overallSafety === "caution"
-                    ? "주의 필요"
-                    : "위험 감지"}
+                      ? "주의 필요"
+                      : "위험 감지"}
                 </div>
                 <p className="overview-reason">{analysis.scoreReason}</p>
               </div>
@@ -413,6 +413,24 @@ const StackingCardsSection = ({
 
           <div className="horizontal-scroll-wrapper">
             <div className="interaction-list horizontal">
+              {/* 상호작용이 없고 wellnessGuide가 있는 경우 */}
+              {(!analysis.keyInteractions ||
+                analysis.keyInteractions.length === 0) &&
+                analysis.wellnessGuide?.map((guide, idx) => (
+                  <div key={`guide-${idx}`} className="wellness-card">
+                    <div className="wellness-card__header">
+                      <span className="wellness-card__icon">
+                        {guide.icon === "daily" ? "🌞" : "🥗"}
+                      </span>
+                      <span className="wellness-card__title">
+                        {guide.title}
+                      </span>
+                    </div>
+                    <p className="wellness-card__content">{guide.content}</p>
+                  </div>
+                ))}
+
+              {/* 기존 상호작용 리스트 */}
               {analysis.keyInteractions?.map((item, idx) => (
                 <div
                   key={idx}
@@ -435,12 +453,15 @@ const StackingCardsSection = ({
                   )}
                 </div>
               ))}
+
               {(!analysis.keyInteractions ||
-                analysis.keyInteractions.length === 0) && (
-                <div className="empty-state">
-                  <span>✨ 발견된 상호작용이 없습니다.</span>
-                </div>
-              )}
+                analysis.keyInteractions.length === 0) &&
+                (!analysis.wellnessGuide ||
+                  analysis.wellnessGuide.length === 0) && (
+                  <div className="empty-state">
+                    <span>✨ 발견된 상호작용이 없습니다.</span>
+                  </div>
+                )}
             </div>
           </div>
         </div>
@@ -488,14 +509,41 @@ const StackingCardsSection = ({
                 {analysis.alternatives?.map((alt, idx) => (
                   <div key={idx} className="alternative-card">
                     <div className="alternative-card__header">
-                      <span className="name">{alt.name}</span>
-                      <span className="type">
-                        {alt.type === "supplement" ? "영양제" : "식품"}
-                      </span>
+                      <div className="header-top">
+                        <span className="type-badge">
+                          {(alt.recommendationType || alt.type) === "supplement"
+                            ? "💊 영양제"
+                            : "🥗 식품"}
+                        </span>
+                        {alt.dailyDose && (
+                          <span className="dose-badge">{alt.dailyDose}</span>
+                        )}
+                      </div>
+                      <h3 className="name">
+                        {alt.alternative || alt.name || alt.currentItem}
+                      </h3>
+                      {alt.chemName && (
+                        <span className="chem-name">{alt.chemName}</span>
+                      )}
                     </div>
                     <p className="alternative-card__reason">{alt.reason}</p>
+                    {alt.tags && alt.tags.length > 0 && (
+                      <div className="alternative-card__tags">
+                        {alt.tags.map((tag, tIdx) => (
+                          <span key={tIdx} className="tag">
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
+                {(!analysis.alternatives ||
+                  analysis.alternatives.length === 0) && (
+                  <div className="empty-state">
+                    <span>추천할 대안이 없습니다.</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -613,7 +661,7 @@ const MedicineAnalysis = () => {
             status: idx === 0 ? "loading" : "waiting",
             message:
               idx === 0 ? data.message || "분석을 준비하고 있어요..." : "",
-          }))
+          })),
         );
         // 초기화
         setAnalysisResult({
@@ -627,9 +675,9 @@ const MedicineAnalysis = () => {
             s.stage === data.stage
               ? { ...s, status: data.status, message: data.message }
               : s.stage < data.stage
-              ? { ...s, status: "complete" }
-              : s
-          )
+                ? { ...s, status: "complete" }
+                : s,
+          ),
         );
         const totalStages = 5;
         const progressPerStage = 100 / totalStages;
@@ -663,6 +711,9 @@ const MedicineAnalysis = () => {
                 analysis.dangerousCombinations;
               analysis.cautionCombinations =
                 data.data.cautionCombinations || analysis.cautionCombinations;
+              // 🆕 Wellness Guide 추가
+              analysis.wellnessGuide =
+                data.data.wellnessGuide || analysis.wellnessGuide;
               break;
             case "guide":
               analysis.actionGuide =
@@ -752,7 +803,7 @@ const MedicineAnalysis = () => {
       // 카드 섹션 인덱스 계산
       const relativeScroll = scrollTop - viewportHeight;
       const currentIndex = Math.floor(
-        (relativeScroll + viewportHeight * 0.5) / viewportHeight
+        (relativeScroll + viewportHeight * 0.5) / viewportHeight,
       );
 
       setActiveCardIndex(Math.max(0, Math.min(currentIndex, 4)));

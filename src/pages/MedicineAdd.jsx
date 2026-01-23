@@ -7,6 +7,7 @@ import {
   analyzeMedicineImage,
 } from "../services/api";
 import MedicineDetailPopup from "../components/MedicineDetailPopup";
+import MedicineSelectPopup from "../components/MedicineSelectPopup"; // 추가됨
 import ImageSourceModal from "../components/ImageSourceModal";
 import "./MedicineAdd.scss";
 
@@ -202,6 +203,53 @@ const MedicineAdd = () => {
     }
   };
 
+  // 선택된 약 일괄 등록 (추가됨)
+  const handleSelectedMedicinesAdd = async (selectedList) => {
+    setShowMedicineSelectPopup(false);
+    setIsAdding(true);
+
+    let successCount = 0;
+    let failCount = 0;
+
+    for (const item of selectedList) {
+      // apiMatch가 있으면 해당 정보를 사용, 없으면 상위 정보 사용
+      const medicine = item.apiMatch ? { ...item.apiMatch } : item;
+      const itemName = medicine.itemName || item.detectedName;
+      const entpName = medicine.entpName || item.manufacturer;
+
+      try {
+        await addMedicineAPI({
+          itemName: itemName,
+          entpName: entpName,
+          itemSeq: medicine.itemSeq,
+          efcyQesitm: medicine.efcyQesitm,
+          useMethodQesitm: medicine.useMethodQesitm,
+          atpnWarnQesitm: medicine.atpnWarnQesitm,
+          intrcQesitm: medicine.intrcQesitm,
+          seQesitm: medicine.seQesitm,
+          depositMethodQesitm: medicine.depositMethodQesitm,
+          isHealthFood: false, // 이미지 분석은 기본적으로 의약품 DB 조회
+        });
+        successCount++;
+      } catch (error) {
+        console.error(`Failed to add ${itemName}:`, error);
+        failCount++;
+      }
+    }
+
+    setIsAdding(false);
+    invalidateCache();
+
+    if (successCount > 0) {
+      alert(
+        `${successCount}개의 약이 등록되었습니다.${failCount > 0 ? ` (${failCount}개 실패)` : ""}`,
+      );
+      navigate("/medicine");
+    } else if (failCount > 0) {
+      alert("약 등록에 실패했습니다.");
+    }
+  };
+
   // 이미지 파일 선택 핸들러
   const handleImageFileSelect = async (event) => {
     const file = event.target.files?.[0];
@@ -233,21 +281,39 @@ const MedicineAdd = () => {
 
     try {
       const result = await analyzeMedicineImage(base64Data, mimeType);
-      setImageAnalysisResult(result);
+      console.log("이미지 분석 결과:", result);
+
+      setIsAnalyzingImage(false); // 로딩 종료 즉시 처리
 
       if (result.success && result.verifiedMedicines?.length > 0) {
+        setImageAnalysisResult(result);
         setSelectedMedicines(result.verifiedMedicines.map(() => true));
         setShowMedicineSelectPopup(true);
+      } else {
+        // UI에 에러 메시지 표시
+        const msg =
+          result.message ||
+          "이미지에서 의약품이나 건강기능식품을 식별할 수 없습니다.";
+        setSearchErrorMessage(msg);
+
+        // 알럿 표시 (UI 렌더링 후 실행되도록 약간의 지연 없이 동기 호출 시도, 실패 시 확인용)
+        alert(msg);
       }
     } catch (error) {
+      setIsAnalyzingImage(false);
       console.error("이미지 분석 실패:", error);
+
+      const errorMsg =
+        error.response?.data?.message || "이미지 분석 중 오류가 발생했습니다.";
+
+      setSearchErrorMessage(errorMsg);
+      alert(errorMsg);
+
       setImageAnalysisResult({
         success: false,
-        message: "이미지 분석에 실패했습니다.",
+        message: errorMsg,
         verifiedMedicines: [],
       });
-    } finally {
-      setIsAnalyzingImage(false);
     }
   };
 
@@ -282,7 +348,7 @@ const MedicineAdd = () => {
             disabled={isAnalyzingImage}
           >
             <span className="material-symbols-rounded">photo_camera</span>
-            {isAnalyzingImage ? "분석 중..." : "📸 사진으로 약 등록"}
+            {isAnalyzingImage ? "분석 중..." : "사진으로 약 등록"}
           </button>
           <p className="medicine__camera-desc">
             약 봉지/알약 촬영하여 자동 인식
@@ -310,15 +376,7 @@ const MedicineAdd = () => {
             </button>
           </div>
 
-          {/* 검색 결과 타입 표시 */}
-          {searchResultType && searchResultType !== "unrelated" && (
-            <p className="medicine__result-type">
-              {searchResultType === "medicine"
-                ? "💊 의약품"
-                : "💚 건강기능식품"}{" "}
-              검색 결과
-            </p>
-          )}
+          {/* 검색 결과 타입 표시 제거됨 */}
 
           {/* 에러 메시지 */}
           {searchErrorMessage && (
@@ -431,15 +489,7 @@ const MedicineAdd = () => {
               <p className="medicine__no-results">검색 결과가 없습니다.</p>
             ) : (
               <>
-                {/* 검색 결과 타입 표시 */}
-                {searchResultType && searchResultType !== "unrelated" && (
-                  <p className="medicine__result-type">
-                    {searchResultType === "medicine"
-                      ? "💊 의약품"
-                      : "💚 건강기능식품"}{" "}
-                    검색 결과
-                  </p>
-                )}
+                {/* 검색 결과 타입 표시 제거됨 */}
 
                 {/* 건강기능식품: 이미지 카드 형태 */}
                 {searchResultType === "healthFood" ? (
@@ -515,6 +565,7 @@ const MedicineAdd = () => {
       {/* 이미지 소스 모달 */}
       {showImageSourceModal && (
         <ImageSourceModal
+          isOpen={true}
           onClose={() => setShowImageSourceModal(false)}
           onSelectCamera={() => {
             setShowImageSourceModal(false);
@@ -543,6 +594,15 @@ const MedicineAdd = () => {
         onChange={handleImageFileSelect}
         style={{ display: "none" }}
       />
+
+      {/* 약 선택 팝업 (이미지 분석 결과) - 추가됨 */}
+      {showMedicineSelectPopup && imageAnalysisResult?.verifiedMedicines && (
+        <MedicineSelectPopup
+          medicines={imageAnalysisResult.verifiedMedicines}
+          onClose={handleResetImageCapture}
+          onAdd={handleSelectedMedicinesAdd}
+        />
+      )}
 
       {/* 상세 팝업 */}
       {showMedicineDetailPopup && selectedMedicineDetail && (

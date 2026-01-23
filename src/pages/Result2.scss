@@ -523,18 +523,10 @@ $card-height: 85vh;
     gap: 6px;
     border-radius: 30px;
     font-weight: 600;
-    white-space: nowrap;
+    white-space: wrap;
     transition: transform 0.2s, box-shadow 0.2s;
     cursor: default;
     will-change: transform, box-shadow; // 성능 최적화
-
-    // 호버 시 애니메이션 일시정지 + 강조
-    &:hover {
-      animation-play-state: paused;
-      transform: scale(1.12) !important;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2) !important;
-      z-index: 10;
-    }
 
     &--good {
       background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
@@ -592,13 +584,11 @@ $card-height: 85vh;
 @media (max-width: 480px) {
   .wordcloud {
     gap: 8px;
-    padding: 12px 4px;
+    padding: 10px 4px;
 
     &__tag {
       max-width: 46%; // 강제로 2열 이상 나오도록 너비 제한
       justify-content: center;
-      text-overflow: ellipsis;
-      overflow: hidden;
       flex-wrap: wrap;
 
       .wordcloud__icon {
