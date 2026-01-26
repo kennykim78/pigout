@@ -69,82 +69,64 @@ export default function WebViewScreen() {
     return () => backHandler.remove();
   }, [canGoBack]);
 
-  // ===== 웹 -> 앱 브릿지 메시지 핸들러 =====
-  const handleMessage = useCallback((event: WebViewMessageEvent) => {
-    try {
-      const message: BridgeMessage = JSON.parse(event.nativeEvent.data);
-      console.log("[Bridge] 웹에서 메시지 수신:", message);
-
-      switch (message.type) {
-        // ✅ 보상형 광고 표시 요청
-        case "SHOW_REWARDED_AD":
-          handleShowRewardedAd(message.payload);
-          break;
-
-        // ✅ 푸시 알림 등록 요청
-        case "REGISTER_PUSH":
-          handleRegisterPush(message.payload);
-          break;
-
-        // ✅ 햅틱 피드백 요청
-        case "HAPTIC_FEEDBACK":
-          handleHapticFeedback(message.payload?.type);
-          break;
-
-        // ✅ 디바이스 정보 요청
-        case "GET_DEVICE_INFO":
-          sendDeviceInfoToWeb();
-          break;
-
-        // ✅ 웹에서 분석 완료 후 광고 표시 (페이지 전환 시)
-        case "ANALYSIS_COMPLETE":
-          handleAnalysisComplete(message.payload);
-          break;
-
-        default:
-          console.log("[Bridge] 알 수 없는 메시지 타입:", message.type);
-      }
-    } catch (error) {
-      console.error("[Bridge] 메시지 파싱 오류:", error);
+  // ===== 앱 -> 웹 메시지 전송 =====
+  const sendMessageToWeb = useCallback((message: BridgeMessage) => {
+    if (webViewRef.current) {
+      const script = `
+        (function() {
+          window.dispatchEvent(new CustomEvent('nativeMessage', {
+            detail: ${JSON.stringify(message)}
+          }));
+        })();
+        true;
+      `;
+      webViewRef.current.injectJavaScript(script);
+      console.log("[Bridge] 웹으로 메시지 전송:", message);
     }
   }, []);
 
   // ===== 네이티브 기능 핸들러들 =====
 
   // 보상형 광고 표시 (추후 AdMob 등 연동)
-  const handleShowRewardedAd = async (payload: any) => {
-    console.log("[Ad] 보상형 광고 요청:", payload);
+  const handleShowRewardedAd = useCallback(
+    async (payload: any) => {
+      console.log("[Ad] 보상형 광고 요청:", payload);
 
-    // TODO: 실제 광고 SDK 연동 (react-native-google-mobile-ads 등)
-    // 현재는 시뮬레이션
-    Alert.alert("광고 준비 중", "보상형 광고 기능이 곧 추가될 예정입니다.", [
-      {
-        text: "확인",
-        onPress: () => {
-          // 광고 시청 완료 콜백을 웹으로 전송
-          sendMessageToWeb({
-            type: "AD_REWARD_EARNED",
-            payload: { rewardType: payload?.rewardType || "life_extension" },
-          });
+      // TODO: 실제 광고 SDK 연동 (react-native-google-mobile-ads 등)
+      // 현재는 시뮬레이션
+      Alert.alert("광고 준비 중", "보상형 광고 기능이 곧 추가될 예정입니다.", [
+        {
+          text: "확인",
+          onPress: () => {
+            // 광고 시청 완료 콜백을 웹으로 전송
+            sendMessageToWeb({
+              type: "AD_REWARD_EARNED",
+              payload: { rewardType: payload?.rewardType || "life_extension" },
+            });
+          },
         },
-      },
-    ]);
-  };
+      ]);
+    },
+    [sendMessageToWeb],
+  );
 
   // 푸시 알림 등록 (추후 expo-notifications 연동)
-  const handleRegisterPush = async (payload: any) => {
-    console.log("[Push] 푸시 알림 등록 요청:", payload);
+  const handleRegisterPush = useCallback(
+    async (payload: any) => {
+      console.log("[Push] 푸시 알림 등록 요청:", payload);
 
-    // TODO: expo-notifications를 통한 푸시 토큰 획득 및 서버 등록
-    // 현재는 시뮬레이션
-    sendMessageToWeb({
-      type: "PUSH_REGISTERED",
-      payload: { success: true, token: "simulated_token_12345" },
-    });
-  };
+      // TODO: expo-notifications를 통한 푸시 토큰 획득 및 서버 등록
+      // 현재는 시뮬레이션
+      sendMessageToWeb({
+        type: "PUSH_REGISTERED",
+        payload: { success: true, token: "simulated_token_12345" },
+      });
+    },
+    [sendMessageToWeb],
+  );
 
   // 햅틱 피드백
-  const handleHapticFeedback = async (type?: string) => {
+  const handleHapticFeedback = useCallback(async (type?: string) => {
     try {
       switch (type) {
         case "success":
@@ -174,10 +156,10 @@ export default function WebViewScreen() {
     } catch (error) {
       console.log("[Haptic] 햅틱 피드백 오류:", error);
     }
-  };
+  }, []);
 
   // 디바이스 정보 전송
-  const sendDeviceInfoToWeb = () => {
+  const sendDeviceInfoToWeb = useCallback(() => {
     const deviceInfo = {
       platform: Platform.OS,
       version: Platform.Version,
@@ -188,30 +170,63 @@ export default function WebViewScreen() {
       type: "DEVICE_INFO",
       payload: deviceInfo,
     });
-  };
+  }, [sendMessageToWeb]);
 
   // 분석 완료 시 광고 표시 (페이지 전환 트리거)
-  const handleAnalysisComplete = (payload: any) => {
+  const handleAnalysisComplete = useCallback((payload: any) => {
     console.log("[Analysis] 분석 완료:", payload);
     // 분석 완료 후 보상형 광고 표시 로직
     // handleShowRewardedAd({ rewardType: "detailed_analysis" });
-  };
+  }, []);
 
-  // ===== 앱 -> 웹 메시지 전송 =====
-  const sendMessageToWeb = (message: BridgeMessage) => {
-    if (webViewRef.current) {
-      const script = `
-        (function() {
-          window.dispatchEvent(new CustomEvent('nativeMessage', {
-            detail: ${JSON.stringify(message)}
-          }));
-        })();
-        true;
-      `;
-      webViewRef.current.injectJavaScript(script);
-      console.log("[Bridge] 웹으로 메시지 전송:", message);
-    }
-  };
+  // ===== 웹 -> 앱 브릿지 메시지 핸들러 =====
+  const handleMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      try {
+        const message: BridgeMessage = JSON.parse(event.nativeEvent.data);
+        console.log("[Bridge] 웹에서 메시지 수신:", message);
+
+        switch (message.type) {
+          // ✅ 보상형 광고 표시 요청
+          case "SHOW_REWARDED_AD":
+            handleShowRewardedAd(message.payload);
+            break;
+
+          // ✅ 푸시 알림 등록 요청
+          case "REGISTER_PUSH":
+            handleRegisterPush(message.payload);
+            break;
+
+          // ✅ 햅틱 피드백 요청
+          case "HAPTIC_FEEDBACK":
+            handleHapticFeedback(message.payload?.type);
+            break;
+
+          // ✅ 디바이스 정보 요청
+          case "GET_DEVICE_INFO":
+            sendDeviceInfoToWeb();
+            break;
+
+          // ✅ 웹에서 분석 완료 후 광고 표시 (페이지 전환 시)
+          case "ANALYSIS_COMPLETE":
+            handleAnalysisComplete(message.payload);
+            break;
+
+          default:
+            console.log("[Bridge] 알 수 없는 메시지 타입:", message.type);
+        }
+      } catch (error) {
+        console.error("[Bridge] 메시지 파싱 오류:", error);
+      }
+    },
+    [
+      handleShowRewardedAd,
+      handleRegisterPush,
+      handleHapticFeedback,
+      handleAnalysisComplete,
+      sendDeviceInfoToWeb,
+    ],
+  );
 
   // ===== 웹뷰에 주입할 JavaScript (브릿지 초기화) =====
   const injectedJavaScript = `
