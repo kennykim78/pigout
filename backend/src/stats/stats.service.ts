@@ -73,7 +73,7 @@ export class StatsService {
           points_earned: pointsEarned,
           point_rule_applied: pointRuleApplied,
         },
-        { onConflict: "user_id,date" }
+        { onConflict: "user_id,date" },
       )
       .select()
       .single();
@@ -177,7 +177,7 @@ export class StatsService {
         (d) =>
           ((d.food_total_score || 0) +
             (d.combined_count || 0) * (d.combined_avg_score || 0)) /
-          ((d.food_count || 0) + (d.combined_count || 0) || 1)
+          ((d.food_count || 0) + (d.combined_count || 0) || 1),
       )
       .filter((s) => s > 0);
 
@@ -190,18 +190,18 @@ export class StatsService {
 
     const totalPointsEarned = dailyScores.reduce(
       (sum, d) => sum + (d.points_earned || 0),
-      0
+      0,
     );
     const daysAbove70 = allScores.filter((s) => s >= 70).length;
     const daysAbove85 = allScores.filter((s) => s >= 85).length;
 
     const totalFoodRecords = dailyScores.reduce(
       (sum, d) => sum + (d.food_count || 0),
-      0
+      0,
     );
     const totalCombinedRecords = dailyScores.reduce(
       (sum, d) => sum + (d.combined_count || 0),
-      0
+      0,
     );
 
     // monthly_scores 테이블에 저장
@@ -222,7 +222,7 @@ export class StatsService {
           days_above_70: daysAbove70,
           days_above_85: daysAbove85,
         },
-        { onConflict: "user_id,year,month" }
+        { onConflict: "user_id,year,month" },
       )
       .select()
       .single();
@@ -255,7 +255,7 @@ export class StatsService {
    */
   async getMyStatus(
     userId: string,
-    userProfile?: { age?: number; gender?: string; diseases?: string[] }
+    userProfile?: { age?: number; gender?: string; diseases?: string[] },
   ) {
     const client = this.supabaseService.getClient();
     const now = new Date();
@@ -299,7 +299,7 @@ export class StatsService {
     if (activityLogs) {
       const bonusDays = activityLogs.reduce(
         (acc, log) => acc + (log.life_change_days || 0),
-        0
+        0,
       );
       totalLifeChangeDays += bonusDays;
     }
@@ -335,7 +335,7 @@ export class StatsService {
     if (todayActivityLogs) {
       todayLifeChangeDays += todayActivityLogs.reduce(
         (acc, log) => acc + (log.life_change_days || 0),
-        0
+        0,
       );
     }
 
@@ -343,13 +343,13 @@ export class StatsService {
     const initialLifeExpectancy = this.calculateInitialLifeExpectancy(
       userProfile?.age,
       userProfile?.gender,
-      userProfile?.diseases
+      userProfile?.diseases,
     );
 
     // 4. 현재 기대수명 계산 (초기 + 수명변화를 년도로 변환)
     const lifeChangeYears = totalLifeChangeDays / 365;
     const currentLifeExpectancy = Number(
-      (initialLifeExpectancy + lifeChangeYears).toFixed(1)
+      (initialLifeExpectancy + lifeChangeYears).toFixed(1),
     );
 
     // 5. 위트 문구 조회 (테이블이 없으면 기본 메시지)
@@ -414,7 +414,7 @@ export class StatsService {
     // 시간순 정렬
     historyList.sort(
       (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
 
     // 일자별 그룹화
@@ -457,7 +457,7 @@ export class StatsService {
   async getActivityHistory(
     userId: string,
     limit: number = 30,
-    offset: number = 0
+    offset: number = 0,
   ) {
     const client = this.supabaseService.getClient();
 
@@ -518,7 +518,7 @@ export class StatsService {
     // 시간순 정렬
     historyList.sort(
       (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
 
     // 일자별 그룹화
@@ -581,10 +581,11 @@ export class StatsService {
   private calculateInitialLifeExpectancy(
     age?: number,
     gender?: string,
-    diseases?: string[]
+    diseases?: string[],
   ): number {
-    // 기본값 (한국 평균 기대수명)
-    let baseExpectancy = gender === "female" ? 86.5 : 80.5;
+    // [보정] 사용자 요청("최대 120세 기준")을 반영하여 기본 기대수명을 상향 조정 (100세 시대 반영)
+    // 기존: 남 80.5 / 여 86.5 -> 변경: 남 100.0 / 여 105.0
+    let baseExpectancy = gender === "female" ? 105.0 : 100.0;
 
     // 질병별 보정
     const diseaseDeductions: { [key: string]: number } = {
@@ -638,7 +639,7 @@ export class StatsService {
     activityType: string,
     referenceId?: string,
     referenceName?: string,
-    lifeChangeDays?: number
+    lifeChangeDays?: number,
   ) {
     const client = this.supabaseService.getClient();
 

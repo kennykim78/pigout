@@ -89,7 +89,7 @@ const MyStatus = () => {
 
           result.historyList.forEach((newDay) => {
             const existingIdx = merged.findIndex(
-              (d) => d && d.date === newDay.date
+              (d) => d && d.date === newDay.date,
             );
             if (existingIdx >= 0) {
               // 같은 날짜가 있으면 아이템 추가
@@ -136,7 +136,7 @@ const MyStatus = () => {
 
       if (node) observerRef.current.observe(node);
     },
-    [loadingMore, hasMore, loadMoreHistory]
+    [loadingMore, hasMore, loadMoreHistory],
   );
 
   const handleHistoryItemClick = (item) => {
@@ -146,6 +146,7 @@ const MyStatus = () => {
           foodName: item.name,
           analysisId: item.referenceId,
           imageUrl: item.imageUrl,
+          score: item.score,
           fromHistory: true,
         },
       });

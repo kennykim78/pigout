@@ -95,12 +95,14 @@ const Result01 = () => {
       if (result) {
         // API 응답 구조가 { success: true, data: {...} } 형태일 수 있음
         const data = result.data || result;
+        console.log("[Result01] Parsed Data:", data);
 
         // 점수 설정 (API에서 받은 값 우선)
         const apiScore = data.score ?? data.detailedAnalysis?.score;
-        if (apiScore !== undefined) {
-          console.log("[Result01] 점수 설정:", apiScore);
-          setScore(apiScore);
+        console.log("[Result01] Extracted Score:", apiScore);
+
+        if (apiScore != null) {
+          setScore(Number(apiScore));
         }
 
         // 분석 내용 설정 (API에서 받은 값 우선)
