@@ -1,0 +1,362 @@
+/**
+ * PigOut Hybrid App - WebView 기반 메인 화면
+ *
+ * 웹 앱을 그대로 로드하며, 네이티브 기능(광고, 알림 등)은 브릿지를 통해 연동합니다.
+ *
+ * [브릿지 메시지 타입]
+ * - SHOW_REWARDED_AD: 보상형 광고 표시 요청
+ * - REGISTER_PUSH: 푸시 알림 등록 요청
+ * - HAPTIC_FEEDBACK: 햅틱 피드백 요청
+ * - GET_DEVICE_INFO: 디바이스 정보 요청
+ */
+import { useRef, useState, useCallback, useEffect } from "react";
+import {
+  View,
+  StyleSheet,
+  BackHandler,
+  Platform,
+  ActivityIndicator,
+  Text,
+  Alert,
+} from "react-native";
+import { WebView, WebViewMessageEvent } from "react-native-webview";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as Haptics from "expo-haptics";
+import Constants from "expo-constants";
+
+// ===== 설정 =====
+// 개발 환경에서는 로컬 서버, 프로덕션에서는 배포된 URL 사용
+const WEB_URL = __DEV__
+  ? "http://192.168.0.1:5173" // 🔧 로컬 개발 시 본인 IP로 변경 필요
+  : "https://pigout.onrender.com";
+
+// 피그아웃 브랜드 컬러
+const COLORS = {
+  black: "#000000",
+  white: "#FFFFFF",
+  primaryRed: "#E53935",
+  gray: "#999999",
+};
+
+// ===== 브릿지 메시지 타입 정의 =====
+interface BridgeMessage {
+  type: string;
+  payload?: any;
+}
+
+export default function WebViewScreen() {
+  const webViewRef = useRef<WebView>(null);
+  const insets = useSafeAreaInsets();
+  const [isLoading, setIsLoading] = useState(true);
+  const [canGoBack, setCanGoBack] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // ===== 안드로이드 뒤로가기 버튼 처리 =====
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+
+    const backHandler = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        if (canGoBack && webViewRef.current) {
+          webViewRef.current.goBack();
+          return true; // 이벤트 소비 (앱 종료 방지)
+        }
+        return false; // 기본 동작 (앱 종료)
+      },
+    );
+
+    return () => backHandler.remove();
+  }, [canGoBack]);
+
+  // ===== 웹 -> 앱 브릿지 메시지 핸들러 =====
+  const handleMessage = useCallback((event: WebViewMessageEvent) => {
+    try {
+      const message: BridgeMessage = JSON.parse(event.nativeEvent.data);
+      console.log("[Bridge] 웹에서 메시지 수신:", message);
+
+      switch (message.type) {
+        // ✅ 보상형 광고 표시 요청
+        case "SHOW_REWARDED_AD":
+          handleShowRewardedAd(message.payload);
+          break;
+
+        // ✅ 푸시 알림 등록 요청
+        case "REGISTER_PUSH":
+          handleRegisterPush(message.payload);
+          break;
+
+        // ✅ 햅틱 피드백 요청
+        case "HAPTIC_FEEDBACK":
+          handleHapticFeedback(message.payload?.type);
+          break;
+
+        // ✅ 디바이스 정보 요청
+        case "GET_DEVICE_INFO":
+          sendDeviceInfoToWeb();
+          break;
+
+        // ✅ 웹에서 분석 완료 후 광고 표시 (페이지 전환 시)
+        case "ANALYSIS_COMPLETE":
+          handleAnalysisComplete(message.payload);
+          break;
+
+        default:
+          console.log("[Bridge] 알 수 없는 메시지 타입:", message.type);
+      }
+    } catch (error) {
+      console.error("[Bridge] 메시지 파싱 오류:", error);
+    }
+  }, []);
+
+  // ===== 네이티브 기능 핸들러들 =====
+
+  // 보상형 광고 표시 (추후 AdMob 등 연동)
+  const handleShowRewardedAd = async (payload: any) => {
+    console.log("[Ad] 보상형 광고 요청:", payload);
+
+    // TODO: 실제 광고 SDK 연동 (react-native-google-mobile-ads 등)
+    // 현재는 시뮬레이션
+    Alert.alert("광고 준비 중", "보상형 광고 기능이 곧 추가될 예정입니다.", [
+      {
+        text: "확인",
+        onPress: () => {
+          // 광고 시청 완료 콜백을 웹으로 전송
+          sendMessageToWeb({
+            type: "AD_REWARD_EARNED",
+            payload: { rewardType: payload?.rewardType || "life_extension" },
+          });
+        },
+      },
+    ]);
+  };
+
+  // 푸시 알림 등록 (추후 expo-notifications 연동)
+  const handleRegisterPush = async (payload: any) => {
+    console.log("[Push] 푸시 알림 등록 요청:", payload);
+
+    // TODO: expo-notifications를 통한 푸시 토큰 획득 및 서버 등록
+    // 현재는 시뮬레이션
+    sendMessageToWeb({
+      type: "PUSH_REGISTERED",
+      payload: { success: true, token: "simulated_token_12345" },
+    });
+  };
+
+  // 햅틱 피드백
+  const handleHapticFeedback = async (type?: string) => {
+    try {
+      switch (type) {
+        case "success":
+          await Haptics.notificationAsync(
+            Haptics.NotificationFeedbackType.Success,
+          );
+          break;
+        case "warning":
+          await Haptics.notificationAsync(
+            Haptics.NotificationFeedbackType.Warning,
+          );
+          break;
+        case "error":
+          await Haptics.notificationAsync(
+            Haptics.NotificationFeedbackType.Error,
+          );
+          break;
+        case "heavy":
+          await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+          break;
+        case "medium":
+          await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          break;
+        default:
+          await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+    } catch (error) {
+      console.log("[Haptic] 햅틱 피드백 오류:", error);
+    }
+  };
+
+  // 디바이스 정보 전송
+  const sendDeviceInfoToWeb = () => {
+    const deviceInfo = {
+      platform: Platform.OS,
+      version: Platform.Version,
+      appVersion: Constants.expoConfig?.version || "1.0.0",
+      isNativeApp: true,
+    };
+    sendMessageToWeb({
+      type: "DEVICE_INFO",
+      payload: deviceInfo,
+    });
+  };
+
+  // 분석 완료 시 광고 표시 (페이지 전환 트리거)
+  const handleAnalysisComplete = (payload: any) => {
+    console.log("[Analysis] 분석 완료:", payload);
+    // 분석 완료 후 보상형 광고 표시 로직
+    // handleShowRewardedAd({ rewardType: "detailed_analysis" });
+  };
+
+  // ===== 앱 -> 웹 메시지 전송 =====
+  const sendMessageToWeb = (message: BridgeMessage) => {
+    if (webViewRef.current) {
+      const script = `
+        (function() {
+          window.dispatchEvent(new CustomEvent('nativeMessage', {
+            detail: ${JSON.stringify(message)}
+          }));
+        })();
+        true;
+      `;
+      webViewRef.current.injectJavaScript(script);
+      console.log("[Bridge] 웹으로 메시지 전송:", message);
+    }
+  };
+
+  // ===== 웹뷰에 주입할 JavaScript (브릿지 초기화) =====
+  const injectedJavaScript = `
+    (function() {
+      // 네이티브 앱 여부 플래그
+      window.isNativeApp = true;
+      window.nativePlatform = '${Platform.OS}';
+
+      // 네이티브로 메시지 전송 헬퍼 함수
+      window.sendToNative = function(type, payload) {
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type, payload }));
+        }
+      };
+
+      // SafeArea 정보 주입 (노치 대응)
+      document.documentElement.style.setProperty('--safe-area-top', '${insets.top}px');
+      document.documentElement.style.setProperty('--safe-area-bottom', '${insets.bottom}px');
+      
+      console.log('[PigOut Native] 브릿지 초기화 완료');
+    })();
+    true;
+  `;
+
+  // ===== 에러 화면 =====
+  if (loadError) {
+    return (
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorIcon}>🐷</Text>
+        <Text style={styles.errorTitle}>연결할 수 없습니다</Text>
+        <Text style={styles.errorMessage}>{loadError}</Text>
+        <Text
+          style={styles.retryButton}
+          onPress={() => {
+            setLoadError(null);
+            setIsLoading(true);
+          }}
+        >
+          다시 시도
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* 웹뷰 */}
+      <WebView
+        ref={webViewRef}
+        source={{ uri: WEB_URL }}
+        style={styles.webview}
+        // 기본 설정
+        javaScriptEnabled={true}
+        domStorageEnabled={true}
+        startInLoadingState={true}
+        allowsInlineMediaPlayback={true}
+        mediaPlaybackRequiresUserAction={false}
+        // 파일 업로드 (카메라/갤러리)
+        allowsBackForwardNavigationGestures={true}
+        // 브릿지
+        injectedJavaScript={injectedJavaScript}
+        onMessage={handleMessage}
+        // 상태 업데이트
+        onNavigationStateChange={(navState) => {
+          setCanGoBack(navState.canGoBack);
+        }}
+        onLoadStart={() => setIsLoading(true)}
+        onLoadEnd={() => setIsLoading(false)}
+        onError={(syntheticEvent) => {
+          const { nativeEvent } = syntheticEvent;
+          console.error("[WebView] 로딩 오류:", nativeEvent);
+          setLoadError(
+            nativeEvent.description || "페이지를 불러올 수 없습니다.",
+          );
+        }}
+        onHttpError={(syntheticEvent) => {
+          const { nativeEvent } = syntheticEvent;
+          console.error("[WebView] HTTP 오류:", nativeEvent.statusCode);
+        }}
+        // 보안/성능
+        cacheEnabled={true}
+        incognito={false}
+      />
+
+      {/* 로딩 인디케이터 */}
+      {isLoading && (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" color={COLORS.primaryRed} />
+          <Text style={styles.loadingText}>로딩 중...</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.white,
+  },
+  webview: {
+    flex: 1,
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: COLORS.white,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: COLORS.gray,
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 40,
+    backgroundColor: COLORS.white,
+  },
+  errorIcon: {
+    fontSize: 64,
+    marginBottom: 20,
+  },
+  errorTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: COLORS.black,
+    marginBottom: 12,
+  },
+  errorMessage: {
+    fontSize: 14,
+    color: COLORS.gray,
+    textAlign: "center",
+    marginBottom: 24,
+  },
+  retryButton: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: COLORS.primaryRed,
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    borderWidth: 2,
+    borderColor: COLORS.primaryRed,
+    borderRadius: 24,
+  },
+});
