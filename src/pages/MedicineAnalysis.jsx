@@ -702,6 +702,29 @@ const MedicineAnalysis = () => {
                 data.data.overallScore || analysis.overallScore;
               analysis.scoreReason =
                 data.data.scoreReason || analysis.scoreReason;
+
+              // 🆕 부작용 위험도 매핑 (없으면 점수 기반 자동 계산)
+              if (data.data.sideEffectRisk) {
+                analysis.sideEffectRisk = data.data.sideEffectRisk;
+              } else if (analysis.overallScore) {
+                const score = analysis.overallScore;
+                const safety = analysis.overallSafety;
+                analysis.sideEffectRisk = {
+                  level: Math.max(10, 100 - score),
+                  label:
+                    safety === "safe"
+                      ? "안전"
+                      : safety === "danger"
+                        ? "위험"
+                        : "주의",
+                  description:
+                    safety === "safe"
+                      ? "특별히 우려되는 부작용이 없습니다."
+                      : safety === "danger"
+                        ? "심각한 부작용 위험이 감지되었습니다."
+                        : "일부 부작용 가능성에 주의하세요.",
+                };
+              }
               break;
             case "interactions":
               analysis.keyInteractions =
@@ -739,7 +762,34 @@ const MedicineAnalysis = () => {
       },
       onResult: (data) => {
         if (data.success && data.data) {
-          setAnalysisResult(data.data);
+          const finalData = data.data;
+
+          // 🆕 최종 결과에도 부작용 위험도(sideEffectRisk) 누락 시 안전장치
+          if (
+            finalData.analysis &&
+            !finalData.analysis.sideEffectRisk &&
+            finalData.analysis.overallScore
+          ) {
+            const score = finalData.analysis.overallScore;
+            const safety = finalData.analysis.overallSafety;
+            finalData.analysis.sideEffectRisk = {
+              level: Math.max(10, 100 - score),
+              label:
+                safety === "safe"
+                  ? "안전"
+                  : safety === "danger"
+                    ? "위험"
+                    : "주의",
+              description:
+                safety === "safe"
+                  ? "특별히 우려되는 부작용이 없습니다."
+                  : safety === "danger"
+                    ? "심각한 부작용 위험이 감지되었습니다."
+                    : "일부 부작용 가능성에 주의하세요.",
+            };
+          }
+
+          setAnalysisResult(finalData);
 
           // 활동 로그 기록 (약물 상호작용 분석 +20일)
           try {

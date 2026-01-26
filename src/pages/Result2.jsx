@@ -21,10 +21,10 @@ const formatUserContext = (userProfile, diseases) => {
       userProfile.age >= 65
         ? "어르신"
         : userProfile.age >= 50
-        ? "중년"
-        : userProfile.age >= 30
-        ? "성인"
-        : "청년";
+          ? "중년"
+          : userProfile.age >= 30
+            ? "성인"
+            : "청년";
     parts.push(`${userProfile.age}세 ${ageGroup}`);
   }
 
@@ -81,7 +81,7 @@ const TagCloudSection = ({
 
   const shuffledTags = [...allTags].sort(
     (a, b) =>
-      a.text.length + a.id.charCodeAt(0) - (b.text.length + b.id.charCodeAt(0))
+      a.text.length + a.id.charCodeAt(0) - (b.text.length + b.id.charCodeAt(0)),
   );
 
   // 🆕 친근하고 위트있는 분석 코멘트
@@ -609,7 +609,7 @@ const PersonalizedPortionSection = ({
 
     if (portion.multiplier < 0.7) {
       return `건강 상태를 고려해 ${Math.round(
-        portion.multiplier * 100
+        portion.multiplier * 100,
       )}% 정도로 줄여 드시는 게 좋습니다.`;
     }
     if (portion.reasons.length > 0) {
@@ -699,17 +699,17 @@ const PersonalizedPortionSection = ({
                           {info.risk === "warning"
                             ? "⚠️"
                             : info.risk === "caution"
-                            ? "⚡"
-                            : info.risk === "recommend"
-                            ? "👍"
-                            : "✅"}{" "}
+                              ? "⚡"
+                              : info.risk === "recommend"
+                                ? "👍"
+                                : "✅"}{" "}
                           {disease}
                         </span>
                         <span className="portion-disease-info__reason">
                           {info.reason}
                         </span>
                       </div>
-                    )
+                    ),
                   )}
                 </div>
               </div>
@@ -930,7 +930,7 @@ const NutritionSection = ({
 
     if (diseaseWarnings.length > 0) {
       return `⚠️ 평소 앓고 계신 ${diseaseWarnings.join(
-        ", "
+        ", ",
       )} 관리에 주의가 필요한 성분이 포함되어 있어요.`;
     }
     if (cautionComponents.length > 0) {
@@ -988,13 +988,13 @@ const NutritionSection = ({
                           item.name === "칼로리"
                             ? "calories"
                             : item.name === "나트륨"
-                            ? "sodium"
-                            : item.name === "당류"
-                            ? "sugar"
-                            : item.name === "지방"
-                            ? "fat"
-                            : "neutral",
-                          item.value
+                              ? "sodium"
+                              : item.name === "당류"
+                                ? "sugar"
+                                : item.name === "지방"
+                                  ? "fat"
+                                  : "neutral",
+                          item.value,
                         );
 
                       return (
@@ -1004,8 +1004,8 @@ const NutritionSection = ({
                             status === "bad"
                               ? "nutrition__item--danger"
                               : status === "good"
-                              ? "nutrition__item--safe"
-                              : ""
+                                ? "nutrition__item--safe"
+                                : ""
                           } ${
                             item.highlight ? "nutrition__item--warning" : ""
                           }`}
@@ -1016,11 +1016,11 @@ const NutritionSection = ({
                                   border: "1px solid #ffc9c9",
                                 }
                               : status === "good"
-                              ? {
-                                  backgroundColor: "#f0fff4",
-                                  border: "1px solid #c6f6d5",
-                                }
-                              : {}
+                                ? {
+                                    backgroundColor: "#f0fff4",
+                                    border: "1px solid #c6f6d5",
+                                  }
+                                : {}
                           }
                         >
                           <span className="nutrition__icon">{item.icon}</span>
@@ -1062,7 +1062,7 @@ const NutritionSection = ({
                       );
                     })}
                 </div>
-              )
+              ),
             )}
           </div>
           {/* 🆕 슬라이딩 페이징 (3개 1묶음 그룹화) */}
@@ -1075,7 +1075,7 @@ const NutritionSection = ({
                     activeIndex === idx ? "active" : ""
                   }`}
                 />
-              )
+              ),
             )}
           </div>
         </>
@@ -1168,10 +1168,10 @@ const DrugInteractionSection = ({
     }
 
     const dangerCount = interactions.filter(
-      (d) => d.risk_level === "danger"
+      (d) => d.risk_level === "danger",
     ).length;
     const cautionCount = interactions.filter(
-      (d) => d.risk_level === "caution"
+      (d) => d.risk_level === "caution",
     ).length;
 
     if (dangerCount > 0) {
@@ -1272,14 +1272,14 @@ const DrugInteractionSection = ({
             summary.status === "danger"
               ? "#fff5f5"
               : summary.status === "caution"
-              ? "#fffbeb"
-              : "#f0fdf4",
+                ? "#fffbeb"
+                : "#f0fdf4",
           border: `1px solid ${
             summary.status === "danger"
               ? "#ffc9c9"
               : summary.status === "caution"
-              ? "#fde68a"
-              : "#bbf7d0"
+                ? "#fde68a"
+                : "#bbf7d0"
           }`,
         }}
       >
@@ -1330,8 +1330,8 @@ const DrugInteractionSection = ({
                     {drug.risk_level === "danger"
                       ? "🚨 위험"
                       : drug.risk_level === "caution"
-                      ? "⚠️ 주의"
-                      : "✅ 안전"}
+                        ? "⚠️ 주의"
+                        : "✅ 안전"}
                   </span>
                   <span className="drug-item__name">{drug.medicine_name}</span>
                 </div>
@@ -1341,8 +1341,8 @@ const DrugInteractionSection = ({
                     (drug.risk_level === "danger"
                       ? "섭취를 피해주세요."
                       : drug.risk_level === "caution"
-                      ? "주의해서 섭취하세요."
-                      : "안전하게 섭취할 수 있습니다.")}
+                        ? "주의해서 섭취하세요."
+                        : "안전하게 섭취할 수 있습니다.")}
                 </p>
               </div>
             ))}
@@ -1469,7 +1469,7 @@ const FinalAnalysisSection = ({
     // 약물 충돌 경고
     if (dangerDrugs.length > 0) {
       criticalWarnings.push(
-        `🚨 [경고] ${dangerDrugs[0].medicine_name} 등 복용 약과 충돌 위험!`
+        `🚨 [경고] ${dangerDrugs[0].medicine_name} 등 복용 약과 충돌 위험!`,
       );
     } else if (
       diseases?.includes("당뇨") &&
@@ -1838,7 +1838,7 @@ const Result2 = () => {
             status: idx === 0 ? "loading" : "waiting",
             message:
               idx === 0 ? data.message || "분석을 준비하고 있어요..." : "",
-          }))
+          })),
         );
         // 🆕 스트리밍 시작 시 detailedAnalysis 초기화 (점진적 렌더링 지원)
         setDetailedAnalysis({
@@ -1862,9 +1862,9 @@ const Result2 = () => {
             s.stage === data.stage
               ? { ...s, status: data.status, message: data.message }
               : s.stage < data.stage
-              ? { ...s, status: "complete" }
-              : s
-          )
+                ? { ...s, status: "complete" }
+                : s,
+          ),
         );
         const totalStages = 5;
         const progressPerStage = 100 / totalStages;
@@ -1898,16 +1898,18 @@ const Result2 = () => {
                 updated.diseaseAnalysis = data.data.diseaseAnalysis;
               }
               // 🆕 servingSize 업데이트 (백엔드에서 객체 또는 문자열로 제공)
-              if (data.data.servingSize) {
-                // 이미 객체인 경우 그대로 사용
-                if (typeof data.data.servingSize === "object") {
-                  updated.servingSize = data.data.servingSize;
-                }
-              } else if (data.data.nutrition?.servingSize) {
-                const servingStr = data.data.nutrition.servingSize;
-                if (typeof servingStr === "string") {
-                  // "100g" 형태를 {amount: 100, unit: "g"}로 변환
-                  const match = servingStr.match(/(\d+)\s*(\w+)/);
+              // 🆕 servingSize 업데이트 (백엔드에서 객체 또는 문자열로 제공)
+              const rawServingSize =
+                data.data.servingSize || data.data.nutrition?.servingSize;
+
+              if (rawServingSize) {
+                if (typeof rawServingSize === "object") {
+                  updated.servingSize = rawServingSize;
+                } else if (typeof rawServingSize === "string") {
+                  // "100g", "1인분" 형태를 {amount: 100, unit: "g"}로 변환
+                  const match = rawServingSize.match(
+                    /(\d+)\s*([a-zA-Z가-힣]+)/,
+                  );
                   if (match) {
                     updated.servingSize = {
                       amount: parseInt(match[1], 10),
@@ -2166,7 +2168,7 @@ const Result2 = () => {
           if (match.exact) {
             console.log(
               "[Result2] 완전 일치 캐시 사용:",
-              location.state.foodName
+              location.state.foodName,
             );
             setDetailedAnalysis(match.exact);
             setStreamProgress(100);
@@ -2178,7 +2180,7 @@ const Result2 = () => {
           if (match.partial) {
             console.log(
               "[Result2] 부분 일치 캐시 사용(약물 변경), 백그라운드 갱신:",
-              location.state.foodName
+              location.state.foodName,
             );
             setDetailedAnalysis(match.partial);
             // 스트리밍 시작 (약물 상호작용 업데이트)
@@ -2191,7 +2193,7 @@ const Result2 = () => {
             try {
               console.log(
                 "[Result2] AnalysisId로 백엔드 데이터 확인:",
-                location.state.analysisId
+                location.state.analysisId,
               );
               const data = await getFoodAnalysis(location.state.analysisId);
               const backendDA = data?.detailedAnalysis;
@@ -2257,7 +2259,7 @@ const Result2 = () => {
       }
     } else {
       navigator.clipboard.writeText(
-        `${window.location.origin}/share/food/${shareId}`
+        `${window.location.origin}/share/food/${shareId}`,
       );
       alert("링크가 복사되었습니다!");
     }
@@ -2282,7 +2284,7 @@ const Result2 = () => {
       // 인트로(100vh) 지난 후부터 카드 시작
       const relativeScroll = scrollTop - viewportHeight;
       const currentIndex = Math.floor(
-        (relativeScroll + viewportHeight * 0.5) / viewportHeight
+        (relativeScroll + viewportHeight * 0.5) / viewportHeight,
       );
 
       setActiveCardIndex(Math.max(0, Math.min(currentIndex, 4)));

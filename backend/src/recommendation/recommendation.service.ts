@@ -421,45 +421,11 @@ JSON만 출력하세요.
         };
       }
 
-      // 2. YouTube 검색 실패 시 Fallback (이미지 + 구글 검색 링크)
-      this.logger.warn(`[Youtube] Search failed, falling back for ${keyword}`);
+      // 2. YouTube 검색 실패 시 (이미지 폴백 제거 요청 반영)
+      this.logger.warn(`[Youtube] Search failed for ${keyword}`);
 
-      let imageUrl = "";
-      // Fallback: 구글 검색으로 전환
-      const fallbackLink = `https://www.google.com/search?q=${encodeURIComponent(
-        searchKeyword,
-      )}`;
-
-      // OG 이미지 또는 Unsplash 이미지로 폴백
-      const realUrl = await this.imageService.searchCrawlableUrl(searchKeyword);
-      if (realUrl) {
-        const ogImageUrl = await this.imageService.fetchOgImage(realUrl);
-        if (ogImageUrl) {
-          imageUrl =
-            (await this.imageService.processAndUploadImage(
-              ogImageUrl,
-              `${type}_og_${Date.now()}`,
-            )) || "";
-        }
-      }
-
-      if (!imageUrl) {
-        const unsplashKeyword =
-          type === "exercise"
-            ? `${englishKeyword} workout`
-            : `${englishKeyword} food`;
-        const unsplashUrl =
-          await this.imageService.searchUnsplash(unsplashKeyword);
-        if (unsplashUrl) {
-          imageUrl =
-            (await this.imageService.processAndUploadImage(
-              unsplashUrl,
-              `${type}_unsplash_${Date.now()}`,
-            )) || "";
-        }
-      }
-
-      return { imageUrl, link: fallbackLink, videoId: null };
+      // 이미지가 아닌 유튜브만 원하므로, 비디오를 못 찾으면 이미지는 빈 값으로 반환
+      return { imageUrl: "", link: defaultLinks[type], videoId: null };
     } catch (e) {
       this.logger.error(`[Image/Link] Pipeline failed for ${keyword}`, e);
       return { imageUrl: "", link: defaultLinks[type], videoId: null };

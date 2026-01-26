@@ -39,8 +39,9 @@ $color-safe: #3b82f6;
     align-items: center;
     pointer-events: auto;
     justify-content: space-between;
-    background: #ffffff;
-    border-bottom: 1px solid #f0f0f0;
+    width: 100%;
+    padding: 0 20px;
+    z-index: 10;
   }
 
   &__food-title,
