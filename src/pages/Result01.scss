@@ -14,9 +14,9 @@
     top: 0;
     left: 0;
     z-index: 100;
-    background: #fff;
-    border-bottom: 1px solid #f0f0f0;
     pointer-events: auto; // 배경이 생기므로 클릭 가능해야 함
+    width: 100%;
+    padding: 0 20px;
   }
 
   &__share-btn {

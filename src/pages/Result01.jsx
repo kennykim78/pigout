@@ -93,8 +93,11 @@ const Result01 = () => {
       console.log("[Result01] API 응답:", result);
 
       if (result) {
+        // API 응답 구조가 { success: true, data: {...} } 형태일 수 있음
+        const data = result.data || result;
+
         // 점수 설정 (API에서 받은 값 우선)
-        const apiScore = result.score ?? result.detailedAnalysis?.score;
+        const apiScore = data.score ?? data.detailedAnalysis?.score;
         if (apiScore !== undefined) {
           console.log("[Result01] 점수 설정:", apiScore);
           setScore(apiScore);
@@ -102,26 +105,24 @@ const Result01 = () => {
 
         // 분석 내용 설정 (API에서 받은 값 우선)
         const apiAnalysis =
-          result.analysis ||
-          result.briefSummary ||
-          result.detailedAnalysis?.summary;
+          data.analysis || data.briefSummary || data.detailedAnalysis?.summary;
         if (apiAnalysis) {
           console.log(
             "[Result01] 분석 내용 설정:",
-            apiAnalysis.substring(0, 50)
+            apiAnalysis.substring(0, 50),
           );
           setAnalysis(apiAnalysis);
         }
 
         // 이미지 URL 설정
-        if (result.imageUrl) {
-          setFoodImage(result.imageUrl);
+        if (data.imageUrl) {
+          setFoodImage(data.imageUrl);
         }
 
         // 상세 분석 설정
-        if (result.detailedAnalysis) {
+        if (data.detailedAnalysis) {
           console.log("[Result01] 상세 분석 설정");
-          setDetailedAnalysis(result.detailedAnalysis);
+          setDetailedAnalysis(data.detailedAnalysis);
         }
       }
     } catch (error) {
@@ -177,7 +178,7 @@ const Result01 = () => {
     } else {
       // Fallback: Copy to clipboard
       navigator.clipboard.writeText(
-        `${window.location.origin}/share/food/${analysisId}`
+        `${window.location.origin}/share/food/${analysisId}`,
       );
       alert("링크가 복사되었습니다!");
     }
