@@ -19,24 +19,26 @@ const PigLoungeWrite = () => {
 
   // 피드 타입: 'food' | 'general'
   const [postType, setPostType] = useState(
-    editPost?.post_type || editPost?.postType || "food"
+    editPost?.post_type || editPost?.postType || "food",
   );
 
   // 음식 피드 관련
   const [history, setHistory] = useState([]);
-  const [selectedItem, setSelectedItem] = useState(null);
+  const [selectedItem, setSelectedItem] = useState(
+    location.state?.preSelectedFood || null,
+  );
   const [loading, setLoading] = useState(true);
 
   // 공통
   const [comment, setComment] = useState(editPost?.comment || "");
   const [tags, setTags] = useState(
-    editPost?.tags ? editPost.tags.join(" ") : ""
+    editPost?.tags ? editPost.tags.join(" ") : "",
   );
 
   // 일반 피드 이미지
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(
-    editPost?.image_url || editPost?.imageUrl || null
+    editPost?.image_url || editPost?.imageUrl || null,
   );
   const [compressing, setCompressing] = useState(false);
 
@@ -54,7 +56,7 @@ const PigLoungeWrite = () => {
       const result = await getActivityHistory(10, 0);
       const foodItems =
         result?.historyList?.flatMap((day) =>
-          day.items.filter((item) => item.type === "food_analysis")
+          day.items.filter((item) => item.type === "food_analysis"),
         ) || [];
       setHistory(foodItems);
     } catch (error) {
@@ -229,11 +231,11 @@ const PigLoungeWrite = () => {
       };
 
       const savedPosts = JSON.parse(
-        localStorage.getItem("pigout_feed_posts") || "[]"
+        localStorage.getItem("pigout_feed_posts") || "[]",
       );
       localStorage.setItem(
         "pigout_feed_posts",
-        JSON.stringify([newPost, ...savedPosts])
+        JSON.stringify([newPost, ...savedPosts]),
       );
 
       navigate("/lounge");

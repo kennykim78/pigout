@@ -11,6 +11,8 @@ import StreamingPopup from "../components/StreamingPopup";
 import { ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { useAnalysisStore } from "../store/analysisStore";
 import { useMedicineStore } from "../store/medicineStore";
+import { useAuthStore } from "../store/authStore";
+import AuthRecommendationModal from "../components/AuthRecommendationModal";
 
 // 🆕 사용자 프로필 컨텍스트 생성 헬퍼
 const formatUserContext = (userProfile, diseases) => {
@@ -1796,9 +1798,50 @@ const Result2 = () => {
   const abortRef = useRef(null);
 
   // 현재 활성 카드 인덱스
-  // 현재 활성 카드 인덱스
   const [activeCardIndex, setActiveCardIndex] = useState(-1);
   const containerRef = useRef(null);
+
+  // 🆕 라운지 작성 관련
+  const { user } = useAuthStore();
+  const [showAuthModal, setShowAuthModal] = useState(false);
+
+  const handleWriteLounge = () => {
+    // 1. 비회원/게스트 체크
+    // user.username이 없거나 "guest" 문자열을 포함하면 게스트로 간주 (MyPage 로직 참조)
+    const isGuest =
+      !user ||
+      !user.username ||
+      user.username === "guest" ||
+      user.username.includes("guest");
+
+    if (isGuest) {
+      setShowAuthModal(true);
+      return;
+    }
+
+    // 2. 회원권한 -> 바로 작성 페이지로 이동
+    goToWritePage();
+  };
+
+  const goToWritePage = () => {
+    // 분석 데이터 가공하여 넘기기
+    const preSelectedFood = {
+      id: detailedAnalysis?.id || Date.now(),
+      name: foodName,
+      score: detailedAnalysis?.score || detailedAnalysis?.overallScore || 100,
+      timestamp: Date.now(),
+      // change(생활비 변화)는 현재 데이터에 없으면 0 처리
+      change: 0,
+      imageUrl: foodImage, // 이미지 URL 또는 Blob URL
+    };
+
+    navigate("/lounge/write", {
+      state: {
+        postType: "food",
+        preSelectedFood: preSelectedFood,
+      },
+    });
+  };
 
   // 🆕 사용자 정보 로드
   useEffect(() => {
@@ -2298,32 +2341,32 @@ const Result2 = () => {
   return (
     <div className="result2">
       {/* 헤더 */}
+      {/* 헤더 */}
       <header className="result2__header">
         <button className="result2__back-btn" onClick={() => navigate(-1)}>
           <span className="material-symbols-rounded">arrow_back</span>
         </button>
-        <button
-          className="result2__share-btn"
-          onClick={handleShare}
-          style={{
-            width: "44px",
-            height: "44px",
-            borderRadius: "50%",
-            background: "#000",
-            border: "none",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            color: "white",
-          }}
-        >
-          <span className="material-symbols-rounded">share</span>
-        </button>
+
         <h1 className="result2__food-title">[ {foodName} ]</h1>
         <p className="result2__subtitle">
           {isStreaming ? "분석 중이돼지..." : "자세히 분석했돼지!"}
         </p>
+
+        <div className="result2__header-actions">
+          {/* 🆕 라운지 작성 버튼 */}
+          <button
+            className="result2__write-btn"
+            onClick={handleWriteLounge}
+            aria-label="라운지 글쓰기"
+          >
+            <span className="material-symbols-rounded">edit_square</span>
+          </button>
+
+          <button className="result2__share-btn" onClick={handleShare}>
+            <span className="material-symbols-rounded">share</span>
+          </button>
+        </div>
+
         {foodImage && (
           <img src={foodImage} alt={foodName} className="result2__food-image" />
         )}
@@ -2357,6 +2400,17 @@ const Result2 = () => {
           </button>
         </div>
       )}
+
+      {/* 🆕 회원가입 권유 모달 */}
+      <AuthRecommendationModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onContinue={() => {
+          setShowAuthModal(false);
+          goToWritePage(); // 비회원 작성 허용
+        }}
+        onSignup={() => navigate("/signup")}
+      />
 
       {/* 메인 컨텐츠 - 스트리밍 중에도 데이터가 있으면 표시 */}
       {detailedAnalysis && (

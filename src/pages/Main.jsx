@@ -27,7 +27,7 @@ const TEXT_ANALYSIS_MESSAGES = [
 ];
 
 const IMAGE_ANALYSIS_MESSAGES = [
-  { name: "현재 이미지 분석중입니다.", icon: "📸" },
+  { name: "요청하신 이미지를 분석중입니다.", icon: "📸" },
   { name: "PigAI가 분석중입니다.", icon: "🐷" },
   { name: "이미지에서 음식을 인식하고 있습니다.", icon: "🔍" },
   { name: "영양 정보를 분석합니다.", icon: "🥗" },
@@ -63,10 +63,9 @@ const Main = () => {
     setAnalysisStages([{ key: 0, ...messages[0], status: "loading" }]);
     setAnalysisProgress(10);
 
-    // 2초마다 다음 메시지로 전환
+    // 2초마다 다음 메시지로 전환 및 게이지 증가 (리셋 방지)
     stageIntervalRef.current = setInterval(() => {
       currentIndex = (currentIndex + 1) % messages.length;
-      const progress = Math.min(10 + (currentIndex + 1) * 15, 90);
 
       setAnalysisStages([
         {
@@ -75,7 +74,9 @@ const Main = () => {
           status: "loading",
         },
       ]);
-      setAnalysisProgress(progress);
+
+      // 게이지는 리셋 없이 계속 증가 (최대 95%)
+      setAnalysisProgress((prev) => Math.min(prev + 10, 95));
     }, 2000);
   }, []);
 

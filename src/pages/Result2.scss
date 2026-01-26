@@ -44,6 +44,25 @@ $color-safe: #3b82f6;
     z-index: 10;
   }
 
+  &__header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__write-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #000;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: white;
+  }
+
   &__food-title,
   &__subtitle {
     display: none; // 타이틀 숨김
@@ -525,7 +544,9 @@ $card-height: 85vh;
     border-radius: 30px;
     font-weight: 600;
     white-space: wrap;
-    transition: transform 0.2s, box-shadow 0.2s;
+    transition:
+      transform 0.2s,
+      box-shadow 0.2s;
     cursor: default;
     will-change: transform, box-shadow; // 성능 최적화
 
