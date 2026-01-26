@@ -7,7 +7,16 @@ import {
   submitBalanceVote,
 } from "../services/api";
 import { useRecommendationStore } from "../store/recommendationStore";
+import imgphoto from "../assets/images/img_photo.png";
 import "./MyRecommendation.scss";
+
+const LOADING_MESSAGES = [
+  "오늘의 맞춤 추천을 생성하고 있습니다...",
+  "건강 정보를 분석중입니다...",
+  "영양 성분을 확인하고 있습니다...",
+  "알맞은 운동을 찾고 있습니다...",
+  "최종 결과를 정리합니다...",
+];
 
 // YouTube Embed 컴포넌트
 const YouTubeEmbed = ({ videoId, title }) => {
@@ -242,6 +251,24 @@ const MyRecommendation = () => {
     }
   }, []);
 
+  // 로딩 상태 관리 (게이지 & 메시지)
+  const [loadingProgress, setLoadingProgress] = useState(0);
+  const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
+
+  useEffect(() => {
+    let interval;
+    if (isLoading) {
+      setLoadingProgress(10);
+      setLoadingMessageIndex(0);
+
+      interval = setInterval(() => {
+        setLoadingProgress((prev) => Math.min(prev + 10, 95));
+        setLoadingMessageIndex((prev) => (prev + 1) % LOADING_MESSAGES.length);
+      }, 1500);
+    }
+    return () => clearInterval(interval);
+  }, [isLoading]);
+
   const loadRecommendation = async () => {
     try {
       setLoading(true);
@@ -264,10 +291,29 @@ const MyRecommendation = () => {
 
   if (isLoading) {
     return (
-      <div className="recommendation-page loading">
-        <div className="spinner"></div>
-        <p>오늘의 맞춤 추천을 생성하고 있습니다...</p>
-        <p className="sub-text">AI가 사용자 정보를 분석 중입니다.</p>
+      <div className="recommendation-page">
+        <div className="recommendation-page__analysis-modal">
+          <div className="recommendation-page__analysis-modal-overlay" />
+          <div className="recommendation-page__analysis-modal-content">
+            <img
+              src={imgphoto}
+              alt="분석중"
+              className="recommendation-page__analysis-modal-image"
+            />
+            <p className="recommendation-page__analysis-modal-message">
+              {LOADING_MESSAGES[loadingMessageIndex]}
+            </p>
+            <div className="recommendation-page__analysis-modal-progress">
+              <div
+                className="recommendation-page__analysis-modal-progress-bar"
+                style={{ width: `${loadingProgress}%` }}
+              />
+            </div>
+            <p className="recommendation-page__analysis-modal-tip">
+              잠시만 기다려주세요 (최대 10초)
+            </p>
+          </div>
+        </div>
       </div>
     );
   }
