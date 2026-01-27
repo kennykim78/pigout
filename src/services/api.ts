@@ -1,8 +1,7 @@
 import axios from "axios";
 import { getDeviceId, getUserProfile } from "../utils/deviceId";
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:3001/api";
+export const API_BASE_URL = "http://192.168.0.4:3001/api";
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -18,9 +17,9 @@ apiClient.interceptors.request.use((config) => {
   console.log(
     "[API Request]",
     config.method?.toUpperCase(),
-    config.url,
+    config.baseURL + config.url,
     "| Device ID:",
-    deviceId
+    deviceId,
   );
   return config;
 });
@@ -68,7 +67,7 @@ export const updateUserProfile = async (profile: {
 // 분석 히스토리 조회
 export const getAnalysisHistory = async (
   limit: number = 20,
-  offset: number = 0
+  offset: number = 0,
 ) => {
   const response = await apiClient.get("/users/history", {
     params: { limit, offset },
@@ -91,7 +90,7 @@ export const getUserMedicines = async (activeOnly: boolean = true) => {
 // 전체 분석 (이미지 포함, 공공데이터 포함) - 자세히 보기용
 export const analyzeFoodWithImage = async (
   foodName: string,
-  imageFile: File
+  imageFile: File,
 ) => {
   const savedDiseases = localStorage.getItem("selectedDiseases");
   const diseases = savedDiseases ? JSON.parse(savedDiseases) : [];
@@ -147,7 +146,7 @@ export const simpleAnalyzeFoodByText = async (foodName: string) => {
 
   const response = await apiClient.post(
     "/food/simple-text-analyze",
-    requestBody
+    requestBody,
   );
   console.log("API 응답 (simpleAnalyzeFoodByText):", response.data);
   return response.data;
@@ -156,7 +155,7 @@ export const simpleAnalyzeFoodByText = async (foodName: string) => {
 // 빠른 AI 분석 (이미지 포함, 공공데이터 없음) - Result01용
 export const simpleAnalyzeFoodWithImage = async (
   foodName: string,
-  imageFile: File
+  imageFile: File,
 ) => {
   const savedDiseases = localStorage.getItem("selectedDiseases");
   const diseases = savedDiseases ? JSON.parse(savedDiseases) : [];
@@ -248,7 +247,7 @@ export const getMyMedicines = async (activeOnly: boolean = true) => {
 // 약-음식 상호작용 분석
 export const analyzeMedicineInteraction = async (
   medicineIds: string[],
-  foodName: string
+  foodName: string,
 ) => {
   const response = await apiClient.post("/medicine/analyze-interaction", {
     medicineIds,
@@ -316,10 +315,10 @@ export const analyzeInteractionByTiming = (medicines, interactions) => {
     // 해당 시간대 약품들 간의 상호작용 찾기
     const slotInteractions = interactions.filter((interaction) => {
       const med1InSlot = medicinesInSlot.some(
-        (m) => m.itemSeq === interaction.medicines?.[0]
+        (m) => m.itemSeq === interaction.medicines?.[0],
       );
       const med2InSlot = medicinesInSlot.some(
-        (m) => m.itemSeq === interaction.medicines?.[1]
+        (m) => m.itemSeq === interaction.medicines?.[1],
       );
       return med1InSlot && med2InSlot;
     });
@@ -343,7 +342,7 @@ export const analyzeInteractionByTiming = (medicines, interactions) => {
 
 // 🆕 복용 중인 모든 약물 상관관계 종합 분석 (스트리밍)
 export const analyzeAllMedicinesStream = (
-  callbacks: StreamingCallbacks
+  callbacks: StreamingCallbacks,
 ): { abort: () => void } => {
   console.log("[analyzeAllMedicinesStream] 함수 호출됨");
 
@@ -362,7 +361,7 @@ export const analyzeAllMedicinesStream = (
   console.log("[Medicine SSE] 스트리밍 분석 요청:", { deviceId, userProfile });
   console.log(
     "[Medicine SSE] fetch 요청 시작:",
-    `${API_BASE_URL}/medicine/analyze-all-stream`
+    `${API_BASE_URL}/medicine/analyze-all-stream`,
   );
 
   fetch(`${API_BASE_URL}/medicine/analyze-all-stream`, {
@@ -378,7 +377,7 @@ export const analyzeAllMedicinesStream = (
       console.log(
         "[Medicine SSE] Response status:",
         response.status,
-        response.ok
+        response.ok,
       );
 
       if (!response.ok) {
@@ -406,13 +405,13 @@ export const analyzeAllMedicinesStream = (
             console.log(
               `[Medicine SSE] Raw event: "${currentEvent}", data: "${currentData.substring(
                 0,
-                100
-              )}..."`
+                100,
+              )}..."`,
             );
             const parsedData = JSON.parse(currentData);
             console.log(
               `[Medicine SSE] 이벤트 수신: ${currentEvent}`,
-              parsedData
+              parsedData,
             );
 
             switch (currentEvent) {
@@ -493,7 +492,7 @@ export const analyzeAllMedicinesStream = (
 // 약 봉지, 처방전, 알약 촬영하여 약품명 인식
 export const analyzeMedicineImage = async (
   imageBase64: string,
-  mimeType: string = "image/jpeg"
+  mimeType: string = "image/jpeg",
 ) => {
   console.log("[API] analyzeMedicineImage 호출");
   try {
@@ -563,7 +562,7 @@ export const logActivity = async (
   activityType: string,
   referenceId?: string,
   referenceName?: string,
-  lifeChangeDays?: number
+  lifeChangeDays?: number,
 ) => {
   const response = await apiClient.post("/stats/log-activity", {
     activityType,
@@ -577,7 +576,7 @@ export const logActivity = async (
 // [NEW] 활동 히스토리 조회 (페이지네이션)
 export const getActivityHistory = async (
   limit: number = 30,
-  offset: number = 0
+  offset: number = 0,
 ) => {
   const response = await apiClient.get("/stats/activity-history", {
     params: { limit, offset },
@@ -657,7 +656,7 @@ export interface StreamingCallbacks {
 // 스트리밍 분석 (SSE) - Result02용
 export const analyzeFoodByTextStream = (
   foodName: string,
-  callbacks: StreamingCallbacks
+  callbacks: StreamingCallbacks,
 ): { abort: () => void } => {
   console.log("[analyzeFoodByTextStream] 함수 호출됨");
   console.log("[analyzeFoodByTextStream] foodName:", foodName);
@@ -686,7 +685,7 @@ export const analyzeFoodByTextStream = (
   });
   console.log(
     "[SSE] fetch 요청 시작:",
-    `${API_BASE_URL}/food/text-analyze-stream`
+    `${API_BASE_URL}/food/text-analyze-stream`,
   );
 
   // fetch로 SSE 연결
@@ -728,8 +727,8 @@ export const analyzeFoodByTextStream = (
             console.log(
               `[SSE] Raw event: "${currentEvent}", data: "${currentData.substring(
                 0,
-                100
-              )}..."`
+                100,
+              )}..."`,
             );
             const parsedData = JSON.parse(currentData);
             console.log(`[SSE] 이벤트 수신: ${currentEvent}`, parsedData);
@@ -819,7 +818,7 @@ export const analyzeFoodByTextStream = (
 export const getFeed = async (
   limit: number = 20,
   offset: number = 0,
-  sort: string = "latest"
+  sort: string = "latest",
 ) => {
   const response = await apiClient.get("/lounge/feed", {
     params: { limit, offset, sort },
@@ -863,7 +862,7 @@ export const reportPost = async (postId: string, reason: string) => {
 // 게시글 수정
 export const updatePost = async (
   postId: string,
-  data: { comment?: string; tags?: string[]; imageUrl?: string }
+  data: { comment?: string; tags?: string[]; imageUrl?: string },
 ) => {
   const response = await apiClient.post(`/lounge/feed/${postId}/update`, data);
   return response.data;
@@ -879,7 +878,7 @@ export const deletePost = async (postId: string) => {
 export const getComments = async (
   postId: string,
   limit: number = 20,
-  offset: number = 0
+  offset: number = 0,
 ) => {
   const response = await apiClient.get(`/lounge/feed/${postId}/comments`, {
     params: { limit, offset },
@@ -918,7 +917,7 @@ export const createGeneralPost = async (postData: {
 // 알림 목록 조회
 export const getNotifications = async (
   limit: number = 20,
-  offset: number = 0
+  offset: number = 0,
 ) => {
   const response = await apiClient.get("/lounge/notifications", {
     params: { limit, offset },
@@ -941,7 +940,7 @@ export const markAllNotificationsAsRead = async () => {
 // 특정 알림 읽음 처리
 export const markNotificationAsRead = async (notificationId: string) => {
   const response = await apiClient.post(
-    `/lounge/notifications/${notificationId}/read`
+    `/lounge/notifications/${notificationId}/read`,
   );
   return response.data;
 };

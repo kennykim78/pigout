@@ -5,8 +5,7 @@
  */
 import axios from "axios";
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:3001/api";
+export const API_BASE_URL = "http://192.168.0.4:3001/api";
 
 const adminClient = axios.create({
   baseURL: `${API_BASE_URL}/admin`,
@@ -25,7 +24,7 @@ export const getDashboard = async () => {
 export const getUsers = async (
   page: number = 1,
   limit: number = 20,
-  search?: string
+  search?: string,
 ) => {
   const response = await adminClient.get("/users", {
     params: { page, limit, search },
@@ -51,7 +50,7 @@ export const getUserStatus = async (userId: string) => {
 export const getUserHistory = async (
   userId: string,
   page: number = 1,
-  limit: number = 20
+  limit: number = 20,
 ) => {
   const response = await adminClient.get(`/users/${userId}/history`, {
     params: { page, limit },
@@ -63,7 +62,7 @@ export const getUserHistory = async (
 export const getPosts = async (
   page: number = 1,
   limit: number = 20,
-  search?: string
+  search?: string,
 ) => {
   const response = await adminClient.get("/posts", {
     params: { page, limit, search },
@@ -73,7 +72,7 @@ export const getPosts = async (
 
 export const updatePostVisibility = async (
   postId: string,
-  isPublic: boolean
+  isPublic: boolean,
 ) => {
   const response = await adminClient.put(`/posts/${postId}/visibility`, {
     isPublic,
@@ -90,7 +89,7 @@ export const deletePost = async (postId: string) => {
 export const getComments = async (
   page: number = 1,
   limit: number = 30,
-  postId?: string
+  postId?: string,
 ) => {
   const response = await adminClient.get("/comments", {
     params: { page, limit, postId },
@@ -212,7 +211,7 @@ export const getMedicineAnalysisCache = async () => {
 export const getFoodAnalysis = async (
   page: number = 1,
   limit: number = 20,
-  search?: string
+  search?: string,
 ) => {
   const response = await adminClient.get("/food-analysis", {
     params: { page, limit, search },
@@ -229,7 +228,7 @@ export const deleteFoodAnalysis = async (analysisId: string) => {
 export const getRecommendations = async (
   page: number = 1,
   limit: number = 20,
-  search?: string
+  search?: string,
 ) => {
   const response = await adminClient.get("/recommendations", {
     params: { page, limit, search },
@@ -282,7 +281,7 @@ export const deleteBalanceGame = async (gameId: string) => {
 // ==================== 게시글/댓글 수정 ====================
 export const updatePost = async (
   postId: string,
-  updateData: { comment?: string; food_name?: string }
+  updateData: { comment?: string; food_name?: string },
 ) => {
   const response = await adminClient.put(`/posts/${postId}`, updateData);
   return response.data;

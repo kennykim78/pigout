@@ -10,32 +10,29 @@ const IntroSplash = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // 테스트용: 자동 이동 비활성화
+    console.log("[IntroSplash] Mounted. Current storage:", {
+      userProfile: getUserProfile(),
+      diseases: getSelectedDiseases(),
+    });
 
     const timer = setTimeout(() => {
-      // 1. 나이/성별 정보 확인
       const userProfile = getUserProfile();
 
       if (!userProfile) {
-        // 나이/성별 정보 없음 → 프로필 입력 페이지로
-        console.log("[IntroSplash] 프로필 정보 없음 → ProfileSetup 이동");
+        console.log("[IntroSplash] No profile -> /profile");
         navigate("/profile");
         return;
       }
 
-      // 2. 질병 정보 확인
       const diseases = getSelectedDiseases();
-
       if (diseases.length === 0) {
-        // 질병 정보 없음 → 질병 선택 페이지로
-        console.log("[IntroSplash] 질병 정보 없음 → SelectOption 이동");
+        console.log("[IntroSplash] No diseases -> /select");
         navigate("/select");
       } else {
-        // 모든 정보 있음 → 메인으로
-        console.log("[IntroSplash] 온보딩 완료 → Main 이동");
+        console.log("[IntroSplash] All set -> /main");
         navigate("/main");
       }
-    }, 5000); // 5초로 단축
+    }, 1000); // 1초로 단축
 
     return () => clearTimeout(timer);
   }, [navigate]);
