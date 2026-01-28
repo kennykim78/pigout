@@ -26,10 +26,10 @@ import Constants from "expo-constants";
 import { LinearGradient } from "expo-linear-gradient";
 
 // ===== 설정 =====
-// 개발 환경에서는 로컬 서버, 프로덕션에서는 배포된 URL 사용
-const WEB_URL = __DEV__
-  ? "http://192.168.0.4:5173" // 🔧 로컬 개발 시 본인 IP로 변경 필요
-  : "https://pigout.onrender.com";
+// Expo Go에서 Vercel 운영 프론트엔드 사용 (Koyeb 백엔드 연결)
+// 로컬 테스트 시 아래 주석 해제하여 로컬 서버 사용 가능
+// const WEB_URL = "http://192.168.0.4:5173"; // 로컬 Vite 개발 서버
+const WEB_URL = "https://pigout.vercel.app";
 
 // 피그아웃 브랜드 컬러
 const COLORS = {

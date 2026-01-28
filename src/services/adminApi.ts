@@ -6,8 +6,8 @@
 import axios from "axios";
 
 // 환경에 따라 API URL 동적 선택
-// - 로컬 개발 (localhost/127.0.0.1): 로컬 서버 사용
-// - 그 외 (프로덕션, Expo Go 등): 운영 서버 사용
+// - 프로덕션/Expo Go: Koyeb 운영 백엔드 사용
+// - 로컬 브라우저 (localhost): 로컬 백엔드 사용
 const getApiBaseUrl = () => {
   if (import.meta.env.VITE_API_URL) {
     return import.meta.env.VITE_API_URL;
@@ -16,17 +16,14 @@ const getApiBaseUrl = () => {
   if (typeof window !== "undefined") {
     const hostname = window.location.hostname;
 
-    // 로컬 개발 환경만 로컬 서버 사용
+    // 로컬 브라우저 개발 환경만 로컬 백엔드 사용
     if (hostname === "localhost" || hostname === "127.0.0.1") {
       return "http://localhost:3001/api";
     }
-
-    // 그 외 모든 환경 (프로덕션, Expo Go, 네이티브 앱 등)은 운영 서버 사용
-    return "https://pigout-backend.onrender.com/api";
   }
 
-  // 기본값 - 운영 서버 사용
-  return "https://pigout-backend.onrender.com/api";
+  // 그 외 모든 환경은 Koyeb 운영 백엔드 사용
+  return "https://crooked-rhianon-wemeet-7ada3c05.koyeb.app/api";
 };
 
 export const API_BASE_URL = getApiBaseUrl();
