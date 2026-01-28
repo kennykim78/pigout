@@ -67,12 +67,12 @@
 
 // Unified Page Header Style
 @mixin page-header {
-  height: 60px;
+  height: 70px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0; // 컨테이너 패딩에 맞춤
-  margin-bottom: 20px;
+  margin: 20px 0;
   position: relative;
 
   // 뒤로가기 및 액션 버튼 스타일 (배경 없는 아이콘)

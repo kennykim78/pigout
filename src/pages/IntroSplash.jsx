@@ -32,7 +32,7 @@ const IntroSplash = () => {
         console.log("[IntroSplash] All set -> /main");
         navigate("/main");
       }
-    }, 1000); // 1초로 단축
+    }, 5000); 
 
     return () => clearTimeout(timer);
   }, [navigate]);

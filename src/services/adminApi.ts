@@ -6,8 +6,8 @@
 import axios from "axios";
 
 // 환경에 따라 API URL 동적 선택
-// - 프로덕션/Expo Go: Koyeb 운영 백엔드 사용
-// - 로컬 브라우저 (localhost): 로컬 백엔드 사용
+// - 로컬 개발 (localhost, 127.0.0.1, 192.168.0.4): 로컬 백엔드 사용
+// - 프로덕션: Koyeb 운영 백엔드 사용
 const getApiBaseUrl = () => {
   if (import.meta.env.VITE_API_URL) {
     return import.meta.env.VITE_API_URL;
@@ -16,9 +16,13 @@ const getApiBaseUrl = () => {
   if (typeof window !== "undefined") {
     const hostname = window.location.hostname;
 
-    // 로컬 브라우저 개발 환경만 로컬 백엔드 사용
-    if (hostname === "localhost" || hostname === "127.0.0.1") {
-      return "http://localhost:3001/api";
+    // 로컬 개발 환경 (localhost, 127.0.0.1, 네트워크 IP)은 로컬 백엔드 사용
+    if (
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname === "192.168.0.4"
+    ) {
+      return "http://192.168.0.4:3001/api";
     }
   }
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./ProfileSetup.scss";
 import img_main from "../assets/images/img_main.png";
@@ -9,38 +9,70 @@ const ProfileSetup = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const currentYear = new Date().getFullYear();
-  const [birthYear, setBirthYear] = useState("");
+
+  // 4개의 개별 숫자 상태
+  const [digits, setDigits] = useState(["", "", "", ""]);
+  const inputRefs = [useRef(null), useRef(null), useRef(null), useRef(null)];
+
   const [gender, setGender] = useState(""); // 'male' or 'female'
   const [validationError, setValidationError] = useState("");
 
-  const handleBirthYearChange = (e) => {
-    const value = e.target.value;
-
-    // 숫자만 입력 허용
-    if (value && !/^\d+$/.test(value)) {
-      setValidationError("숫자만 입력해주세요");
+  // 개별 숫자 입력 핸들러
+  const handleDigitChange = (index, value) => {
+    // 숫자만 허용
+    if (value && !/^\d$/.test(value)) {
       return;
     }
 
-    // 4자리 제한
-    if (value.length > 4) {
-      return;
+    const newDigits = [...digits];
+    newDigits[index] = value;
+    setDigits(newDigits);
+    setValidationError("");
+
+    // 숫자 입력 시 다음 인풋으로 자동 이동
+    if (value && index < 3) {
+      inputRefs[index + 1].current?.focus();
     }
 
-    setBirthYear(value);
-
-    // 유효성 검증
-    if (value.length === 4) {
-      const year = parseInt(value);
+    // 4자리 모두 입력되면 유효성 검증
+    if (newDigits.every((d) => d !== "")) {
+      const year = parseInt(newDigits.join(""));
       if (year < 1900 || year > currentYear) {
         setValidationError(`1900년부터 ${currentYear}년 사이로 입력해주세요`);
-      } else {
-        setValidationError("");
       }
-    } else {
-      setValidationError("");
     }
   };
+
+  // 키보드 이벤트 핸들러 (백스페이스 처리)
+  const handleKeyDown = (index, e) => {
+    if (e.key === "Backspace" && !digits[index] && index > 0) {
+      // 현재 인풋이 비어있고 백스페이스 누르면 이전 인풋으로 이동
+      inputRefs[index - 1].current?.focus();
+    }
+  };
+
+  // 붙여넣기 핸들러 (4자리 한번에 입력 지원)
+  const handlePaste = (e) => {
+    e.preventDefault();
+    const pastedData = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, 4);
+    if (pastedData.length > 0) {
+      const newDigits = ["", "", "", ""];
+      for (let i = 0; i < pastedData.length && i < 4; i++) {
+        newDigits[i] = pastedData[i];
+      }
+      setDigits(newDigits);
+
+      // 마지막 입력된 인풋 다음으로 포커스
+      const nextIndex = Math.min(pastedData.length, 3);
+      inputRefs[nextIndex].current?.focus();
+    }
+  };
+
+  // 전체 출생연도 계산
+  const birthYear = digits.join("");
 
   const handleGenderSelect = (selectedGender) => {
     setGender(selectedGender);
@@ -135,15 +167,33 @@ const ProfileSetup = () => {
             <div className="profile-setup__input-group">
               <label className="profile-setup__label">출생 연도</label>
               <div className="profile-setup__input-wrapper">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  className="profile-setup__input"
-                  placeholder="1990"
-                  value={birthYear}
-                  onChange={handleBirthYearChange}
-                  maxLength={4}
-                />
+                <div className="profile-setup__year-inputs">
+                  {digits.map((digit, index) => (
+                    <input
+                      key={index}
+                      ref={inputRefs[index]}
+                      type="text"
+                      inputMode="numeric"
+                      className="profile-setup__digit-input"
+                      placeholder={
+                        index === 0
+                          ? "1"
+                          : index === 1
+                            ? "9"
+                            : index === 2
+                              ? "9"
+                              : "0"
+                      }
+                      value={digit}
+                      onChange={(e) =>
+                        handleDigitChange(index, e.target.value.slice(-1))
+                      }
+                      onKeyDown={(e) => handleKeyDown(index, e)}
+                      onPaste={index === 0 ? handlePaste : undefined}
+                      maxLength={1}
+                    />
+                  ))}
+                </div>
                 {age !== null && (
                   <span className="profile-setup__age-display">({age}세)</span>
                 )}
@@ -190,6 +240,18 @@ const ProfileSetup = () => {
           >
             {location.state?.fromSettings ? "수정 완료" : "다음"}
           </button>
+
+          {/* 기존 회원 로그인 링크 */}
+          <div className="profile-setup__login-link">
+            <span>기존 회원이신가요?</span>
+            <button
+              type="button"
+              className="profile-setup__login-button"
+              onClick={() => navigate("/login")}
+            >
+              로그인
+            </button>
+          </div>
         </div>
       </div>
     </div>
