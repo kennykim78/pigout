@@ -38,7 +38,6 @@
   // 헤더 (Main 스타일)
   // ==========================================
   &__header {
-    
     margin: 0 auto 30px;
     text-align: center;
   }
@@ -121,7 +120,11 @@
 
     .material-symbols-rounded {
       color: $color-black;
-      font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+      font-variation-settings:
+        "FILL" 0,
+        "wght" 400,
+        "GRAD" 0,
+        "opsz" 24;
     }
 
     &:hover {
@@ -253,7 +256,6 @@
   // 메인 컨텐츠 영역
   // ==========================================
   &__content {
-    
     margin: 0 auto;
   }
 
@@ -286,7 +288,11 @@
 
     .material-symbols-rounded {
       font-size: 32px;
-      font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 48;
+      font-variation-settings:
+        "FILL" 0,
+        "wght" 400,
+        "GRAD" 0,
+        "opsz" 48;
     }
 
     &--active {
@@ -297,7 +303,11 @@
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
 
       .material-symbols-rounded {
-        font-variation-settings: "FILL" 1, "wght" 600, "GRAD" 0, "opsz" 48;
+        font-variation-settings:
+          "FILL" 1,
+          "wght" 600,
+          "GRAD" 0,
+          "opsz" 48;
       }
     }
 
@@ -385,7 +395,6 @@
   // 목록 영역
   // ==========================================
   &__list {
-    
     margin: 0 auto;
   }
 
@@ -658,7 +667,6 @@
   // MedicineAdd 페이지용 스타일
   // ==========================================
   &__add {
-    
     margin: 0 auto;
   }
 
@@ -683,7 +691,11 @@
 
     .material-symbols-rounded {
       font-size: 28px;
-      font-variation-settings: "FILL" 1, "wght" 600, "GRAD" 0, "opsz" 48;
+      font-variation-settings:
+        "FILL" 1,
+        "wght" 600,
+        "GRAD" 0,
+        "opsz" 48;
     }
   }
 
@@ -830,7 +842,11 @@
 
     .material-symbols-rounded {
       font-size: 24px;
-      font-variation-settings: "FILL" 1, "wght" 600, "GRAD" 0, "opsz" 48;
+      font-variation-settings:
+        "FILL" 1,
+        "wght" 600,
+        "GRAD" 0,
+        "opsz" 48;
     }
 
     &:hover:not(:disabled) {
@@ -1010,36 +1026,103 @@
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
     text-align: center;
   }
-
   &__analyze-all-btn {
     width: 100%;
-    padding: 16px;
-    background: linear-gradient(
-      135deg,
-      $color-black 0%,
-      lighten($color-black, 10%) 100%
-    );
+    padding: 30px;
+    background: #000;
     color: $color-white;
     border: none;
-    border-radius: 16px;
+    border-radius: 80px;
     font-size: 16px;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    position: relative;
+    overflow: hidden;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(
+        circle at 50% 50%,
+        rgba(255, 255, 255, 0.1) 0%,
+        transparent 80%
+      );
+      pointer-events: none;
+    }
+
+    &:hover:not(:disabled) {
+      transform: translateY(-4px) scale(1.01);
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+
+      .medicine__analyze-bg {
+        opacity: 0.8;
+      }
+    }
+
+    &:active:not(:disabled) {
+      transform: translateY(-2px) scale(0.99);
+    }
 
     &:disabled {
       opacity: 0.6;
       cursor: not-allowed;
     }
+  }
 
-    &:active:not(:disabled) {
-      transform: scale(0.98);
+  &__analyze-bg {
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    z-index: 1;
+    opacity: 0.65;
+    transition: opacity 0.5s ease;
+    border-radius: 0 !important; // Rectangular 버튼에 맞게 50% 무력화
+    pointer-events: none;
+
+    // GradientBubbles 내부 버블들 스케일 조정
+    .gradient-bubbles__bubble {
+      filter: blur(20px); // 좀 더 부드럽게
     }
+  }
+
+  &__analyze-inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  &__analyze-icon {
+    font-size: 24px !important;
+    font-variation-settings:
+      "FILL" 1,
+      "wght" 600,
+      "GRAD" 0,
+      "opsz" 48;
+    color: #fff;
+  }
+
+  &__analyze-text {
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
   }
 
   &__reanalyze-btn {
@@ -1092,322 +1175,6 @@
     font-size: 12px;
     color: rgba($color-black, 0.6);
     text-align: center;
-  }
-
-  // Analysis modal
-  &__analysis-modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    padding: 20px;
-    overflow-y: auto;
-  }
-
-  &__analysis-content {
-    background: $color-white;
-    border-radius: $border-radius-md;
-    max-width: 800px;
-    width: 100%;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-  }
-
-  &__analysis-header {
-    position: sticky;
-    top: 0;
-    background: $color-white;
-    padding: 25px;
-    border-bottom: 2px solid #f0f0f0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    z-index: 10;
-
-    h2 {
-      font-family: $font-family;
-      font-size: $font-size-xlarge;
-      font-weight: $font-weight-black;
-      color: $color-black;
-      margin: 0;
-    }
-  }
-
-  &__close-btn {
-    background: none;
-    border: none;
-    font-size: 24px;
-    cursor: pointer;
-    color: $color-gray;
-    transition: color 0.2s ease;
-
-    &:hover {
-      color: $color-black;
-    }
-  }
-
-  &__analysis-body {
-    padding: 25px;
-  }
-
-  // Overall safety
-  &__overall-safety {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 20px;
-    background: #f8f9fa;
-    border-radius: $border-radius-md;
-    margin-bottom: 25px;
-  }
-
-  &__safety-badge {
-    padding: 12px 24px;
-    border-radius: $border-radius-sm;
-    font-family: $font-family;
-    font-size: $font-size-medium;
-    font-weight: $font-weight-black;
-
-    &--safe {
-      background: #d4edda;
-      color: #155724;
-    }
-
-    &--caution {
-      background: #fff3cd;
-      color: #856404;
-    }
-
-    &--danger {
-      background: #f8d7da;
-      color: #721c24;
-    }
-  }
-
-  &__safety-score {
-    font-family: $font-family;
-    font-size: $font-size-base;
-    color: $color-black;
-
-    strong {
-      font-size: $font-size-large;
-      font-weight: $font-weight-black;
-      color: #667eea;
-    }
-  }
-
-  // Summary section
-  &__summary-section {
-    background: #f8f9fa;
-    border-left: 4px solid #667eea;
-    padding: 20px;
-    border-radius: $border-radius-sm;
-    margin-bottom: 25px;
-
-    h3 {
-      font-family: $font-family;
-      font-size: $font-size-large;
-      font-weight: $font-weight-black;
-      color: $color-black;
-      margin: 0 0 12px 0;
-    }
-  }
-
-  &__summary-text {
-    font-family: $font-family;
-    font-size: $font-size-base;
-    color: $color-black;
-    line-height: 1.6;
-    margin: 0;
-  }
-
-  // Danger section
-  &__danger-section {
-    margin-bottom: 25px;
-
-    h3 {
-      font-family: $font-family;
-      font-size: $font-size-large;
-      font-weight: $font-weight-black;
-      color: #dc3545;
-      margin: 0 0 15px 0;
-    }
-  }
-
-  // Caution section
-  &__caution-section {
-    margin-bottom: 25px;
-
-    h3 {
-      font-family: $font-family;
-      font-size: $font-size-large;
-      font-weight: $font-weight-black;
-      color: #ffc107;
-      margin: 0 0 15px 0;
-    }
-  }
-
-  // Synergy section
-  &__synergy-section {
-    margin-bottom: 25px;
-
-    h3 {
-      font-family: $font-family;
-      font-size: $font-size-large;
-      font-weight: $font-weight-black;
-      color: #28a745;
-      margin: 0 0 15px 0;
-    }
-  }
-
-  // Interaction cards
-  &__interaction-card {
-    background: $color-white;
-    border-radius: $border-radius-sm;
-    padding: 20px;
-    margin-bottom: 15px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-
-    &--danger {
-      border-left: 4px solid #dc3545;
-      background: #fff5f5;
-    }
-
-    &--caution {
-      border-left: 4px solid #ffc107;
-      background: #fffef5;
-    }
-
-    &--safe {
-      border-left: 4px solid #28a745;
-      background: #f5fff5;
-    }
-
-    h4 {
-      font-family: $font-family;
-      font-size: $font-size-medium;
-      font-weight: $font-weight-black;
-      color: $color-black;
-      margin: 0 0 12px 0;
-    }
-  }
-
-  &__interaction-desc {
-    font-family: $font-family;
-    font-size: $font-size-base;
-    color: $color-black;
-    line-height: 1.6;
-    margin: 0 0 12px 0;
-  }
-
-  &__benefit {
-    font-family: $font-family;
-    font-size: $font-size-base;
-    color: #28a745;
-    font-weight: $font-weight-semibold;
-    margin: 0 0 8px 0;
-  }
-
-  &__recommendation {
-    font-family: $font-family;
-    font-size: $font-size-base;
-    color: $color-black;
-    background: rgba(102, 126, 234, 0.1);
-    padding: 12px;
-    border-radius: $border-radius-sm;
-    margin-top: 12px;
-
-    strong {
-      font-weight: $font-weight-black;
-    }
-  }
-
-  // Guide section
-  &__guide-section {
-    background: #f8f9fa;
-    border-radius: $border-radius-md;
-    padding: 20px;
-    margin-bottom: 25px;
-
-    h3 {
-      font-family: $font-family;
-      font-size: $font-size-large;
-      font-weight: $font-weight-black;
-      color: $color-black;
-      margin: 0 0 15px 0;
-    }
-  }
-
-  &__recommendations {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-
-    li {
-      font-family: $font-family;
-      font-size: $font-size-base;
-      color: $color-black;
-      padding: 12px 0;
-      border-bottom: 1px solid #e0e0e0;
-      position: relative;
-      padding-left: 25px;
-
-      &:last-child {
-        border-bottom: none;
-      }
-
-      &::before {
-        content: "✓";
-        position: absolute;
-        left: 0;
-        color: #667eea;
-        font-weight: $font-weight-black;
-      }
-    }
-  }
-
-  // Data sources
-  &__data-sources {
-    background: #f8f9fa;
-    border-radius: $border-radius-sm;
-    padding: 15px;
-    margin-top: 20px;
-
-    h4 {
-      font-family: $font-family;
-      font-size: $font-size-base;
-      font-weight: $font-weight-semibold;
-      color: $color-gray;
-      margin: 0 0 10px 0;
-    }
-
-    ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-
-      li {
-        font-family: $font-family;
-        font-size: $font-size-small;
-        color: $color-gray;
-        padding: 5px 0;
-        padding-left: 20px;
-        position: relative;
-
-        &::before {
-          content: "•";
-          position: absolute;
-          left: 0;
-        }
-      }
-    }
   }
 
   &__pagination {
@@ -1795,7 +1562,11 @@
 
     .material-symbols-rounded {
       font-size: 24px;
-      font-variation-settings: "FILL" 1, "wght" 600, "GRAD" 0, "opsz" 48;
+      font-variation-settings:
+        "FILL" 1,
+        "wght" 600,
+        "GRAD" 0,
+        "opsz" 48;
     }
 
     &:hover:not(:disabled) {
@@ -2285,7 +2056,9 @@
   font-weight: 700;
   cursor: pointer;
   width: 100%;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .medicine__add-complete-btn:hover {

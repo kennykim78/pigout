@@ -4,20 +4,15 @@ import { useMedicineStore } from "../store/medicineStore";
 import {
   getMyMedicines,
   searchMedicine,
-  searchHealthFood,
   searchUnified,
   deleteMedicine,
   addMedicine as addMedicineAPI,
   analyzeMedicineImage,
 } from "../services/api";
 import MedicineSchedule from "../components/MedicineSchedule";
-import MedicineCorrelationSummary from "../components/MedicineCorrelationSummary";
-import MedicineInteractionNetwork from "../components/MedicineInteractionNetwork";
-import MedicineTimingOptimizer from "../components/MedicineTimingOptimizer";
-import DosageBasedRiskAnalyzer from "../components/DosageBasedRiskAnalyzer";
 import MedicineDetailPopup from "../components/MedicineDetailPopup";
 import ImageSourceModal from "../components/ImageSourceModal";
-import MedicineAnalyzedInfo from "../components/MedicineAnalyzedInfo";
+import GradientBubbles from "../components/GradientBubbles";
 import "./Medicine.scss";
 
 // 🆕 로컬 개발 및 테스트용 Mock 데이터
@@ -121,7 +116,6 @@ const Medicine = () => {
   const [searchResultType, setSearchResultType] = useState(null); // 'medicine' | 'healthFood' | 'unrelated'
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
-  const [showAnalysis, setShowAnalysis] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(null);
   // 🔥 통합 검색 에러 메시지
   const [searchErrorMessage, setSearchErrorMessage] = useState(null);
@@ -166,7 +160,7 @@ const Medicine = () => {
       console.log("[Medicine.jsx] Loaded medicines:", data);
       console.log(
         "[Medicine.jsx] Medicine keys:",
-        data?.[0] ? Object.keys(data[0]) : "No data"
+        data?.[0] ? Object.keys(data[0]) : "No data",
       );
       console.log("🔍 [Medicine] 약 목록:", {
         count: data?.length || 0,
@@ -236,7 +230,7 @@ const Medicine = () => {
                   console.log(
                     `[이미지 압축] 완료: ${file.size} → ${
                       compressedFile.size
-                    } bytes (quality: ${quality.toFixed(1)})`
+                    } bytes (quality: ${quality.toFixed(1)})`,
                   );
                   resolve(compressedFile);
                 } else {
@@ -246,7 +240,7 @@ const Medicine = () => {
                 }
               },
               "image/jpeg",
-              quality
+              quality,
             );
           };
 
@@ -320,7 +314,7 @@ const Medicine = () => {
         "[이미지 분석] 시작 - Base64 길이:",
         base64Data.length,
         "MIME:",
-        mimeType
+        mimeType,
       );
       const result = await analyzeMedicineImage(base64Data, mimeType);
       console.log("[이미지 분석] 결과:", result);
@@ -330,7 +324,7 @@ const Medicine = () => {
       if (result.success && result.verifiedMedicines?.length > 0) {
         console.log(
           "[이미지 분석] 검증된 약품 개수:",
-          result.verifiedMedicines.length
+          result.verifiedMedicines.length,
         );
         // 감지된 약품이 있으면 선택 팝업 표시
         setSelectedMedicines(result.verifiedMedicines.map((m) => m.verified)); // 검증된 약품만 기본 선택
@@ -377,7 +371,7 @@ const Medicine = () => {
   const handleSelectAllMedicines = (selectAll) => {
     if (!imageAnalysisResult?.verifiedMedicines) return;
     setSelectedMedicines(
-      imageAnalysisResult.verifiedMedicines.map(() => selectAll)
+      imageAnalysisResult.verifiedMedicines.map(() => selectAll),
     );
   };
 
@@ -414,7 +408,7 @@ const Medicine = () => {
     if (!imageAnalysisResult?.verifiedMedicines) return;
 
     const medicinesToAdd = imageAnalysisResult.verifiedMedicines.filter(
-      (_, idx) => selectedMedicines[idx]
+      (_, idx) => selectedMedicines[idx],
     );
 
     if (medicinesToAdd.length === 0) {
@@ -429,14 +423,14 @@ const Medicine = () => {
 
     if (remainingSlots <= 0) {
       alert(
-        `최대 ${TOTAL_MAX}개까지만 등록 가능합니다.\n먼저 기존 약을 삭제한 후 등록해주세요.`
+        `최대 ${TOTAL_MAX}개까지만 등록 가능합니다.\n먼저 기존 약을 삭제한 후 등록해주세요.`,
       );
       return;
     }
 
     if (medicinesToAdd.length > remainingSlots) {
       alert(
-        `등록 가능한 슬롯이 ${remainingSlots}개 남았습니다.\n${remainingSlots}개만 등록 가능합니다.`
+        `등록 가능한 슬롯이 ${remainingSlots}개 남았습니다.\n${remainingSlots}개만 등록 가능합니다.`,
       );
       return;
     }
@@ -455,13 +449,13 @@ const Medicine = () => {
           medicine.apiMatch?.entpName || medicine.manufacturer || "(정보 없음)";
 
         console.log(
-          `[이미지 등록] ${baseItemName} 상세정보 조회 시작 (itemSeq: ${baseItemSeq})`
+          `[이미지 등록] ${baseItemName} 상세정보 조회 시작 (itemSeq: ${baseItemSeq})`,
         );
 
         // 등록 직전에 API에서 최신 상세 정보 조회
         const detailData = await fetchMedicineDetailForRegistration(
           baseItemSeq,
-          baseItemName
+          baseItemName,
         );
 
         const medicineData = {
@@ -499,7 +493,7 @@ const Medicine = () => {
       alert(
         `${successCount}개의 약이 등록되었습니다.${
           failCount > 0 ? ` (${failCount}개 실패)` : ""
-        }`
+        }`,
       );
       await loadMedicines();
       handleResetImageCapture();
@@ -528,7 +522,7 @@ const Medicine = () => {
       // 비관련 키워드
       if (!response.success || response.type === "unrelated") {
         setSearchErrorMessage(
-          response.message || "의약품 또는 건강기능식품만 검색 가능합니다."
+          response.message || "의약품 또는 건강기능식품만 검색 가능합니다.",
         );
         setSearchResults([]);
         setSearchResultType("unrelated");
@@ -542,7 +536,7 @@ const Medicine = () => {
       // 100개 이상 결과 알럿
       if (response.results?.length >= 100) {
         alert(
-          "검색결과가 100개 이상입니다.\n정확한 명칭이나, 제조사 등 세부적으로 검색바랍니다."
+          "검색결과가 100개 이상입니다.\n정확한 명칭이나, 제조사 등 세부적으로 검색바랍니다.",
         );
       }
     } catch (error) {
@@ -601,7 +595,7 @@ const Medicine = () => {
 
       if (totalMedicines >= TOTAL_MAX) {
         alert(
-          `최대 ${TOTAL_MAX}개까지만 등록 가능합니다.\n(의약품 최대 10개, 건강기능식품 최대 5개)`
+          `최대 ${TOTAL_MAX}개까지만 등록 가능합니다.\n(의약품 최대 10개, 건강기능식품 최대 5개)`,
         );
         setIsAdding(false);
         setAddProgress(null);
@@ -611,7 +605,7 @@ const Medicine = () => {
       // 추가적인 경고: 의약품/건강기능식품 구분이 안 되므로 사용자에게 알림
       if (totalMedicines >= TOTAL_MAX - 2) {
         alert(
-          `⚠️ 등록 가능한 약이 ${TOTAL_MAX - totalMedicines}개 남았습니다.`
+          `⚠️ 등록 가능한 약이 ${TOTAL_MAX - totalMedicines}개 남았습니다.`,
         );
       }
 
@@ -655,7 +649,7 @@ const Medicine = () => {
       // 🆕 추가된 약품의 타입 정보를 로컬에 저장 (DB에 저장될 때까지 임시)
       if (result.medicineRecord) {
         const medicineTypes = JSON.parse(
-          sessionStorage.getItem("medicineTypes") || "{}"
+          sessionStorage.getItem("medicineTypes") || "{}",
         );
         medicineTypes[result.medicineRecord.id] = isHealthFood
           ? "healthfood"
@@ -666,7 +660,7 @@ const Medicine = () => {
       console.log("약 추가 성공:", result);
       updateStep("register", "done");
       setAddProgress((prev) =>
-        prev ? { ...prev, completed: true, success: true } : prev
+        prev ? { ...prev, completed: true, success: true } : prev,
       );
 
       // 목록 새로고침 (탭은 그대로 유지)
@@ -682,7 +676,7 @@ const Medicine = () => {
               success: false,
               error: error.response?.data?.message || "약 추가에 실패했습니다.",
             }
-          : prev
+          : prev,
       );
     } finally {
       setIsAdding(false);
@@ -705,7 +699,6 @@ const Medicine = () => {
       // 삭제 후 분석 결과 초기화
       if (analysisResult) {
         setAnalysisResult(null);
-        setShowAnalysis(false);
       }
     } catch (error) {
       console.error("Delete failed:", error);
@@ -727,7 +720,7 @@ const Medicine = () => {
             "x-device-id": localStorage.getItem("deviceId") || "unknown",
           },
           body: JSON.stringify(scheduleData),
-        }
+        },
       );
 
       if (!response.ok) {
@@ -760,32 +753,6 @@ const Medicine = () => {
         medicines: medicines,
       },
     });
-  };
-
-  const getSafetyBadgeClass = (safety) => {
-    switch (safety) {
-      case "safe":
-        return "medicine__safety-badge--safe";
-      case "caution":
-        return "medicine__safety-badge--caution";
-      case "danger":
-        return "medicine__safety-badge--danger";
-      default:
-        return "";
-    }
-  };
-
-  const getSafetyText = (safety) => {
-    switch (safety) {
-      case "safe":
-        return "✅ 안전";
-      case "caution":
-        return "⚠️ 주의 필요";
-      case "danger":
-        return "🚨 위험";
-      default:
-        return "";
-    }
   };
 
   return (
@@ -848,11 +815,26 @@ const Medicine = () => {
                   }}
                   disabled={isAnalyzingImage}
                 >
-                  {isAnalyzingImage
-                    ? "🔄 분석 중..."
-                    : analysisResult
-                    ? "🔬 상세분석 다시보기"
-                    : "🔬 AI 약물 상호작용 상세 분석"}
+                  {/* 🆕 배경 애니메이션 추가 */}
+                  <GradientBubbles className="medicine__analyze-bg" />
+                  <div className="medicine__analyze-inner">
+                    {isAnalyzingImage ? (
+                      <span className="medicine__analyze-text">
+                        🔄 분석 중...
+                      </span>
+                    ) : (
+                      <>
+                        <span className="material-symbols-rounded medicine__analyze-icon">
+                          science
+                        </span>
+                        <span className="medicine__analyze-text">
+                          {analysisResult
+                            ? "상세분석 다시보기"
+                            : "복용 약물 비교 분석"}
+                        </span>
+                      </>
+                    )}
+                  </div>
                 </button>
                 {/* 🆕 분석 결과가 있을 때 '다시 분석하기' 버튼 추가 */}
                 {analysisResult && !isAnalyzingImage && (
@@ -860,7 +842,7 @@ const Medicine = () => {
                     className="medicine__reanalyze-btn"
                     onClick={handleAnalyzeAll}
                   >
-                    🔄 다시 분석하기
+                    🔄 다시 재 분석하기
                   </button>
                 )}
                 <p className="medicine__analyze-desc">
@@ -870,184 +852,12 @@ const Medicine = () => {
                 </p>
               </div>
 
-              {/* 🆕 분석 결과는 별도 페이지(/medicine/analysis)로 이동됨 - 아래 팝업은 표시되지 않음 */}
-              {false && showAnalysis && analysisResult && (
-                <div className="medicine__analysis-modal">
-                  <div className="medicine__analysis-content">
-                    <div className="medicine__analysis-header">
-                      <h2>💊 내 약 종합 분석 결과</h2>
-                      <button
-                        className="medicine__close-btn"
-                        onClick={() => setShowAnalysis(false)}
-                      >
-                        ✕
-                      </button>
-                    </div>
-
-                    <div className="medicine__analysis-body">
-                      {/* 전체 안전도 */}
-                      <div className="medicine__overall-safety">
-                        <div
-                          className={`medicine__safety-badge ${getSafetyBadgeClass(
-                            analysisResult.analysis.overallSafety
-                          )}`}
-                        >
-                          {getSafetyText(analysisResult.analysis.overallSafety)}
-                        </div>
-                        <div className="medicine__safety-score">
-                          안전도 점수:{" "}
-                          <strong>
-                            {analysisResult.analysis.overallScore}
-                          </strong>
-                          /100
-                        </div>
-                      </div>
-
-                      {/* 종합 평가 */}
-                      <div className="medicine__summary-section">
-                        <h3>📋 종합 평가</h3>
-                        <p className="medicine__summary-text">
-                          {analysisResult.analysis.summary}
-                        </p>
-                      </div>
-
-                      {/* 위험한 조합 */}
-                      {analysisResult.analysis.dangerousCombinations &&
-                        analysisResult.analysis.dangerousCombinations.length >
-                          0 && (
-                          <div className="medicine__danger-section">
-                            <h3>
-                              🚨 위험한 조합 (
-                              {
-                                analysisResult.analysis.dangerousCombinations
-                                  .length
-                              }
-                              개)
-                            </h3>
-                            {analysisResult.analysis.dangerousCombinations.map(
-                              (combo, idx) => (
-                                <div
-                                  key={idx}
-                                  className="medicine__interaction-card medicine__interaction-card--danger"
-                                >
-                                  <h4>
-                                    {combo.drug1} ⚡ {combo.drug2}
-                                  </h4>
-                                  <p className="medicine__interaction-desc">
-                                    {combo.interaction}
-                                  </p>
-                                  <div className="medicine__recommendation">
-                                    💡 <strong>권장사항:</strong>{" "}
-                                    {combo.recommendation}
-                                  </div>
-                                </div>
-                              )
-                            )}
-                          </div>
-                        )}
-
-                      {/* 주의 필요 조합 */}
-                      {analysisResult.analysis.cautionCombinations &&
-                        analysisResult.analysis.cautionCombinations.length >
-                          0 && (
-                          <div className="medicine__caution-section">
-                            <h3>
-                              ⚠️ 주의 필요 (
-                              {
-                                analysisResult.analysis.cautionCombinations
-                                  .length
-                              }
-                              개)
-                            </h3>
-                            {analysisResult.analysis.cautionCombinations.map(
-                              (combo, idx) => (
-                                <div
-                                  key={idx}
-                                  className="medicine__interaction-card medicine__interaction-card--caution"
-                                >
-                                  <h4>
-                                    {combo.drug1} + {combo.drug2}
-                                  </h4>
-                                  <p className="medicine__interaction-desc">
-                                    {combo.interaction}
-                                  </p>
-                                  <div className="medicine__recommendation">
-                                    💡 <strong>권장사항:</strong>{" "}
-                                    {combo.recommendation}
-                                  </div>
-                                </div>
-                              )
-                            )}
-                          </div>
-                        )}
-
-                      {/* 긍정적 효과 */}
-                      {analysisResult.analysis.synergisticEffects &&
-                        analysisResult.analysis.synergisticEffects.length >
-                          0 && (
-                          <div className="medicine__synergy-section">
-                            <h3>
-                              ✨ 긍정적 효과 (
-                              {
-                                analysisResult.analysis.synergisticEffects
-                                  .length
-                              }
-                              개)
-                            </h3>
-                            {analysisResult.analysis.synergisticEffects.map(
-                              (effect, idx) => (
-                                <div
-                                  key={idx}
-                                  className="medicine__interaction-card medicine__interaction-card--safe"
-                                >
-                                  <h4>{effect.drugs.join(" + ")}</h4>
-                                  <p className="medicine__benefit">
-                                    💚 {effect.benefit}
-                                  </p>
-                                  <p className="medicine__interaction-desc">
-                                    {effect.description}
-                                  </p>
-                                </div>
-                              )
-                            )}
-                          </div>
-                        )}
-
-                      {/* 복용 가이드 */}
-                      {analysisResult.analysis.recommendations &&
-                        analysisResult.analysis.recommendations.length > 0 && (
-                          <div className="medicine__guide-section">
-                            <h3>📌 복용 가이드</h3>
-                            <ul className="medicine__recommendations">
-                              {analysisResult.analysis.recommendations.map(
-                                (rec, idx) => (
-                                  <li key={idx}>{rec}</li>
-                                )
-                              )}
-                            </ul>
-                          </div>
-                        )}
-
-                      {/* 데이터 출처 */}
-                      <div className="medicine__data-sources">
-                        <h4>📊 데이터 출처</h4>
-                        <ul>
-                          {analysisResult.dataSources.map((source, idx) => (
-                            <li key={idx}>{source}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
               {/* 약품 태그 목록 */}
               <div className="medicine__tag-list">
                 {medicines.map((med) => {
                   // 약품 타입 확인 (의약품 vs 건강기능식품)
                   const medicineTypes = JSON.parse(
-                    sessionStorage.getItem("medicineTypes") || "{}"
+                    sessionStorage.getItem("medicineTypes") || "{}",
                   );
                   const medicineType = medicineTypes[med.id] || "medicine";
 
