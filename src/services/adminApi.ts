@@ -6,6 +6,8 @@
 import axios from "axios";
 
 // 환경에 따라 API URL 동적 선택
+// - 로컬 개발 (localhost/127.0.0.1): 로컬 서버 사용
+// - 그 외 (프로덕션, Expo Go 등): 운영 서버 사용
 const getApiBaseUrl = () => {
   if (import.meta.env.VITE_API_URL) {
     return import.meta.env.VITE_API_URL;
@@ -14,22 +16,17 @@ const getApiBaseUrl = () => {
   if (typeof window !== "undefined") {
     const hostname = window.location.hostname;
 
-    if (
-      hostname.includes("vercel.app") ||
-      hostname.includes("onrender.com") ||
-      hostname.includes("pigout")
-    ) {
-      return "https://pigout-backend.onrender.com/api";
-    }
-
+    // 로컬 개발 환경만 로컬 서버 사용
     if (hostname === "localhost" || hostname === "127.0.0.1") {
       return "http://localhost:3001/api";
     }
 
-    return "http://192.168.0.4:3001/api";
+    // 그 외 모든 환경 (프로덕션, Expo Go, 네이티브 앱 등)은 운영 서버 사용
+    return "https://pigout-backend.onrender.com/api";
   }
 
-  return "http://localhost:3001/api";
+  // 기본값 - 운영 서버 사용
+  return "https://pigout-backend.onrender.com/api";
 };
 
 export const API_BASE_URL = getApiBaseUrl();
