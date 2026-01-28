@@ -1,7 +1,42 @@
 import axios from "axios";
 import { getDeviceId, getUserProfile } from "../utils/deviceId";
 
-export const API_BASE_URL = "http://192.168.0.4:3001/api";
+// 환경에 따라 API URL 동적 선택
+// - 프로덕션 (vercel.app, render.com 등): 배포된 백엔드 사용
+// - 로컬 개발: 로컬 IP 사용
+const getApiBaseUrl = () => {
+  // 이미 환경변수가 설정되어 있으면 우선 사용
+  if (import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL;
+  }
+
+  // 브라우저 환경에서 호스트 기반 판별
+  if (typeof window !== "undefined") {
+    const hostname = window.location.hostname;
+
+    // 프로덕션 환경 (vercel.app, onrender.com 등)
+    if (
+      hostname.includes("vercel.app") ||
+      hostname.includes("onrender.com") ||
+      hostname.includes("pigout")
+    ) {
+      return "https://pigout-backend.onrender.com/api";
+    }
+
+    // 로컬 개발 환경
+    if (hostname === "localhost" || hostname === "127.0.0.1") {
+      return "http://localhost:3001/api";
+    }
+
+    // 네이티브 앱(WebView) 또는 네트워크 IP로 접속하는 경우
+    return "http://192.168.0.4:3001/api";
+  }
+
+  // 기본값 (SSR 등)
+  return "http://localhost:3001/api";
+};
+
+export const API_BASE_URL = getApiBaseUrl();
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,

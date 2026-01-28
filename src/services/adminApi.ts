@@ -5,7 +5,34 @@
  */
 import axios from "axios";
 
-export const API_BASE_URL = "http://192.168.0.4:3001/api";
+// 환경에 따라 API URL 동적 선택
+const getApiBaseUrl = () => {
+  if (import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL;
+  }
+
+  if (typeof window !== "undefined") {
+    const hostname = window.location.hostname;
+
+    if (
+      hostname.includes("vercel.app") ||
+      hostname.includes("onrender.com") ||
+      hostname.includes("pigout")
+    ) {
+      return "https://pigout-backend.onrender.com/api";
+    }
+
+    if (hostname === "localhost" || hostname === "127.0.0.1") {
+      return "http://localhost:3001/api";
+    }
+
+    return "http://192.168.0.4:3001/api";
+  }
+
+  return "http://localhost:3001/api";
+};
+
+export const API_BASE_URL = getApiBaseUrl();
 
 const adminClient = axios.create({
   baseURL: `${API_BASE_URL}/admin`,
