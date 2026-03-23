@@ -129,7 +129,8 @@ const Result2 = () => {
     }
 
     if (location.state) {
-      if (location.state.foodName) setFoodName(location.state.foodName);
+      const stateFoodName = location.state.foodName;
+      if (stateFoodName) setFoodName(stateFoodName);
       
       let blobUrl = null;
       if (location.state.foodImage) {
@@ -139,18 +140,22 @@ const Result2 = () => {
         setFoodImage(location.state.imageUrl);
       }
 
-      if (location.state.detailedAnalysis) {
-        setDetailedAnalysis(location.state.detailedAnalysis);
-      } else if (location.state.analysisId && !location.state.foodName) {
-        getFoodAnalysis(location.state.analysisId).then(data => {
+      // foodName이 있으면 항상 스트리밍 AI 상세분석 실행
+      // (FoodQuickResult에서 넘어온 간이 detailedAnalysis는 무시)
+      if (stateFoodName) {
+        startStreamingAnalysis(stateFoodName);
+      } else if (location.state.analysisId) {
+        // foodName 없이 analysisId만 있는 공유 링크 케이스
+        getFoodAnalysis(location.state.analysisId)
+          .then(data => {
             if (data?.detailedAnalysis) {
-                setDetailedAnalysis(data.detailedAnalysis);
-            } else if (location.state.foodName) {
-                startStreamingAnalysis(location.state.foodName);
+              setDetailedAnalysis(data.detailedAnalysis);
+              if (data.foodName) setFoodName(data.foodName);
             }
-        }).catch(() => location.state.foodName && startStreamingAnalysis(location.state.foodName));
-      } else if (location.state.foodName) {
-        startStreamingAnalysis(location.state.foodName);
+          })
+          .catch(() => {
+            setStreamError("분석 결과를 불러올 수 없습니다.");
+          });
       }
 
       return () => {
