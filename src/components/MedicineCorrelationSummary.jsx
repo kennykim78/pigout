@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import './MedicineCorrelationSummary.scss';
 
 const MedicineCorrelationSummary = ({ medicines = [] }) => {
   // 상호작용 분석 결과 계산
@@ -72,29 +71,29 @@ const MedicineCorrelationSummary = ({ medicines = [] }) => {
   }
 
   return (
-    <div className="medicine-correlation-summary">
+    <div className="flex flex-col gap-3 mb-4">
       {hasDangerousCombination && (
-        <div className="correlation-alert correlation-alert--danger">
-          <span className="alert-icon">🚨</span>
-          <span className="alert-text">
+        <div className="flex items-center gap-3 p-4 rounded-xl border bg-error-container/50 border-error/20 text-on-surface">
+          <span className="text-2xl">🚨</span>
+          <span className="text-[14px] leading-relaxed">
             <strong>{dangerousCombo}</strong> 상호작용 주의 필요
           </span>
         </div>
       )}
 
       {hasCautionCombination && (
-        <div className="correlation-alert correlation-alert--caution">
-          <span className="alert-icon">⚠️</span>
-          <span className="alert-text">
+        <div className="flex items-center gap-3 p-4 rounded-xl border bg-[#FFF9C4]/50 border-[#7c6000]/20 text-on-surface">
+          <span className="text-2xl">⚠️</span>
+          <span className="text-[14px] leading-relaxed">
             <strong>{cautionCombo}</strong> 복용 시 유의
           </span>
         </div>
       )}
 
       {!hasDangerousCombination && !hasCautionCombination && totalMedicines >= 2 && (
-        <div className="correlation-alert correlation-alert--safe">
-          <span className="alert-icon">✨</span>
-          <span className="alert-text">
+        <div className="flex items-center gap-3 p-4 rounded-xl border bg-tertiary-fixed/30 border-tertiary/20 text-on-surface">
+          <span className="text-2xl">✨</span>
+          <span className="text-[14px] leading-relaxed">
             현재 <strong>{totalMedicines}개 약품</strong>은 안전한 조합입니다
           </span>
         </div>

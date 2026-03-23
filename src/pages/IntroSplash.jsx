@@ -1,10 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import "./IntroSplash.scss";
-import pigoutLogo from "../assets/images/pigout_logo.svg";
-import pigoutAni from "../assets/images/pigout_ani.mp4";
 import { getUserProfile, getSelectedDiseases } from "../utils/deviceId";
-import GradientBubbles from "../components/GradientBubbles";
 
 const IntroSplash = () => {
   const navigate = useNavigate();
@@ -32,43 +28,43 @@ const IntroSplash = () => {
         console.log("[IntroSplash] All set -> /main");
         navigate("/main");
       }
-    }, 5000); 
+    }, 4000); 
 
     return () => clearTimeout(timer);
   }, [navigate]);
 
   return (
-    <div className="intro-splash">
-      <div className="intro-splash__container">
-        <div className="intro-splash__logo-section">
-          <div className="intro-splash__logo-mask">
-            <div className="intro-splash__logo-aurora">
-              <GradientBubbles className="intro-splash__gradient-container" />
-            </div>
-          </div>
-        </div>
+    <div className="bg-surface-container-lowest text-on-surface min-h-screen flex flex-col justify-center items-center font-headline relative overflow-hidden">
+      {/* Background Soft Gradients */}
+      <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[50%] bg-secondary-fixed/30 rounded-full blur-[100px]"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[40%] bg-tertiary-fixed/20 rounded-full blur-[80px]"></div>
 
-        <div className="intro-splash__text-section">
-          <h1 className="intro-splash__tagline">건강하고 즐거운 식사의 시작</h1>
-        </div>
+      <div className="z-10 flex flex-col items-center">
+        {/* App Logo/Name */}
+        <h1 className="text-6xl font-extrabold text-[#1c1b1b] tracking-tight mb-2">
+          Che-check
+        </h1>
+        <h2 className="text-xl font-bold text-secondary tracking-widest mb-10">
+          체체크
+        </h2>
 
-        <div className="intro-splash__video-section">
-          <video
-            className="intro-splash__video"
-            autoPlay
-            muted
-            loop
-            playsInline
-          >
-            <source src={pigoutAni} type="video/mp4" />
-          </video>
-          <div className="intro-splash__disclaimer">
-            <p>
-              본 앱은 의료 조언을 제공하지 않으며, 모든 건강 관련 결정은 반드시
-              전문의와 상의해야 합니다. 본 앱의 정보는 참고용으로만 제공됩니다.
-            </p>
-          </div>
+        {/* Tagline */}
+        <p className="text-[20px] font-semibold text-on-surface-variant mb-16 text-center leading-relaxed">
+          사진 한 장으로, <br />
+          <span className="text-secondary opacity-90">내 몸을 체크</span>
+        </p>
+
+        {/* Loading Spinner */}
+        <div className="flex justify-center items-center">
+          <div className="animate-spin rounded-full h-10 w-10 border-t-4 border-b-4 border-secondary/80"></div>
         </div>
+      </div>
+
+      <div className="absolute bottom-6 px-8 text-center w-full z-10">
+        <p className="text-[12px] text-on-surface-variant/70 leading-relaxed font-body">
+          본 앱은 판단을 보조하는 수단이며,<br/>
+          건강 관련 결정은 전문의와 상의해야 합니다.
+        </p>
       </div>
     </div>
   );

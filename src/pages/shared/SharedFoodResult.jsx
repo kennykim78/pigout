@@ -3,7 +3,6 @@ import { useParams } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { getFoodAnalysis } from "../../services/api";
-import "./SharedFoodResult.scss";
 
 // 🆕 Result2와 동일한 컴포넌트들을 import하기 위해 필요 시 별도 분리 필요
 // 여기서는 간소화된 버전으로 핵심 정보만 표시
@@ -37,10 +36,10 @@ const SharedFoodResult = () => {
 
   if (loading) {
     return (
-      <div className="shared-food-result shared-food-result--loading">
-        <div className="loading-spinner">
-          <div className="spinner"></div>
-          <p>분석 결과를 불러오는 중...</p>
+      <div className="w-full min-h-screen bg-white flex flex-col pb-6 relative justify-center items-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-gray-200 border-t-primary rounded-full animate-spin"></div>
+          <p className="text-gray-500 font-medium m-0">분석 결과를 불러오는 중...</p>
         </div>
       </div>
     );
@@ -48,11 +47,11 @@ const SharedFoodResult = () => {
 
   if (error || !data) {
     return (
-      <div className="shared-food-result shared-food-result--error">
-        <div className="error-content">
-          <span className="error-icon">😢</span>
-          <h2>결과를 찾을 수 없어요</h2>
-          <p>{error || "요청한 분석 결과가 존재하지 않습니다."}</p>
+      <div className="w-full min-h-screen bg-gray-50 flex flex-col pb-6 relative justify-center items-center">
+        <div className="text-center p-8 bg-white rounded-2xl shadow-sm border border-gray-100 max-w-[80%]">
+          <span className="text-5xl block mb-4">😢</span>
+          <h2 className="text-[20px] font-bold text-gray-800 mb-2">결과를 찾을 수 없어요</h2>
+          <p className="text-gray-500 text-[14px] m-0">{error || "요청한 분석 결과가 존재하지 않습니다."}</p>
         </div>
       </div>
     );
@@ -70,51 +69,51 @@ const SharedFoodResult = () => {
   const summary = analysis?.summary || analysis?.expertAdvice || "";
 
   return (
-    <div className="shared-food-result" ref={containerRef}>
+    <div className="w-full min-h-full bg-white flex flex-col pb-6 relative" ref={containerRef}>
       {/* 인트로 섹션 */}
-      <div className="shared-intro">
-        <div className="shared-intro__badge">
-          <span className="shared-intro__badge-icon">🐷</span>
-          <span className="shared-intro__badge-text">먹어도돼지 분석결과</span>
+      <div className="flex flex-col items-center pt-8 pb-6 px-5 border-b border-gray-100 bg-gradient-to-b from-primary/5 to-transparent">
+        <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.05)] mb-6">
+          <span className="text-xl">🐷</span>
+          <span className="text-[13px] font-bold text-primary">먹어도돼지 분석결과</span>
         </div>
-        <div className="shared-intro__image-wrapper">
+        <div className="w-[100px] h-[100px] rounded-full overflow-hidden bg-white shadow-sm border-2 border-white mb-4 flex items-center justify-center text-4xl">
           {imageUrl ? (
             <img
               src={imageUrl}
               alt={foodName}
-              className="shared-intro__image"
+              className="w-full h-full object-cover"
             />
           ) : (
-            <span className="shared-intro__emoji">🍽️</span>
+            <span>🍽️</span>
           )}
         </div>
-        <h1 className="shared-intro__title">{foodName}</h1>
+        <h1 className="text-[24px] font-bold text-gray-800 mb-2 text-center m-0">{foodName}</h1>
         {score && (
-          <div className="shared-intro__score">
-            <span className="score-value">{score}</span>
-            <span className="score-label">점</span>
+          <div className="flex items-baseline gap-1 bg-primary text-white px-4 py-1.5 rounded-full mt-2">
+            <span className="text-[24px] font-black">{score}</span>
+            <span className="text-[14px] font-bold">점</span>
           </div>
         )}
       </div>
 
       {/* 장단점 섹션 */}
       {(pros.length > 0 || cons.length > 0) && (
-        <div className="shared-card">
-          <h2 className="shared-card__title">👍 장점 & 👎 단점</h2>
-          <div className="shared-pros-cons">
+        <div className="m-5 p-5 bg-white rounded-2xl shadow-sm border border-gray-100">
+          <h2 className="text-[16px] font-bold text-gray-800 mb-4 flex items-center gap-2">👍 장점 & 👎 단점</h2>
+          <div className="flex flex-col gap-4">
             {pros.length > 0 && (
-              <div className="pros-list">
+              <div className="flex flex-wrap gap-2">
                 {pros.slice(0, 4).map((item, idx) => (
-                  <span key={idx} className="tag tag--good">
+                  <span key={idx} className="px-3 py-1.5 rounded-lg text-[13px] font-bold bg-[#E8F5E9] text-[#2E7D32]">
                     👍 {item}
                   </span>
                 ))}
               </div>
             )}
             {cons.length > 0 && (
-              <div className="cons-list">
+              <div className="flex flex-wrap gap-2">
                 {cons.slice(0, 4).map((item, idx) => (
-                  <span key={idx} className="tag tag--bad">
+                  <span key={idx} className="px-3 py-1.5 rounded-lg text-[13px] font-bold bg-[#FFEBEE] text-[#C62828]">
                     👎 {item}
                   </span>
                 ))}
@@ -126,44 +125,44 @@ const SharedFoodResult = () => {
 
       {/* 영양 정보 섹션 */}
       {Object.keys(nutrition).length > 0 && (
-        <div className="shared-card">
-          <h2 className="shared-card__title">🍽️ 영양 성분 정보</h2>
-          <div className="shared-nutrition">
+        <div className="m-5 p-5 bg-white rounded-2xl shadow-sm border border-gray-100">
+          <h2 className="text-[16px] font-bold text-gray-800 mb-4 flex items-center gap-2">🍽️ 영양 성분 정보</h2>
+          <div className="flex flex-col gap-3">
             {nutrition.calories && (
-              <div className="nutrition-item">
-                <span className="nutrition-icon">🔥</span>
-                <span className="nutrition-label">칼로리</span>
-                <span className="nutrition-value">
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                <span className="text-xl w-8 text-center">🔥</span>
+                <span className="text-[14px] font-bold text-gray-600 flex-1">칼로리</span>
+                <span className="text-[15px] font-black text-gray-800">
                   {nutrition.calories} kcal
                 </span>
               </div>
             )}
             {nutrition.protein && (
-              <div className="nutrition-item">
-                <span className="nutrition-icon">💪</span>
-                <span className="nutrition-label">단백질</span>
-                <span className="nutrition-value">{nutrition.protein}g</span>
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                <span className="text-xl w-8 text-center">💪</span>
+                <span className="text-[14px] font-bold text-gray-600 flex-1">단백질</span>
+                <span className="text-[15px] font-black text-gray-800">{nutrition.protein}g</span>
               </div>
             )}
             {nutrition.carbs && (
-              <div className="nutrition-item">
-                <span className="nutrition-icon">🍚</span>
-                <span className="nutrition-label">탄수화물</span>
-                <span className="nutrition-value">{nutrition.carbs}g</span>
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                <span className="text-xl w-8 text-center">🍚</span>
+                <span className="text-[14px] font-bold text-gray-600 flex-1">탄수화물</span>
+                <span className="text-[15px] font-black text-gray-800">{nutrition.carbs}g</span>
               </div>
             )}
             {nutrition.fat && (
-              <div className="nutrition-item">
-                <span className="nutrition-icon">🧈</span>
-                <span className="nutrition-label">지방</span>
-                <span className="nutrition-value">{nutrition.fat}g</span>
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                <span className="text-xl w-8 text-center">🧈</span>
+                <span className="text-[14px] font-bold text-gray-600 flex-1">지방</span>
+                <span className="text-[15px] font-black text-gray-800">{nutrition.fat}g</span>
               </div>
             )}
             {nutrition.sodium && (
-              <div className="nutrition-item">
-                <span className="nutrition-icon">🧂</span>
-                <span className="nutrition-label">나트륨</span>
-                <span className="nutrition-value">{nutrition.sodium}mg</span>
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                <span className="text-xl w-8 text-center">🧂</span>
+                <span className="text-[14px] font-bold text-gray-600 flex-1">나트륨</span>
+                <span className="text-[15px] font-black text-gray-800">{nutrition.sodium}mg</span>
               </div>
             )}
           </div>
@@ -172,25 +171,29 @@ const SharedFoodResult = () => {
 
       {/* 약물 상호작용 섹션 */}
       {interactions.length > 0 && (
-        <div className="shared-card">
-          <h2 className="shared-card__title">💊 약물 상호작용</h2>
-          <div className="shared-interactions">
+        <div className="m-5 p-5 bg-white rounded-2xl shadow-sm border border-gray-100">
+          <h2 className="text-[16px] font-bold text-gray-800 mb-4 flex items-center gap-2">💊 약물 상호작용</h2>
+          <div className="flex flex-col gap-3">
             {interactions.slice(0, 3).map((item, idx) => (
               <div
                 key={idx}
-                className={`interaction-item interaction-item--${item.risk_level}`}
+                className={`p-4 rounded-xl border ${
+                  item.risk_level === "danger" ? "border-[#FFCDD2] bg-[#FFEBEE]" :
+                  item.risk_level === "caution" ? "border-[#FFE0B2] bg-[#FFF3E0]" :
+                  "border-[#C8E6C9] bg-[#E8F5E9]"
+                }`}
               >
-                <div className="interaction-header">
-                  <span className="interaction-icon">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-lg">
                     {item.risk_level === "danger"
                       ? "🚨"
                       : item.risk_level === "caution"
                       ? "⚠️"
                       : "✅"}
                   </span>
-                  <span className="interaction-name">{item.medicine_name}</span>
+                  <span className="text-[14px] font-bold text-gray-800">{item.medicine_name}</span>
                 </div>
-                <p className="interaction-desc">
+                <p className="text-[13px] text-gray-600 leading-relaxed m-0">
                   {item.interaction_description || item.recommendation}
                 </p>
               </div>
@@ -201,15 +204,15 @@ const SharedFoodResult = () => {
 
       {/* 요약 섹션 */}
       {summary && (
-        <div className="shared-card shared-card--summary">
-          <h2 className="shared-card__title">📝 AI 종합 분석</h2>
-          <p className="shared-summary">{summary}</p>
+        <div className="m-5 p-5 bg-gradient-to-br from-primary/10 to-transparent border border-primary/20 rounded-2xl shadow-sm">
+          <h2 className="text-[16px] font-bold text-gray-800 mb-4 flex items-center gap-2">📝 AI 종합 분석</h2>
+          <p className="text-[14px] leading-[1.6] text-gray-700 m-0">{summary}</p>
         </div>
       )}
 
       {/* 면책 조항 */}
-      <div className="shared-disclaimer">
-        <p>
+      <div className="m-5 p-4 bg-gray-50 rounded-xl text-[11px] leading-[1.5] text-gray-500 text-justify">
+        <p className="m-0">
           ※ 본 결과는 식품의약품안전처 의약품 정보, 건강보험심사평가원 DUR 정보
           및 농촌진흥청 영양 성분 DB 등 국가 공공데이터 기반으로 PigAI가
           정밀하게 분석한 통합 리포트입니다. 다만, AI의 분석은 의학적 소견이나

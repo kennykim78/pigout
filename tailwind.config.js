@@ -1,0 +1,77 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: [
+    "./index.html",
+    "./src/**/*.{js,ts,jsx,tsx}",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        "primary-fixed": "#e5e2e1",
+        "on-secondary": "#ffffff",
+        "on-error-container": "#93000a",
+        "inverse-surface": "#313030",
+        "on-secondary-container": "#6a004a",
+        "error": "#ba1a1a",
+        "on-tertiary-fixed-variant": "#1e5200",
+        "tertiary-fixed": "#a7f77b",
+        "on-tertiary-fixed": "#082100",
+        "primary": "#4f4e4e",
+        "tertiary-fixed-dim": "#8cda62",
+        "on-tertiary": "#ffffff",
+        "background": "#fcf9f8",
+        "tertiary": "#225b00",
+        "on-primary-container": "#e8e5e4",
+        "on-surface": "#1c1b1b",
+        "on-secondary-fixed": "#3c0029",
+        "surface-variant": "#e5e2e1",
+        "surface-container-high": "#eae7e7",
+        "primary-fixed-dim": "#c8c6c5",
+        "surface-bright": "#fcf9f8",
+        "on-surface-variant": "#56414b",
+        "surface-tint": "#5f5e5e",
+        "surface-container-lowest": "#ffffff",
+        "surface-dim": "#dcd9d9",
+        "inverse-primary": "#c8c6c5",
+        "secondary-fixed": "#ffd8e9",
+        "surface": "#fcf9f8",
+        "on-primary-fixed": "#1c1b1b",
+        "secondary-container": "#fe64c1",
+        "surface-container-low": "#f6f3f2",
+        "inverse-on-surface": "#f3f0ef",
+        "on-background": "#1c1b1b",
+        "secondary-fixed-dim": "#ffafd7",
+        "on-error": "#ffffff",
+        "on-primary-fixed-variant": "#474746",
+        "primary-container": "#676666",
+        "on-tertiary-container": "#aafb7f",
+        "on-primary": "#ffffff",
+        "surface-container-highest": "#e5e2e1",
+        "outline-variant": "#dcbfcb",
+        "outline": "#89717b",
+        "error-container": "#ffdad6",
+        "on-secondary-fixed-variant": "#8a0061",
+        "tertiary-container": "#2e7600",
+        "secondary": "#ad1d7d",
+        "surface-container": "#f0eded",
+        "caution": "#ff8f00"
+      },
+      fontFamily: {
+        "headline": ["Plus Jakarta Sans", "sans-serif"],
+        "body": ["Plus Jakarta Sans", "sans-serif"],
+        "label": ["Plus Jakarta Sans", "sans-serif"]
+      },
+      borderRadius: {
+        "DEFAULT": "0.25rem", 
+        "lg": "1rem", 
+        "xl": "1.5rem", 
+        "full": "9999px"
+      },
+    },
+  },
+  plugins: [
+    require('@tailwindcss/forms'),
+    require('@tailwindcss/container-queries'),
+  ],
+}
+

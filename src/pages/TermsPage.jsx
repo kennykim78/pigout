@@ -1,19 +1,17 @@
 import { useNavigate } from "react-router-dom";
-import "./TermsPage.scss";
-
 const TermsPage = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="terms-page">
-      <header className="terms-header">
-        <button className="back-btn" onClick={() => navigate(-1)}>
+    <div className="w-full min-h-screen bg-white flex flex-col">
+      <header className="h-[60px] flex items-center justify-between px-4 border-b border-gray-100 bg-white sticky top-0 z-10">
+        <button className="w-10 h-10 bg-transparent border-none flex items-center justify-center cursor-pointer text-gray-800" onClick={() => navigate(-1)}>
           <span className="material-symbols-rounded">arrow_back</span>
         </button>
-        <h1>서비스 이용약관</h1>
-        <div className="placeholder"></div>
+        <h1 className="text-[18px] font-bold text-gray-800 m-0">서비스 이용약관</h1>
+        <div className="w-10"></div>
       </header>
-      <div className="terms-content">
+      <div className="flex-1 p-6 overflow-y-auto text-[14px] leading-[1.6] text-gray-600 max-w-[600px] mx-auto w-full [&>p]:mb-6">
         <p>
           제1조 (목적)
           <br />본 약관은 PigOut(이하 "회사")이 제공하는 제반 서비스의 이용과
@@ -48,7 +46,7 @@ const TermsPage = () => {
           <br />
           2. 등록 내용에 허위, 기재누락, 오기가 있는 경우
         </p>
-        <div className="spacer"></div>
+        <div className="h-10"></div>
       </div>
     </div>
   );

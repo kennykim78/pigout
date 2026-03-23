@@ -1,10 +1,12 @@
 import { useState, useMemo } from "react";
-import "./MedicineDetailPopup.scss";
 
+/**
+ * MedicineDetailPopup - 약 상세 팝업
+ * SCSS 제거, Tailwind CSS v3 적용
+ */
 const MedicineDetailPopup = ({ medicine, onClose }) => {
   if (!medicine) return null;
 
-  // 🧠 데이터 파싱 (qr_code_data 및 enhancedInfo 활용)
   const meta = useMemo(() => {
     let parsed = {};
     try {
@@ -15,171 +17,139 @@ const MedicineDetailPopup = ({ medicine, onClose }) => {
             : medicine.qr_code_data;
       }
     } catch (e) {}
-
-    // AI 분석 결과 (신규 구조: enhancedInfo 우선)
     const enhanced = parsed.enhancedInfo || null;
     const legacyAi = parsed.aiAnalyzedInfo || null;
-
-    return {
-      enhanced,
-      legacyAi,
-      apiData: parsed,
-    };
+    return { enhanced, legacyAi, apiData: parsed };
   }, [medicine]);
 
   const { enhanced, legacyAi, apiData } = meta;
 
-  // 표시 필드 결정 (우선순위: enhancedInfo > Legacy AI > API Data > DB Field)
   const info = {
     efficacy:
-      enhanced?.summarizedInfo?.efficacy ||
-      legacyAi?.efficacy ||
-      apiData.efcyQesitm ||
-      medicine.efcyQesitm,
+      enhanced?.summarizedInfo?.efficacy || legacyAi?.efficacy || apiData.efcyQesitm || medicine.efcyQesitm,
     usage:
-      enhanced?.summarizedInfo?.usage ||
-      legacyAi?.usage ||
-      apiData.useMethodQesitm ||
-      medicine.useMethodQesitm ||
-      medicine.dosage,
-    // 태그형 데이터 (배열)
+      enhanced?.summarizedInfo?.usage || legacyAi?.usage || apiData.useMethodQesitm || medicine.useMethodQesitm || medicine.dosage,
     sideEffects: enhanced?.summarizedInfo?.sideEffects
       ? enhanced.summarizedInfo.sideEffects.split(",")
-      : legacyAi?.sideEffects
-      ? [legacyAi.sideEffects]
-      : [],
+      : legacyAi?.sideEffects ? [legacyAi.sideEffects] : [],
     precautions:
       enhanced?.keyPrecautions ||
-      (enhanced?.summarizedInfo?.precautions
-        ? enhanced.summarizedInfo.precautions.split(",")
-        : null),
-    interactions: enhanced?.foodInteractions
-      ? enhanced.foodInteractions.avoid
-      : null, // 음식 상호작용 키워드
-    storage:
-      enhanced?.summarizedInfo?.storageMethod ||
-      apiData.depositMethodQesitm ||
-      medicine.depositMethodQesitm,
+      (enhanced?.summarizedInfo?.precautions ? enhanced.summarizedInfo.precautions.split(",") : null),
+    interactions: enhanced?.foodInteractions ? enhanced.foodInteractions.avoid : null,
+    storage: enhanced?.summarizedInfo?.storageMethod || apiData.depositMethodQesitm || medicine.depositMethodQesitm,
   };
 
-  // 레거시 텍스트 fallback (태그 데이터가 없을 경우 원본 텍스트 사용)
   const rawText = {
     sideEffects: apiData.seQesitm || medicine.seQesitm,
     precautions: apiData.atpnWarnQesitm || medicine.atpnWarnQesitm,
     interactions: apiData.intrcQesitm || medicine.intrcQesitm,
   };
 
-  // 태그 렌더링 헬퍼
   const renderTags = (tags, fallbackText, icon, colorClass) => {
     if (tags && Array.isArray(tags) && tags.length > 0) {
       return (
-        <div className="popup-tags-container">
+        <div className="flex flex-wrap gap-2 mt-2">
           {tags.map((tag, i) => (
-            <span key={i} className={`popup-tag ${colorClass}`}>
+            <span key={i} className={`px-3 py-1.5 rounded-full text-[13px] font-bold ${colorClass}`}>
               {icon} {tag.trim()}
             </span>
           ))}
         </div>
       );
     }
-    // 태그가 없지만 텍스트가 있는 경우 (Legacy)
     if (fallbackText) {
-      return <p className="popup-text-fallback">{fallbackText}</p>;
+      return <p className="text-[14px] text-on-surface-variant leading-relaxed mt-2">{fallbackText}</p>;
     }
     return null;
   };
 
   return (
-    <div className="medicine-detail-popup-overlay" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+    >
       <div
-        className="medicine-detail-popup"
+        className="bg-surface w-full max-w-md rounded-t-3xl shadow-2xl flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="popup-header">
-          <div className="popup-titles">
-            <span className="popup-category">
+        {/* 헤더 */}
+        <div className="flex items-start justify-between p-6 pb-4 border-b border-outline-variant/20">
+          <div className="flex flex-col gap-1">
+            <span className="text-[12px] font-bold text-secondary uppercase tracking-widest">
               {enhanced?.category || "의약품"}
             </span>
-            <h2 className="popup-medicine-name">
+            <h2 className="text-[20px] font-extrabold text-on-surface font-headline tracking-tight">
               {medicine.itemName || medicine.name}
             </h2>
-            <p className="popup-entp-name">
+            <p className="text-[14px] text-on-surface-variant">
               {medicine.entpName || "제조사 정보 없음"}
             </p>
           </div>
-          <button className="popup-close-btn" onClick={onClose}>
-            ✕
+          <button
+            className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-colors active:scale-95"
+            onClick={onClose}
+          >
+            <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>
 
-        <div className="popup-scroll-body">
-          {/* 효능 & 용법 (메인 텍스트) */}
+        {/* 스크롤 바디 */}
+        <div className="overflow-y-auto flex-1 p-6 flex flex-col gap-5">
+          {/* 효능 & 용법 */}
           {(info.efficacy || info.usage) && (
-            <div className="popup-main-info">
+            <div className="flex flex-col gap-4 bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/20">
               {info.efficacy && (
-                <div className="info-block">
-                  <span className="block-label">💊 효능·효과</span>
-                  <p className="block-text main-highlight">{info.efficacy}</p>
+                <div>
+                  <span className="text-[13px] font-bold text-secondary uppercase tracking-wider">💊 효능·효과</span>
+                  <p className="text-[15px] text-on-surface font-semibold leading-relaxed mt-1">{info.efficacy}</p>
                 </div>
               )}
               {info.usage && (
-                <div className="info-block">
-                  <span className="block-label">📋 용법·용량</span>
-                  <p className="block-text">{info.usage}</p>
+                <div>
+                  <span className="text-[13px] font-bold text-secondary uppercase tracking-wider">📋 용법·용량</span>
+                  <p className="text-[14px] text-on-surface leading-relaxed mt-1">{info.usage}</p>
                 </div>
               )}
             </div>
           )}
 
-          <hr className="popup-divider" />
-
-          {/* 주의사항 (태그) */}
-          <div className="popup-tag-section">
-            <h3 className="tag-section-title">⚠️ 주요 주의사항</h3>
-            {renderTags(
-              info.precautions,
-              rawText.precautions,
-              "",
-              "tag-caution"
-            ) || <p className="empty-text">특별한 주의사항 정보가 없습니다.</p>}
+          {/* 주의사항 */}
+          <div>
+            <h3 className="text-[15px] font-bold text-on-surface mb-1">⚠️ 주요 주의사항</h3>
+            {renderTags(info.precautions, rawText.precautions, "", "bg-[#FFF9C4] text-[#7c6000]") ||
+              <p className="text-[13px] text-on-surface-variant mt-1">특별한 주의사항 정보가 없습니다.</p>}
           </div>
 
-          {/* 부작용 (태그) */}
-          <div className="popup-tag-section">
-            <h3 className="tag-section-title">🚨 주요 부작용</h3>
-            {renderTags(
-              info.sideEffects,
-              rawText.sideEffects,
-              "",
-              "tag-danger"
-            ) || (
-              <p className="empty-text">보고된 주요 부작용 정보가 없습니다.</p>
-            )}
+          {/* 부작용 */}
+          <div>
+            <h3 className="text-[15px] font-bold text-on-surface mb-1">🚨 주요 부작용</h3>
+            {renderTags(info.sideEffects, rawText.sideEffects, "", "bg-error-container text-on-error-container") ||
+              <p className="text-[13px] text-on-surface-variant mt-1">보고된 주요 부작용 정보가 없습니다.</p>}
           </div>
 
-          {/* 상호작용 (태그) */}
+          {/* 상호작용 */}
           {(info.interactions || rawText.interactions) && (
-            <div className="popup-tag-section">
-              <h3 className="tag-section-title">🍔 음식/약물 상호작용</h3>
+            <div>
+              <h3 className="text-[15px] font-bold text-on-surface mb-1">🍔 음식/약물 상호작용</h3>
               {info.interactions ? (
-                <div className="popup-tags-container">
+                <div className="flex flex-wrap gap-2 mt-2">
                   {info.interactions.map((tag, i) => (
-                    <span key={i} className="popup-tag tag-interaction">
+                    <span key={i} className="px-3 py-1.5 rounded-full text-[13px] font-bold bg-surface-variant text-on-surface-variant">
                       🚫 {tag} 피하기
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="popup-text-fallback">{rawText.interactions}</p>
+                <p className="text-[14px] text-on-surface-variant leading-relaxed mt-1">{rawText.interactions}</p>
               )}
             </div>
           )}
 
           {/* 보관법 */}
           {info.storage && (
-            <div className="popup-storage-box">
-              <span className="icon">🏠</span>
-              <span className="text">{info.storage}</span>
+            <div className="flex items-start gap-3 bg-secondary-fixed/30 p-4 rounded-2xl border border-secondary-fixed/50">
+              <span className="text-xl">🏠</span>
+              <p className="text-[14px] text-on-surface leading-relaxed">{info.storage}</p>
             </div>
           )}
         </div>

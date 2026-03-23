@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
-import "./AnalysisCharts.scss";
 
 // 🆕 위험 성분 게이지 바 차트 (레이더 대체)
 export const RiskFactorGaugeChart = ({ riskFactors, riskFactorNotes }) => {
@@ -57,79 +56,54 @@ export const RiskFactorGaugeChart = ({ riskFactors, riskFactorNotes }) => {
     }));
 
   return (
-    <div className="analysis-chart analysis-chart--gauge">
-      <h4 className="analysis-chart__title">
-        <span className="analysis-chart__icon">🔬</span>
+    <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20">
+      <h4 className="text-[16px] font-extrabold text-on-surface font-headline flex items-center gap-2 mb-4">
+        <span>🔬</span>
         위험 성분 분석
       </h4>
 
-      <div className="analysis-chart__gauge-container">
-        {/* 검출된 위험 성분 */}
+      <div className="flex flex-col gap-4">
         {detectedFactors.length > 0 ? (
-          <div className="analysis-chart__gauge-section analysis-chart__gauge-section--danger">
-            <p className="analysis-chart__gauge-section-title">⚠️ 주의 성분</p>
-            {detectedFactors.map((factor) => (
-              <div
-                key={factor.key}
-                className="analysis-chart__gauge-item analysis-chart__gauge-item--danger"
-              >
-                <div className="analysis-chart__gauge-header">
-                  <span className="analysis-chart__gauge-icon">
-                    {factor.icon}
-                  </span>
-                  <span className="analysis-chart__gauge-label">
-                    {factor.label}
-                  </span>
-                  <span className="analysis-chart__gauge-badge analysis-chart__gauge-badge--danger">
-                    검출
-                  </span>
+          <div>
+            <p className="text-[13px] font-bold text-error mb-3">⚠️ 주의 성분</p>
+            <div className="flex flex-col gap-3">
+              {detectedFactors.map((factor) => (
+                <div key={factor.key} className="bg-error-container/50 rounded-xl p-4 border border-error/20">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xl">{factor.icon}</span>
+                      <span className="text-[15px] font-bold text-on-surface">{factor.label}</span>
+                    </div>
+                    <span className="px-2 py-0.5 bg-error text-on-error rounded-full text-[12px] font-bold">검출</span>
+                  </div>
+                  <div className="w-full bg-surface-container rounded-full h-1.5 mb-2">
+                    <div className="bg-error h-1.5 rounded-full" style={{ width: "100%" }} />
+                  </div>
+                  <p className="text-[13px] text-on-surface-variant">{factor.note}</p>
                 </div>
-                <div className="analysis-chart__gauge-bar">
-                  <div
-                    className="analysis-chart__gauge-fill analysis-chart__gauge-fill--danger"
-                    style={{ width: "100%" }}
-                  />
-                </div>
-                <p className="analysis-chart__gauge-note">{factor.note}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         ) : (
-          <div className="analysis-chart__gauge-empty">
-            <span className="analysis-chart__gauge-empty-icon">✅</span>
-            <span className="analysis-chart__gauge-empty-text">
-              위험 성분이 검출되지 않았습니다
-            </span>
+          <div className="flex items-center gap-3 p-4 bg-tertiary-fixed/30 rounded-xl">
+            <span className="text-2xl">✅</span>
+            <span className="text-[15px] font-bold text-on-surface">위험 성분이 검출되지 않았습니다</span>
           </div>
         )}
 
-        {/* 안전한 성분 (토글 형태로 변경) */}
         {safeFactors.length > 0 && (
-          <div className="analysis-chart__gauge-section analysis-chart__gauge-section--safe">
+          <div>
             <button
-              className="analysis-chart__gauge-toggle-btn"
+              className="flex items-center justify-between w-full text-[14px] font-bold text-on-surface-variant py-2 hover:text-on-surface transition-colors"
               onClick={() => setShowSafe(!showSafe)}
             >
-              <span>
-                ✅ 안전 성분 {safeFactors.length}개{" "}
-                {showSafe ? "숨기기" : "더보기"}
-              </span>
-              <span
-                className={`analysis-chart__gauge-toggle-icon ${
-                  showSafe ? "rotated" : ""
-                }`}
-              >
-                ▼
-              </span>
+              <span>✅ 안전 성분 {safeFactors.length}개 {showSafe ? "숨기기" : "더보기"}</span>
+              <span className={`transition-transform duration-200 ${showSafe ? "rotate-180" : ""}`}>▼</span>
             </button>
-
             {showSafe && (
-              <div className="analysis-chart__gauge-safe-list">
+              <div className="flex flex-wrap gap-2 mt-2">
                 {safeFactors.map((factor) => (
-                  <span
-                    key={factor.key}
-                    className="analysis-chart__gauge-safe-item"
-                  >
+                  <span key={factor.key} className="px-3 py-1.5 bg-tertiary-fixed/50 text-on-surface rounded-full text-[13px] font-medium">
                     {factor.icon} {factor.label}
                   </span>
                 ))}
@@ -171,66 +145,40 @@ export const DrugInteractionDonutChart = ({ interactions }) => {
     dangerCount > 0 ? "주의 필요" : cautionCount > 0 ? "양호" : "안전";
 
   return (
-    <div className="analysis-chart analysis-chart--donut">
-      <h4 className="analysis-chart__title">
-        <span className="analysis-chart__icon">💊</span>
+    <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20">
+      <h4 className="text-[16px] font-extrabold text-on-surface font-headline flex items-center gap-2 mb-4">
+        <span>💊</span>
         약물 상호작용 현황
       </h4>
-      <div className="analysis-chart__donut-container">
-        <div className="analysis-chart__donut-chart">
-          <ResponsiveContainer width="100%" height={160}>
+      <div className="flex items-center gap-6">
+        <div className="relative">
+          <ResponsiveContainer width={160} height={160}>
             <PieChart>
-              <Pie
-                data={data}
-                cx="50%"
-                cy="50%"
-                innerRadius={45}
-                outerRadius={70}
-                paddingAngle={3}
-                dataKey="value"
-              >
-                {data.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
+              <Pie data={data} cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3} dataKey="value">
+                {data.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.color} />))}
               </Pie>
               <Tooltip formatter={(value, name) => [`${value}개`, name]} />
             </PieChart>
           </ResponsiveContainer>
-          {/* 중앙 라벨 */}
-          <div
-            className={`analysis-chart__donut-center analysis-chart__donut-center--${safetyLevel}`}
-          >
-            <span className="analysis-chart__donut-number">{totalDrugs}</span>
-            <span className="analysis-chart__donut-text">약물</span>
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span className="text-[22px] font-extrabold text-on-surface">{totalDrugs}</span>
+            <span className="text-[11px] font-bold text-on-surface-variant">약물</span>
           </div>
         </div>
-
-        {/* 요약 배지 */}
-        <div className="analysis-chart__donut-summary">
-          <div
-            className={`analysis-chart__donut-status analysis-chart__donut-status--${safetyLevel}`}
-          >
-            {safetyLevel === "danger" && "🚨"}
-            {safetyLevel === "caution" && "⚠️"}
-            {safetyLevel === "safe" && "✅"}
-            <span>{safetyText}</span>
-          </div>
-          <div className="analysis-chart__donut-badges">
-            {dangerCount > 0 && (
-              <span className="analysis-chart__donut-badge analysis-chart__donut-badge--danger">
-                위험 {dangerCount}
-              </span>
-            )}
-            {cautionCount > 0 && (
-              <span className="analysis-chart__donut-badge analysis-chart__donut-badge--caution">
-                주의 {cautionCount}
-              </span>
-            )}
-            {safeCount > 0 && (
-              <span className="analysis-chart__donut-badge analysis-chart__donut-badge--safe">
-                안전 {safeCount}
-              </span>
-            )}
+        <div className="flex flex-col gap-3">
+          <span className={`text-[14px] font-bold px-3 py-1 rounded-full ${
+            safetyLevel === 'danger' ? 'bg-error-container text-on-error-container' :
+            safetyLevel === 'caution' ? 'bg-[#FFF9C4] text-[#7c6000]' : 'bg-tertiary-fixed/50 text-on-surface'
+          }`}>
+            {safetyLevel === 'danger' && '🚨'}
+            {safetyLevel === 'caution' && '⚠️'}
+            {safetyLevel === 'safe' && '✅'}
+            {' '}{safetyText}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {dangerCount > 0 && <span className="px-2 py-0.5 bg-error text-on-error rounded-full text-[12px] font-bold">위험 {dangerCount}</span>}
+            {cautionCount > 0 && <span className="px-2 py-0.5 bg-[#ffa726] text-white rounded-full text-[12px] font-bold">주의 {cautionCount}</span>}
+            {safeCount > 0 && <span className="px-2 py-0.5 bg-tertiary text-on-tertiary rounded-full text-[12px] font-bold">안전 {safeCount}</span>}
           </div>
         </div>
       </div>
@@ -263,62 +211,34 @@ export const NutritionBalanceDonut = ({ goodPoints, badPoints, warnings }) => {
     positiveRatio >= 70 ? "😊" : positiveRatio >= 40 ? "😐" : "😟";
 
   return (
-    <div className="analysis-chart analysis-chart--balance-donut">
-      <h4 className="analysis-chart__title">
-        <span className="analysis-chart__icon">⚖️</span>
+    <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20">
+      <h4 className="text-[16px] font-extrabold text-on-surface font-headline flex items-center gap-2 mb-4">
+        <span>⚖️</span>
         분석 결과 요약
       </h4>
-      <div className="analysis-chart__balance-container">
-        <div className="analysis-chart__balance-chart">
-          <ResponsiveContainer width="100%" height={140}>
+      <div className="flex items-center gap-6">
+        <div className="relative">
+          <ResponsiveContainer width={140} height={140}>
             <PieChart>
-              <Pie
-                data={data}
-                cx="50%"
-                cy="50%"
-                innerRadius={40}
-                outerRadius={60}
-                paddingAngle={2}
-                dataKey="value"
-              >
-                {data.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
+              <Pie data={data} cx="50%" cy="50%" innerRadius={40} outerRadius={60} paddingAngle={2} dataKey="value">
+                {data.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.color} />))}
               </Pie>
             </PieChart>
           </ResponsiveContainer>
-          <div
-            className={`analysis-chart__balance-center analysis-chart__balance-center--${statusLevel}`}
-          >
-            <span className="analysis-chart__balance-icon">{statusIcon}</span>
-            <span className="analysis-chart__balance-percent">
-              {positiveRatio}%
-            </span>
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span className="text-2xl">{statusIcon}</span>
+            <span className="text-[14px] font-extrabold text-on-surface">{positiveRatio}%</span>
           </div>
         </div>
-
-        <div className="analysis-chart__balance-info">
-          <div
-            className={`analysis-chart__balance-status analysis-chart__balance-status--${statusLevel}`}
-          >
-            {statusText}
-          </div>
-          <div className="analysis-chart__balance-legend">
-            {goodCount > 0 && (
-              <span className="analysis-chart__balance-legend-item analysis-chart__balance-legend-item--good">
-                ✅ 좋은 점 {goodCount}개
-              </span>
-            )}
-            {badCount > 0 && (
-              <span className="analysis-chart__balance-legend-item analysis-chart__balance-legend-item--bad">
-                ⚠️ 주의 점 {badCount}개
-              </span>
-            )}
-            {warningCount > 0 && (
-              <span className="analysis-chart__balance-legend-item analysis-chart__balance-legend-item--warning">
-                🚨 경고 {warningCount}개
-              </span>
-            )}
+        <div className="flex flex-col gap-2">
+          <span className={`text-[15px] font-extrabold px-3 py-1 rounded-full ${
+            statusLevel === 'good' ? 'bg-tertiary-fixed/50 text-on-surface' :
+            statusLevel === 'normal' ? 'bg-[#FFF9C4] text-[#7c6000]' : 'bg-error-container text-on-error-container'
+          }`}>{statusText}</span>
+          <div className="flex flex-col gap-1">
+            {goodCount > 0 && <span className="text-[13px] text-on-surface-variant">✅ 좋은 점 {goodCount}개</span>}
+            {badCount > 0 && <span className="text-[13px] text-on-surface-variant">⚠️ 주의 점 {badCount}개</span>}
+            {warningCount > 0 && <span className="text-[13px] text-on-surface-variant">🚨 경고 {warningCount}개</span>}
           </div>
         </div>
       </div>
@@ -393,47 +313,28 @@ export const NutritionIconCard = ({ nutrition, servingSize }) => {
   };
 
   return (
-    <div className="analysis-chart analysis-chart--nutrition-icon">
-      <h4 className="analysis-chart__title">
-        <span className="analysis-chart__icon">🥗</span>
+    <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20">
+      <h4 className="text-[16px] font-extrabold text-on-surface font-headline flex items-center gap-2 mb-4">
+        <span>🥗</span>
         영양 성분 정보
         {servingSize && (
-          <span className="analysis-chart__subtitle">
-            ({servingSize.amount}
-            {servingSize.unit} 기준)
+          <span className="text-[13px] font-medium text-on-surface-variant ml-1">
+            ({servingSize.amount}{servingSize.unit} 기준)
           </span>
         )}
       </h4>
-      <div className="analysis-chart__nutrition-grid">
+      <div className="grid grid-cols-5 gap-2">
         {nutritionData.map((item) => {
           const levelInfo = getLevel(item.value || 0, item.max);
+          const levelColor = levelInfo.level === 'high' ? 'bg-error-container text-on-error-container' :
+            levelInfo.level === 'normal' ? 'bg-secondary-fixed/50 text-on-surface' : 'bg-surface-container text-on-surface-variant';
           return (
-            <div
-              key={item.name}
-              className={`analysis-chart__nutrition-card analysis-chart__nutrition-card--${levelInfo.level}`}
-            >
-              <div className="analysis-chart__nutrition-card-icon">
-                {item.icon}
-              </div>
-              <div className="analysis-chart__nutrition-card-value">
-                <span className="analysis-chart__nutrition-card-number">
-                  {item.value || 0}
-                </span>
-                <span className="analysis-chart__nutrition-card-unit">
-                  {item.unit}
-                </span>
-              </div>
-              <div className="analysis-chart__nutrition-card-name">
-                {item.name}
-              </div>
-              <div className="analysis-chart__nutrition-card-desc">
-                {item.description}
-              </div>
-              <div
-                className={`analysis-chart__nutrition-card-level analysis-chart__nutrition-card-level--${levelInfo.level}`}
-              >
-                {levelInfo.text}
-              </div>
+            <div key={item.name} className="flex flex-col items-center gap-1 p-3 bg-surface rounded-xl border border-outline-variant/20 text-center">
+              <span className="text-2xl">{item.icon}</span>
+              <span className="text-[18px] font-extrabold text-on-surface">{item.value || 0}</span>
+              <span className="text-[10px] text-on-surface-variant">{item.unit}</span>
+              <span className="text-[12px] font-bold text-on-surface">{item.name}</span>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${levelColor}`}>{levelInfo.text}</span>
             </div>
           );
         })}
@@ -452,52 +353,35 @@ export const TimingGuideCard = ({ timingGuide, alternatives }) => {
   }
 
   return (
-    <div className="analysis-chart analysis-chart--timing">
-      <h4 className="analysis-chart__title">
-        <span className="analysis-chart__icon">⏰</span>
-        섭취 가이드
+    <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20">
+      <h4 className="text-[16px] font-extrabold text-on-surface font-headline flex items-center gap-2 mb-4">
+        <span>⏰</span> 섭취 가이드
       </h4>
-
-      <div className="analysis-chart__timing-container">
-        {/* 섭취 타이밍 가이드 */}
+      <div className="flex flex-col gap-4">
         {timingGuide && timingGuide.length > 0 && (
-          <div className="analysis-chart__timing-section">
-            <p className="analysis-chart__timing-section-title">
-              💊 약물별 섭취 간격
-            </p>
-            <div className="analysis-chart__timing-list">
+          <div>
+            <p className="text-[13px] font-bold text-on-surface-variant mb-2">💊 약물별 섭취 간격</p>
+            <div className="flex flex-col gap-2">
               {timingGuide.map((item, idx) => (
-                <div key={idx} className="analysis-chart__timing-item">
-                  <div className="analysis-chart__timing-drug">
-                    <span className="analysis-chart__timing-drug-name">
-                      {item.medication}
-                    </span>
-                    <span className="analysis-chart__timing-drug-wait">
-                      {item.waitHours}시간 간격
-                    </span>
+                <div key={idx} className="bg-surface rounded-xl p-4 border border-outline-variant/20">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[15px] font-bold text-on-surface">{item.medication}</span>
+                    <span className="text-[13px] font-bold text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">{item.waitHours}시간 간격</span>
                   </div>
-                  <p className="analysis-chart__timing-reason">{item.reason}</p>
+                  <p className="text-[13px] text-on-surface-variant">{item.reason}</p>
                 </div>
               ))}
             </div>
           </div>
         )}
-
-        {/* 대체 음식 추천 */}
         {alternatives && alternatives.length > 0 && (
-          <div className="analysis-chart__timing-section">
-            <p className="analysis-chart__timing-section-title">
-              🔄 대체 음식 추천
-            </p>
-            <div className="analysis-chart__alternatives-list">
+          <div>
+            <p className="text-[13px] font-bold text-on-surface-variant mb-2">🔄 대체 음식 추천</p>
+            <div className="flex flex-col gap-2">
               {alternatives.map((item, idx) => (
-                <div key={idx} className="analysis-chart__alternative-item">
-                  <span className="analysis-chart__alternative-name">
-                    {item.name}
-                  </span>
-                  <span className="analysis-chart__alternative-reason">
-                    {item.reason}
-                  </span>
+                <div key={idx} className="flex items-center justify-between bg-surface rounded-xl p-3 border border-outline-variant/20">
+                  <span className="text-[14px] font-bold text-on-surface">{item.name}</span>
+                  <span className="text-[13px] text-on-surface-variant">{item.reason}</span>
                 </div>
               ))}
             </div>
@@ -513,30 +397,19 @@ export const ServingSizeCard = ({ servingSize, nutrition }) => {
   if (!servingSize) return null;
 
   return (
-    <div className="analysis-chart analysis-chart--serving">
-      <div className="analysis-chart__serving-content">
-        <div className="analysis-chart__serving-icon">🍽️</div>
-        <div className="analysis-chart__serving-info">
-          <span className="analysis-chart__serving-label">1회 적정 섭취량</span>
-          <span className="analysis-chart__serving-amount">
-            {servingSize.amount}
-            {servingSize.unit}
-          </span>
-          {servingSize.note && (
-            <span className="analysis-chart__serving-note">
-              {servingSize.note}
-            </span>
-          )}
-        </div>
-        {nutrition?.calories && (
-          <div className="analysis-chart__serving-calories">
-            <span className="analysis-chart__serving-calories-value">
-              {nutrition.calories}
-            </span>
-            <span className="analysis-chart__serving-calories-unit">kcal</span>
-          </div>
-        )}
+    <div className="flex items-center gap-4 bg-secondary-fixed/30 rounded-2xl p-4 border border-secondary-fixed/50">
+      <span className="text-3xl">🍽️</span>
+      <div className="flex flex-col gap-0.5">
+        <span className="text-[13px] font-bold text-on-surface-variant uppercase tracking-wider">1회 적정 섭취량</span>
+        <span className="text-[22px] font-extrabold text-on-surface">{servingSize.amount}{servingSize.unit}</span>
+        {servingSize.note && <span className="text-[13px] text-on-surface-variant">{servingSize.note}</span>}
       </div>
+      {nutrition?.calories && (
+        <div className="ml-auto text-right">
+          <span className="text-[22px] font-extrabold text-secondary">{nutrition.calories}</span>
+          <span className="text-[13px] text-on-surface-variant block">kcal</span>
+        </div>
+      )}
     </div>
   );
 };
@@ -561,46 +434,26 @@ export const AnalysisDashboard = ({ detailedAnalysis }) => {
     return null;
 
   return (
-    <div className="analysis-dashboard">
-      {/* 1. 영양 성분 정보 (가로 스크롤) */}
+    <div className="flex flex-col gap-4">
       {hasNutrition && (
-        <NutritionIconCard
-          nutrition={detailedAnalysis.nutrition}
-          servingSize={detailedAnalysis.servingSize}
-        />
+        <NutritionIconCard nutrition={detailedAnalysis.nutrition} servingSize={detailedAnalysis.servingSize} />
       )}
-
-      {/* 2. 차트 영역 (좌우 2열 배치) */}
       {(hasPoints || hasInteractions) && (
-        <div className="analysis-dashboard__row">
+        <div className="grid grid-cols-2 gap-4">
           {hasPoints && (
-            <div className="analysis-dashboard__col">
-              <NutritionBalanceDonut
-                goodPoints={detailedAnalysis.goodPoints}
-                badPoints={detailedAnalysis.badPoints}
-                warnings={detailedAnalysis.warnings}
-              />
-            </div>
+            <NutritionBalanceDonut
+              goodPoints={detailedAnalysis.goodPoints}
+              badPoints={detailedAnalysis.badPoints}
+              warnings={detailedAnalysis.warnings}
+            />
           )}
-
           {hasInteractions && (
-            <div className="analysis-dashboard__col">
-              <DrugInteractionDonutChart
-                interactions={
-                  detailedAnalysis.medicalAnalysis.drug_food_interactions
-                }
-              />
-            </div>
+            <DrugInteractionDonutChart interactions={detailedAnalysis.medicalAnalysis.drug_food_interactions} />
           )}
         </div>
       )}
-
-      {/* 3. 위험 성분 분석 (게이지 차트) */}
       {hasRiskFactors && (
-        <RiskFactorGaugeChart
-          riskFactors={detailedAnalysis.riskFactors}
-          riskFactorNotes={detailedAnalysis.riskFactorNotes}
-        />
+        <RiskFactorGaugeChart riskFactors={detailedAnalysis.riskFactors} riskFactorNotes={detailedAnalysis.riskFactorNotes} />
       )}
     </div>
   );

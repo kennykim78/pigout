@@ -1,11 +1,8 @@
-import React, { useEffect, useState } from "react";
-import "./StreamingPopup.scss";
+import { useEffect, useState } from "react";
 
 /**
- * 스트리밍 진행 상태 레이어 팝업
- * - 중앙에 현재 진행 단계 한 줄만 표시
- * - 페이드인 → 표시 → 페이드아웃 애니메이션
- * - 완료 시 자동으로 사라지고 스크롤 최상단 이동
+ * StreamingPopup - AI 분석 스트리밍 진행 팝업
+ * SCSS 제거, Tailwind CSS v3 적용
  */
 const StreamingPopup = ({
   isOpen,
@@ -15,35 +12,26 @@ const StreamingPopup = ({
   onComplete,
 }) => {
   const [currentStage, setCurrentStage] = useState(null);
-  const [fadeClass, setFadeClass] = useState("fade-in");
+  const [visible, setVisible] = useState(true);
 
-  // 현재 활성화된 단계 찾기
   useEffect(() => {
     const loadingStage = stages.find((s) => s.status === "loading");
-    const lastComplete = [...stages]
-      .reverse()
-      .find((s) => s.status === "complete");
-
+    const lastComplete = [...stages].reverse().find((s) => s.status === "complete");
     const activeStage = loadingStage || lastComplete;
 
     if (activeStage && activeStage !== currentStage) {
-      // 페이드 아웃 → 변경 → 페이드 인
-      setFadeClass("fade-out");
+      setVisible(false);
       setTimeout(() => {
         setCurrentStage(activeStage);
-        setFadeClass("fade-in");
+        setVisible(true);
       }, 200);
     }
   }, [stages]);
 
-  // 완료 시 처리
   useEffect(() => {
     if (progress >= 100 && isOpen) {
       setTimeout(() => {
-        if (onComplete) {
-          onComplete();
-        }
-        // 최상단으로 스크롤
+        if (onComplete) onComplete();
         window.scrollTo({ top: 0, behavior: "smooth" });
       }, 800);
     }
@@ -52,44 +40,50 @@ const StreamingPopup = ({
   if (!isOpen) return null;
 
   return (
-    <div className="streaming-popup-overlay">
-      <div className="streaming-popup">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="bg-surface rounded-3xl shadow-2xl p-8 w-[85vw] max-w-sm flex flex-col items-center gap-6">
         {/* 스피너 */}
-        <div className="streaming-popup__spinner"></div>
+        <div className="w-14 h-14 rounded-full border-4 border-secondary/20 border-t-secondary animate-spin" />
 
         {/* 타이틀 */}
-        <h3 className="streaming-popup__title">{title}</h3>
+        <h3 className="text-[20px] font-extrabold text-on-surface font-headline tracking-tight text-center">
+          {title}
+        </h3>
 
-        {/* 현재 진행 단계 (한 줄만) */}
-        <div className={`streaming-popup__stage ${fadeClass}`}>
+        {/* 현재 단계 */}
+        <div
+          className={`min-h-[40px] flex flex-col items-center gap-1 transition-opacity duration-200 ${
+            visible ? "opacity-100" : "opacity-0"
+          }`}
+        >
           {currentStage && (
-            <div className="streaming-popup__stage-content">
-              <div className="streaming-popup__stage-header">
-                <span className="streaming-popup__stage-icon">
+            <>
+              <div className="flex items-center gap-2">
+                <span className="text-xl">
                   {currentStage.status === "complete" ? "✅" : "🔄"}
                 </span>
-                <span className="streaming-popup__stage-name">
+                <span className="text-[16px] font-bold text-on-surface">
                   {currentStage.name}
                 </span>
               </div>
               {currentStage.message && (
-                <p className="streaming-popup__stage-message">
+                <p className="text-[13px] text-on-surface-variant text-center">
                   {currentStage.message}
                 </p>
               )}
-            </div>
+            </>
           )}
         </div>
 
         {/* 진행 바 */}
-        <div className="streaming-popup__progress">
-          <div className="streaming-popup__progress-bar">
+        <div className="w-full flex flex-col gap-2">
+          <div className="w-full bg-surface-container rounded-full h-2 overflow-hidden">
             <div
-              className="streaming-popup__progress-fill"
+              className="bg-secondary h-2 rounded-full transition-all duration-500 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <span className="streaming-popup__progress-text">
+          <span className="text-center text-[13px] font-bold text-on-surface-variant">
             {Math.round(progress)}%
           </span>
         </div>

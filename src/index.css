@@ -1,0 +1,101 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 글로벌 기본 스타일 */
+:root {
+  font-family: "Plus Jakarta Sans", "Noto Sans KR", system-ui, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+/* Material Symbols Outlined — FOIT 방지 */
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: "liga";
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+  color: transparent;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+}
+
+.material-symbols-outlined.loaded,
+.material-symbols-outlined:not(:empty) {
+  color: inherit;
+}
+
+/* Material Symbols Rounded (일부 컴포넌트) */
+.material-symbols-rounded {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: "liga";
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+  color: transparent;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+}
+
+.material-symbols-rounded.loaded,
+.material-symbols-rounded:not(:empty) {
+  color: inherit;
+}
+
+/* 안전 영역 패딩 지원 (iOS PWA) */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* 커스텀 스크롤바 숨김 */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* 텍스트 줄바꿈 최적화 (한국어) */
+p, span, h1, h2, h3, h4, li {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}

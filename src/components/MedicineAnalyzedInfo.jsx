@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import './MedicineAnalyzedInfo.scss';
 
 /**
  * AI가 분석하고 보완한 약품 정보 카드
@@ -40,15 +39,15 @@ const MedicineAnalyzedInfo = ({ medicines = [] }) => {
   };
 
   return (
-    <div className="medicine-analyzed-info">
-      <div className="medicine-analyzed-header">
-        <h3>📊 AI 분석 약품 정보</h3>
-        <p className="medicine-analyzed-desc">
+    <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20 mb-4">
+      <div className="mb-4">
+        <h3 className="text-[16px] font-extrabold text-on-surface font-headline mb-1">📊 AI 분석 약품 정보</h3>
+        <p className="text-[13px] text-on-surface-variant">
           공개데이터와 AI 분석을 통한 통합 약품 정보
         </p>
       </div>
 
-      <div className="medicine-analyzed-list">
+      <div className="flex flex-col gap-3 mb-4">
         {medicines.map((medicine, idx) => {
           const info = medicine.analyzedInfo;
           const isExpanded = expandedMedicine === idx;
@@ -58,32 +57,32 @@ const MedicineAnalyzedInfo = ({ medicines = [] }) => {
           }
 
           return (
-            <div key={idx} className="medicine-analyzed-card">
+            <div key={idx} className="bg-surface rounded-xl border border-outline-variant/20 overflow-hidden">
               <div
-                className="medicine-analyzed-card-header"
+                className="w-full flex items-center justify-between p-4 cursor-pointer hover:bg-surface-variant/30 transition-colors"
                 onClick={() =>
                   setExpandedMedicine(isExpanded ? null : idx)
                 }
               >
-                <div className="medicine-analyzed-title-section">
-                  <h4 className="medicine-analyzed-name">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="text-[15px] font-bold text-on-surface m-0">
                     💊 {medicine.name}
                   </h4>
                   {medicine.dosage && (
-                    <span className="medicine-analyzed-dosage">
+                    <span className="text-[12px] bg-secondary-container/50 text-on-secondary-container px-2 py-0.5 rounded-md">
                       {medicine.dosage}
                     </span>
                   )}
                   {medicine.frequency && (
-                    <span className="medicine-analyzed-frequency">
+                    <span className="text-[12px] bg-tertiary-container/50 text-on-tertiary-container px-2 py-0.5 rounded-md">
                       {medicine.frequency}
                     </span>
                   )}
                 </div>
 
-                <div className="medicine-analyzed-badge">
+                <div className="flex items-center gap-3">
                   <span
-                    className="medicine-analyzed-completeness"
+                    className="text-white text-[12px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap"
                     style={{
                       backgroundColor: getCompletenessColor(
                         info.dataCompleteness
@@ -92,43 +91,43 @@ const MedicineAnalyzedInfo = ({ medicines = [] }) => {
                   >
                     {getCompletenessLabel(info.dataCompleteness)}
                   </span>
-                  <span className="medicine-analyzed-toggle">
-                    {isExpanded ? '▼' : '▶'}
+                  <span className={`text-[12px] text-on-surface-variant transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}>
+                    ▼
                   </span>
                 </div>
               </div>
 
               {isExpanded && (
-                <div className="medicine-analyzed-card-body">
+                <div className="p-4 pt-0 border-t border-outline-variant/10 mt-2 flex flex-col gap-4 text-left">
                   {/* 효능 */}
-                  <div className="medicine-analyzed-section">
-                    <h5 className="medicine-analyzed-section-title">
+                  <div className="flex flex-col gap-1.5">
+                    <h5 className="text-[14px] font-bold text-on-surface m-0">
                       ✅ 효능효과
                     </h5>
-                    <p className="medicine-analyzed-section-content">
+                    <p className="text-[13px] text-on-surface-variant leading-relaxed m-0 whitespace-pre-line">
                       {info.efficacy}
                     </p>
                   </div>
 
                   {/* 용법용량 */}
-                  <div className="medicine-analyzed-section">
-                    <h5 className="medicine-analyzed-section-title">
+                  <div className="flex flex-col gap-1.5">
+                    <h5 className="text-[14px] font-bold text-on-surface m-0">
                       ⏰ 용법용량
                     </h5>
-                    <p className="medicine-analyzed-section-content">
+                    <p className="text-[13px] text-on-surface-variant leading-relaxed m-0 whitespace-pre-line">
                       {info.usage}
                     </p>
                   </div>
 
                   {/* 부작용 */}
                   {info.sideEffects && info.sideEffects !== '정보 없음' && (
-                    <div className="medicine-analyzed-section">
-                      <h5 className="medicine-analyzed-section-title">
+                    <div className="flex flex-col gap-1.5">
+                      <h5 className="text-[14px] font-bold text-on-surface m-0">
                         ⚠️ 부작용/이상반응
                       </h5>
-                      <div className="medicine-analyzed-tags">
+                      <div className="flex flex-wrap gap-2">
                         {info.sideEffects.split(',').map((effect, i) => (
-                          <span key={i} className="medicine-analyzed-tag">
+                          <span key={i} className="text-[12px] font-medium bg-surface-variant/50 text-on-surface-variant px-2.5 py-1 rounded-lg">
                             {effect.trim()}
                           </span>
                         ))}
@@ -139,15 +138,15 @@ const MedicineAnalyzedInfo = ({ medicines = [] }) => {
                   {/* 주의사항 */}
                   {info.precautions &&
                     info.precautions !== '정보 없음' && (
-                      <div className="medicine-analyzed-section">
-                        <h5 className="medicine-analyzed-section-title">
+                      <div className="flex flex-col gap-1.5">
+                        <h5 className="text-[14px] font-bold text-on-surface m-0">
                           🛑 주의사항
                         </h5>
-                        <div className="medicine-analyzed-tags">
+                        <div className="flex flex-wrap gap-2">
                           {info.precautions.split(',').map((precaution, i) => (
                             <span
                               key={i}
-                              className="medicine-analyzed-tag medicine-analyzed-tag--warning"
+                              className="text-[12px] font-medium px-2.5 py-1 rounded-lg bg-error-container/30 text-error"
                             >
                               {precaution.trim()}
                             </span>
@@ -159,11 +158,11 @@ const MedicineAnalyzedInfo = ({ medicines = [] }) => {
                   {/* 상호작용 */}
                   {info.interactions &&
                     info.interactions !== '정보 없음' && (
-                      <div className="medicine-analyzed-section">
-                        <h5 className="medicine-analyzed-section-title">
+                      <div className="flex flex-col gap-1.5">
+                        <h5 className="text-[14px] font-bold text-on-surface m-0">
                           🔗 상호작용
                         </h5>
-                        <p className="medicine-analyzed-section-content">
+                        <p className="text-[13px] text-on-surface-variant leading-relaxed m-0 whitespace-pre-line">
                           {info.interactions}
                         </p>
                       </div>
@@ -171,18 +170,18 @@ const MedicineAnalyzedInfo = ({ medicines = [] }) => {
 
                   {/* 주요 성분 */}
                   {info.components && info.components.length > 0 && (
-                    <div className="medicine-analyzed-section">
-                      <h5 className="medicine-analyzed-section-title">
+                    <div className="flex flex-col gap-1.5">
+                      <h5 className="text-[14px] font-bold text-on-surface m-0">
                         🧪 주요 성분
                       </h5>
-                      <div className="medicine-analyzed-components">
+                      <div className="flex flex-col gap-2">
                         {info.components.map((comp, i) => (
                           <div
                             key={i}
-                            className="medicine-analyzed-component"
+                            className="p-3 bg-surface-container-lowest border border-outline-variant/20 rounded-xl text-[13px]"
                           >
-                            <strong>{comp.name}</strong>
-                            <p>{comp.description}</p>
+                            <strong className="block text-on-surface font-bold mb-1">{comp.name}</strong>
+                            <p className="text-on-surface-variant m-0">{comp.description}</p>
                           </div>
                         ))}
                       </div>
@@ -192,19 +191,19 @@ const MedicineAnalyzedInfo = ({ medicines = [] }) => {
                   {/* 보관방법 */}
                   {info.storageMethod &&
                     info.storageMethod !== '정보 없음' && (
-                      <div className="medicine-analyzed-section">
-                        <h5 className="medicine-analyzed-section-title">
+                      <div className="flex flex-col gap-1.5">
+                        <h5 className="text-[14px] font-bold text-on-surface m-0">
                           📦 보관방법
                         </h5>
-                        <p className="medicine-analyzed-section-content">
+                        <p className="text-[13px] text-on-surface-variant leading-relaxed m-0 whitespace-pre-line">
                           {info.storageMethod}
                         </p>
                       </div>
                     )}
 
                   {/* 데이터 출처 */}
-                  <div className="medicine-analyzed-source">
-                    <small>
+                  <div className="mt-2 text-right border-t border-outline-variant/20 pt-2">
+                    <small className="text-[11px] text-on-surface-variant">
                       {info.dataCompleteness === 'complete'
                         ? '✓ 공개데이터 기반 정보'
                         : info.dataCompleteness === 'partial'
@@ -220,7 +219,7 @@ const MedicineAnalyzedInfo = ({ medicines = [] }) => {
       </div>
 
       {/* 설명 */}
-      <div className="medicine-analyzed-info-box">
+      <div className="bg-surface-container rounded-xl p-3 text-[12px] text-on-surface-variant leading-relaxed">
         <p>
           <strong>ℹ️ 정보 출처:</strong> 공개데이터(식약처 e약은요)와 AI
           분석을 통합하여 생성된 정보입니다. 정확한 처방은 담당 의사와

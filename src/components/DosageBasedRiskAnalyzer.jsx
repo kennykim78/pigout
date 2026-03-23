@@ -1,4 +1,3 @@
-import './DosageBasedRiskAnalyzer.scss';
 
 /**
  * 용량 기반 위험도 차등화 컴포넌트
@@ -109,44 +108,44 @@ const DosageBasedRiskAnalyzer = ({ medicines = [], interactions = [] }) => {
   const hasCautionRisk = dosageRisks.some(r => r.finalRiskLevel === 'caution');
 
   return (
-    <div className="dosage-risk-analyzer">
-      <div className="dosage-risk-analyzer__header">
-        <h3>💊 용량 기반 위험도 분석</h3>
-        <p className="dosage-risk-analyzer__subtitle">
+    <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20 mb-4">
+      <div className="mb-4">
+        <h3 className="text-[16px] font-extrabold text-on-surface font-headline mb-1">💊 용량 기반 위험도 분석</h3>
+        <p className="text-[13px] text-on-surface-variant">
           복용량에 따라 상호작용 위험도가 달라집니다
         </p>
       </div>
 
       {/* 전체 요약 */}
-      <div className="dosage-risk-analyzer__summary">
-        <div className="dosage-risk-analyzer__summary-stats">
-          <div className="dosage-risk-analyzer__stat">
-            <span className="dosage-risk-analyzer__stat-label">총 약물</span>
-            <span className="dosage-risk-analyzer__stat-value">{dosageRisks.length}개</span>
+      <div className="flex flex-col gap-3 mb-5">
+        <div className="flex gap-3">
+          <div className="flex-1 flex flex-col items-center justify-center p-3 rounded-xl border bg-surface border-outline-variant/20">
+            <span className="text-[12px] text-on-surface-variant mb-1">총 약물</span>
+            <span className="text-[18px] font-extrabold text-on-surface">{dosageRisks.length}개</span>
           </div>
-          <div className="dosage-risk-analyzer__stat">
-            <span className="dosage-risk-analyzer__stat-label">고위험</span>
-            <span className="dosage-risk-analyzer__stat-value dosage-risk-analyzer__stat-value--danger">
+          <div className="flex-1 flex flex-col items-center justify-center p-3 rounded-xl border bg-surface border-outline-variant/20">
+            <span className="text-[12px] text-on-surface-variant mb-1">고위험</span>
+            <span className="text-[18px] font-extrabold text-error">
               {dosageRisks.filter(r => r.finalRiskLevel === 'danger').length}개
             </span>
           </div>
-          <div className="dosage-risk-analyzer__stat">
-            <span className="dosage-risk-analyzer__stat-label">주의</span>
-            <span className="dosage-risk-analyzer__stat-value dosage-risk-analyzer__stat-value--caution">
+          <div className="flex-1 flex flex-col items-center justify-center p-3 rounded-xl border bg-surface border-outline-variant/20">
+            <span className="text-[12px] text-on-surface-variant mb-1">주의</span>
+            <span className="text-[18px] font-extrabold text-[#ffa726]">
               {dosageRisks.filter(r => r.finalRiskLevel === 'caution').length}개
             </span>
           </div>
         </div>
 
         {(hasHighRisk || hasCautionRisk) && (
-          <div className="dosage-risk-analyzer__alert">
+          <div className="mt-2 flex flex-col gap-2">
             {hasHighRisk && (
-              <p className="dosage-risk-analyzer__alert-text dosage-risk-analyzer__alert-text--danger">
+              <p className="text-[13px] font-bold px-4 py-2 rounded-xl bg-error-container text-on-error-container">
                 ⛔ 고용량 위험 약물이 있습니다. 의사와 상담하세요.
               </p>
             )}
             {hasCautionRisk && !hasHighRisk && (
-              <p className="dosage-risk-analyzer__alert-text dosage-risk-analyzer__alert-text--caution">
+              <p className="text-[13px] font-bold px-4 py-2 rounded-xl bg-[#FFF9C4] text-[#7c6000]">
                 ⚠️ 주의가 필요한 약물이 있습니다.
               </p>
             )}
@@ -155,103 +154,122 @@ const DosageBasedRiskAnalyzer = ({ medicines = [], interactions = [] }) => {
       </div>
 
       {/* 약물별 용량 분석 */}
-      <div className="dosage-risk-analyzer__medicines">
-        {dosageRisks.map((risk, idx) => (
-          <div 
-            key={idx}
-            className={`dosage-risk-analyzer__medicine dosage-risk-analyzer__medicine--${risk.finalRiskLevel}`}
-          >
-            <div className="dosage-risk-analyzer__medicine-header">
-              <div className="dosage-risk-analyzer__medicine-info">
-                <h4 className="dosage-risk-analyzer__medicine-name">
-                  {risk.medicine.itemName || risk.medicine.name}
-                </h4>
-                <span className={`dosage-risk-analyzer__dosage-badge dosage-risk-analyzer__dosage-badge--${risk.dosageLevel}`}>
-                  {risk.dosageLevel === 'low' && '저용량'}
-                  {risk.dosageLevel === 'standard' && '표준'}
-                  {risk.dosageLevel === 'high' && '고용량'}
-                  {risk.dosageLevel === 'unknown' && '정보없음'}
+      <div className="flex flex-col gap-3 mb-5">
+        {dosageRisks.map((risk, idx) => {
+          const riskBorderColors = {
+            danger: 'border-error/30',
+            caution: 'border-[#7c6000]/30',
+            safe: 'border-outline-variant/20'
+          };
+          return (
+            <div 
+              key={idx}
+              className={`bg-surface rounded-xl border ${riskBorderColors[risk.finalRiskLevel]} overflow-hidden p-4`}
+            >
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-outline-variant/10">
+                <div className="flex items-center gap-2">
+                  <h4 className="text-[15px] font-bold text-on-surface m-0">
+                    {risk.medicine.itemName || risk.medicine.name}
+                  </h4>
+                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                    risk.dosageLevel === 'low' ? 'bg-secondary/10 text-secondary' :
+                    risk.dosageLevel === 'standard' ? 'bg-tertiary-container/50 text-on-tertiary-container' :
+                    risk.dosageLevel === 'high' ? 'bg-error-container/50 text-error' :
+                    'bg-surface-variant text-on-surface-variant'
+                  }`}>
+                    {risk.dosageLevel === 'low' && '저용량'}
+                    {risk.dosageLevel === 'standard' && '표준'}
+                    {risk.dosageLevel === 'high' && '고용량'}
+                    {risk.dosageLevel === 'unknown' && '정보없음'}
+                  </span>
+                </div>
+                <span className={`text-[12px] font-bold px-2 py-1 rounded-lg ${
+                  risk.finalRiskLevel === 'danger' ? 'bg-error-container text-on-error-container' :
+                  risk.finalRiskLevel === 'caution' ? 'bg-[#FFF9C4] text-[#7c6000]' :
+                  'bg-tertiary-fixed/50 text-on-surface'
+                }`}>
+                  {risk.finalRiskLevel === 'danger' && '⛔ 위험'}
+                  {risk.finalRiskLevel === 'caution' && '⚠️ 주의'}
+                  {risk.finalRiskLevel === 'safe' && '✅ 안전'}
                 </span>
               </div>
-              <span className={`dosage-risk-analyzer__risk-badge dosage-risk-analyzer__risk-badge--${risk.finalRiskLevel}`}>
-                {risk.finalRiskLevel === 'danger' && '⛔ 위험'}
-                {risk.finalRiskLevel === 'caution' && '⚠️ 주의'}
-                {risk.finalRiskLevel === 'safe' && '✅ 안전'}
-              </span>
-            </div>
 
-            <div className="dosage-risk-analyzer__medicine-details">
-              {risk.dosage && (
-                <div className="dosage-risk-analyzer__detail-row">
-                  <span className="dosage-risk-analyzer__detail-label">복용량:</span>
-                  <span className="dosage-risk-analyzer__detail-value">{risk.dosage.toFixed(2)} mg</span>
+              <div className="grid grid-cols-2 gap-y-2 gap-x-4 mb-4 bg-surface-container-lowest p-3 rounded-xl">
+                {risk.dosage && (
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span className="text-on-surface-variant">복용량:</span>
+                    <span className="font-medium text-on-surface">{risk.dosage.toFixed(2)} mg</span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="text-on-surface-variant">기본 위험도:</span>
+                  <span className="font-medium text-on-surface">{risk.baseRiskScore.toFixed(1)}</span>
+                </div>
+
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="text-on-surface-variant">용량 계수:</span>
+                  <span className="font-medium text-on-surface">×{risk.multiplier}</span>
+                </div>
+
+                <div className="flex items-center justify-between text-[13px] font-bold">
+                  <span className="text-on-surface-variant">조정 위험도:</span>
+                  <span className={`${
+                    risk.finalRiskLevel === 'danger' ? 'text-error' :
+                    risk.finalRiskLevel === 'caution' ? 'text-[#ffa726]' : 'text-on-surface'
+                  }`}>
+                    {risk.adjustedRiskScore.toFixed(1)}
+                  </span>
+                </div>
+              </div>
+
+              {risk.relatedInteractions.length > 0 && (
+                <div>
+                  <p className="text-[13px] font-bold text-on-surface mb-2 mt-4 border-t border-outline-variant/10 pt-3">
+                    관련 상호작용 ({risk.relatedInteractions.length}개):
+                  </p>
+                  <ul className="flex flex-col gap-2 list-none p-0 m-0">
+                    {risk.relatedInteractions.slice(0, 3).map((interaction, intIdx) => (
+                      <li key={intIdx} className="flex items-start gap-2 text-[12px] bg-surface-container-lowest p-2 rounded-lg border border-outline-variant/20">
+                        <span className="mt-0.5">
+                          {interaction.risk_level === 'danger' ? '⛔' : interaction.risk_level === 'caution' ? '⚠️' : '✅'}
+                        </span>
+                        <span className="text-on-surface-variant leading-relaxed">
+                          {interaction.description?.substring(0, 80)}...
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
-
-              <div className="dosage-risk-analyzer__detail-row">
-                <span className="dosage-risk-analyzer__detail-label">기본 위험도:</span>
-                <span className="dosage-risk-analyzer__detail-value">{risk.baseRiskScore.toFixed(1)}</span>
-              </div>
-
-              <div className="dosage-risk-analyzer__detail-row">
-                <span className="dosage-risk-analyzer__detail-label">용량 계수:</span>
-                <span className="dosage-risk-analyzer__detail-value">×{risk.multiplier}</span>
-              </div>
-
-              <div className="dosage-risk-analyzer__detail-row dosage-risk-analyzer__detail-row--highlight">
-                <span className="dosage-risk-analyzer__detail-label">조정 위험도:</span>
-                <span className={`dosage-risk-analyzer__detail-value dosage-risk-analyzer__detail-value--${risk.finalRiskLevel}`}>
-                  {risk.adjustedRiskScore.toFixed(1)}
-                </span>
-              </div>
             </div>
-
-            {risk.relatedInteractions.length > 0 && (
-              <div className="dosage-risk-analyzer__interactions">
-                <p className="dosage-risk-analyzer__interactions-title">
-                  관련 상호작용 ({risk.relatedInteractions.length}개):
-                </p>
-                <ul className="dosage-risk-analyzer__interactions-list">
-                  {risk.relatedInteractions.slice(0, 3).map((interaction, intIdx) => (
-                    <li key={intIdx} className="dosage-risk-analyzer__interaction-item">
-                      <span className={`dosage-risk-analyzer__interaction-icon dosage-risk-analyzer__interaction-icon--${interaction.risk_level}`}>
-                        {interaction.risk_level === 'danger' ? '⛔' : interaction.risk_level === 'caution' ? '⚠️' : '✅'}
-                      </span>
-                      <span className="dosage-risk-analyzer__interaction-text">
-                        {interaction.description?.substring(0, 80)}...
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {/* 안내 사항 */}
-      <div className="dosage-risk-analyzer__guide">
-        <h4 className="dosage-risk-analyzer__guide-title">📋 용량별 위험도 이해하기</h4>
-        <div className="dosage-risk-analyzer__guide-content">
-          <div className="dosage-risk-analyzer__guide-item">
-            <span className="dosage-risk-analyzer__guide-label">저용량 (×0.7):</span>
-            <span className="dosage-risk-analyzer__guide-text">위험도 30% 감소, 부작용 가능성 낮음</span>
+      <div className="bg-surface-container rounded-xl p-4 mb-4">
+        <h4 className="text-[13px] font-bold text-on-surface-variant mb-2">📋 용량별 위험도 이해하기</h4>
+        <div className="flex flex-col gap-1.5">
+          <div className="text-[12px] leading-relaxed flex gap-2">
+            <span className="font-bold text-on-surface flex-shrink-0 w-24">저용량 (×0.7):</span>
+            <span className="text-on-surface-variant">위험도 30% 감소, 부작용 가능성 낮음</span>
           </div>
-          <div className="dosage-risk-analyzer__guide-item">
-            <span className="dosage-risk-analyzer__guide-label">표준용량 (×1.0):</span>
-            <span className="dosage-risk-analyzer__guide-text">일반적인 위험도, 권장 복용량</span>
+          <div className="text-[12px] leading-relaxed flex gap-2">
+            <span className="font-bold text-on-surface flex-shrink-0 w-24">표준용량 (×1.0):</span>
+            <span className="text-on-surface-variant">일반적인 위험도, 권장 복용량</span>
           </div>
-          <div className="dosage-risk-analyzer__guide-item">
-            <span className="dosage-risk-analyzer__guide-label">고용량 (×1.5):</span>
-            <span className="dosage-risk-analyzer__guide-text">위험도 50% 증가, 주의 필요</span>
+          <div className="text-[12px] leading-relaxed flex gap-2">
+            <span className="font-bold text-on-surface flex-shrink-0 w-24">고용량 (×1.5):</span>
+            <span className="text-on-surface-variant">위험도 50% 증가, 주의 필요</span>
           </div>
         </div>
       </div>
 
       {/* 주의사항 */}
-      <div className="dosage-risk-analyzer__caution">
-        <p className="dosage-risk-analyzer__caution-title">⚠️ 중요 안내</p>
-        <ul className="dosage-risk-analyzer__caution-list">
+      <div className="bg-error-container/20 rounded-xl p-4 border border-error/10">
+        <p className="text-[13px] font-bold text-error mb-2">⚠️ 중요 안내</p>
+        <ul className="list-disc pl-5 text-[12px] text-on-surface-variant leading-relaxed space-y-1">
           <li>본 분석은 참고용입니다. 정확한 진단은 의사와 상담하세요.</li>
           <li>복용량 조절은 반드시 의사의 지시에 따라야 합니다.</li>
           <li>자의적인 용량 변경은 위험할 수 있습니다.</li>

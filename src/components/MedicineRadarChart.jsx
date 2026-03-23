@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Legend, Tooltip, ResponsiveContainer } from 'recharts';
-import './MedicineRadarChart.scss';
 
 /**
  * 다수 약품 복용자를 위한 종합 위험도 방사형 그래프
@@ -22,13 +21,12 @@ const MedicineRadarChart = ({ medicines }) => {
 
   // 🆘 에러 발생 시 명확히 표시
   if (!medicines) {
-    console.error('🔴🔴🔴 [MedicineRadarChart] medicines가 undefined/null입니다!');
-    return <div className="radar-chart-container empty"><p className="empty-message">❌ 데이터 로드 실패</p></div>;
+    console.error('추력한: medicines가 undefined/null입니다!');
+    return <div className="flex justify-center items-center p-8 text-on-surface-variant"><p>❌ 데이터 로드 실패</p></div>;
   }
 
   if (!Array.isArray(medicines)) {
-    console.error('🔴🔴🔴 [MedicineRadarChart] medicines가 배열이 아닙니다! 타입:', typeof medicines);
-    return <div className="radar-chart-container empty"><p className="empty-message">❌ 잘못된 데이터 형식</p></div>;
+    return <div className="flex justify-center items-center p-8 text-on-surface-variant"><p>❌ 잘못된 데이터 형식</p></div>;
   }
   
   /**
@@ -228,11 +226,10 @@ const MedicineRadarChart = ({ medicines }) => {
     chartOptions = result.chartOptions;
     detailedData = result.detailedData;
   } catch (error) {
-    console.error('🔴🔴🔴 [MedicineRadarChart] useMemo 실행 중 에러 발생:', error);
-    console.error('🔴🔴🔴 [MedicineRadarChart] 에러 스택:', error.stack);
+    console.error('[MedicineRadarChart] 에러:', error);
     return (
-      <div className="radar-chart-container empty">
-        <p className="empty-message">❌ 차트 계산 중 오류 발생: {error.message}</p>
+      <div className="flex justify-center items-center p-8 text-on-surface-variant">
+        <p>❌ 차트 계산 중 오류 발생: {error.message}</p>
       </div>
     );
   }
@@ -241,10 +238,9 @@ const MedicineRadarChart = ({ medicines }) => {
   console.log('[MedicineRadarChart] detailedData:', detailedData);
 
   if (!chartData) {
-    console.log('[MedicineRadarChart] chartData 없음 → 빈 메시지 표시');
     return (
-      <div className="radar-chart-container empty">
-        <p className="empty-message">📊 약품을 추가하면 안전성/편의성 비교 그래프가 표시됩니다</p>
+      <div className="flex justify-center items-center p-8 text-on-surface-variant text-center">
+        <p className="text-[14px] font-medium">📊 약품을 추가하면 안전성/편의성 비교 그래프가 표시됩니다</p>
       </div>
     );
   }
@@ -287,32 +283,22 @@ const MedicineRadarChart = ({ medicines }) => {
   };
 
   return (
-    <div className="radar-chart-container">
-      <div className="chart-header">
-        <h3>📊 전체 약품 종합 위험도 프로파일</h3>
-        <p className="chart-description">
+    <div className="bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/20">
+      <div className="mb-3">
+        <h3 className="text-[16px] font-extrabold text-on-surface font-headline">📊 전체 약품 종합 위험도 프로파일</h3>
+        <p className="text-[13px] text-on-surface-variant mt-1">
           복용 중인 {medicines.length}개 약품을 통합 분석한 종합 지표입니다
         </p>
       </div>
-      <div className="chart-canvas-wrapper" style={{ width: '100%', height: '350px' }}>
+      <div style={{ width: '100%', height: '350px' }}>
         <ResponsiveContainer width="100%" height="100%">
           <RadarChart data={chartData}>
             <PolarGrid stroke="rgba(0, 0, 0, 0.15)" />
-            <PolarAngleAxis 
-              dataKey="subject" 
-              tick={{ 
-                fill: '#222', 
-                fontSize: 11, 
-                fontWeight: 600,
-                fontFamily: "'Noto Sans KR', sans-serif"
-              }}
+            <PolarAngleAxis
+              dataKey="subject"
+              tick={{ fill: '#222', fontSize: 11, fontWeight: 600, fontFamily: "'Noto Sans KR', sans-serif" }}
             />
-            <PolarRadiusAxis 
-              angle={90} 
-              domain={[0, 100]} 
-              tick={{ fontSize: 10, fontWeight: 600 }}
-              tickCount={5}
-            />
+            <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10, fontWeight: 600 }} tickCount={5} />
             <Radar
               name={`전체 약품 종합 프로파일 (${medicines.length}개)`}
               dataKey="value"
@@ -324,37 +310,20 @@ const MedicineRadarChart = ({ medicines }) => {
               activeDot={{ fill: '#3498db', r: 7 }}
             />
             <Tooltip content={<CustomTooltip />} />
-            <Legend 
-              wrapperStyle={{
-                paddingTop: '20px',
-                fontFamily: "'Noto Sans KR', sans-serif",
-                fontWeight: 'bold',
-                fontSize: '14px'
-              }}
-            />
+            <Legend wrapperStyle={{ paddingTop: '20px', fontFamily: "'Noto Sans KR', sans-serif", fontWeight: 'bold', fontSize: '14px' }} />
           </RadarChart>
         </ResponsiveContainer>
       </div>
-      <div className="chart-footer">
-        <div className="chart-summary">
-          <p className="summary-text">
-            {(() => {
-              // 전체 평균 점수 계산
-              const avgScore = chartData.reduce((sum, item) => sum + item.value, 0) / chartData.length;
-              
-              // 가장 낮은 점수의 지표 찾기
-              const lowestItem = chartData.reduce((min, item) => item.value < min.value ? item : min);
-              
-              if (avgScore >= 70) {
-                return `✅ 전반적으로 안전하고 편리합니다. 현재 복용 방식을 유지하세요.`;
-              } else if (avgScore >= 50) {
-                return `⚠️ ${lowestItem.subject.replace('\n', ' ')}에 주의가 필요합니다.`;
-              } else {
-                return `🚨 ${lowestItem.subject.replace('\n', ' ')} 개선을 권장합니다. 의사와 상담하세요.`;
-              }
-            })()}
-          </p>
-        </div>
+      <div className="mt-3 p-3 bg-surface-container rounded-xl">
+        <p className="text-[14px] text-on-surface font-medium leading-relaxed">
+          {(() => {
+            const avgScore = chartData.reduce((sum, item) => sum + item.value, 0) / chartData.length;
+            const lowestItem = chartData.reduce((min, item) => item.value < min.value ? item : min);
+            if (avgScore >= 70) return `✅ 전반적으로 안전하고 편리합니다. 현재 복용 방식을 유지하세요.`;
+            if (avgScore >= 50) return `⚠️ ${lowestItem.subject.replace('\n', ' ')}에 주의가 필요합니다.`;
+            return `🚨 ${lowestItem.subject.replace('\n', ' ')} 개선을 권장합니다. 의사와 상담하세요.`;
+          })()}
+        </p>
       </div>
     </div>
   );

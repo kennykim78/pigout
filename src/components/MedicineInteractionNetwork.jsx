@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import './MedicineInteractionNetwork.scss';
 
 /**
  * 약물 상호작용 네트워크 시각화 컴포넌트
@@ -162,29 +161,29 @@ const MedicineInteractionNetwork = ({ medicines = [], interactions = [] }) => {
   }, [medicines, interactions]);
 
   return (
-    <div className="medicine-interaction-network">
-      <div className="medicine-interaction-header">
-        <h3>🕸️ 약물 상호작용 네트워크</h3>
-        <p className="medicine-interaction-desc">
+    <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20 mb-4">
+      <div className="mb-4">
+        <h3 className="text-[16px] font-extrabold text-on-surface font-headline mb-1">🕸️ 약물 상호작용 네트워크</h3>
+        <p className="text-[13px] text-on-surface-variant">
           복용 중인 약물 간의 상호작용을 시각화합니다
         </p>
       </div>
       
-      <div className="medicine-interaction-canvas-container">
+      <div className="w-full h-[300px] bg-white rounded-xl border border-outline-variant/20 overflow-hidden relative">
         <canvas
           ref={canvasRef}
-          className="medicine-interaction-canvas"
+          className="w-full h-full block"
         />
       </div>
 
       {medicines.length === 0 && (
-        <div className="medicine-interaction-empty">
+        <div className="flex justify-center items-center h-[300px] text-on-surface-variant text-[14px]">
           <p>복용 중인 약물이 없습니다.</p>
         </div>
       )}
 
       {medicines.length > 0 && medicines.length < 2 && (
-        <div className="medicine-interaction-info">
+        <div className="mt-3 p-3 bg-secondary-container/50 text-on-secondary-container text-[13px] rounded-xl text-center">
           <p>ⓘ 약물 상호작용을 분석하려면 최소 2개 이상의 약물이 필요합니다.</p>
         </div>
       )}

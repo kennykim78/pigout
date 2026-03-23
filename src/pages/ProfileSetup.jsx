@@ -1,7 +1,5 @@
 import { useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import "./ProfileSetup.scss";
-import img_main from "../assets/images/img_main.png";
 import { saveUserProfile, getSelectedDiseases } from "../utils/deviceId";
 import { updateUserProfile } from "../services/api";
 
@@ -17,9 +15,7 @@ const ProfileSetup = () => {
   const [gender, setGender] = useState(""); // 'male' or 'female'
   const [validationError, setValidationError] = useState("");
 
-  // 개별 숫자 입력 핸들러
   const handleDigitChange = (index, value) => {
-    // 숫자만 허용
     if (value && !/^\d$/.test(value)) {
       return;
     }
@@ -29,12 +25,10 @@ const ProfileSetup = () => {
     setDigits(newDigits);
     setValidationError("");
 
-    // 숫자 입력 시 다음 인풋으로 자동 이동
     if (value && index < 3) {
       inputRefs[index + 1].current?.focus();
     }
 
-    // 4자리 모두 입력되면 유효성 검증
     if (newDigits.every((d) => d !== "")) {
       const year = parseInt(newDigits.join(""));
       if (year < 1900 || year > currentYear) {
@@ -43,15 +37,12 @@ const ProfileSetup = () => {
     }
   };
 
-  // 키보드 이벤트 핸들러 (백스페이스 처리)
   const handleKeyDown = (index, e) => {
     if (e.key === "Backspace" && !digits[index] && index > 0) {
-      // 현재 인풋이 비어있고 백스페이스 누르면 이전 인풋으로 이동
       inputRefs[index - 1].current?.focus();
     }
   };
 
-  // 붙여넣기 핸들러 (4자리 한번에 입력 지원)
   const handlePaste = (e) => {
     e.preventDefault();
     const pastedData = e.clipboardData
@@ -65,13 +56,11 @@ const ProfileSetup = () => {
       }
       setDigits(newDigits);
 
-      // 마지막 입력된 인풋 다음으로 포커스
       const nextIndex = Math.min(pastedData.length, 3);
       inputRefs[nextIndex].current?.focus();
     }
   };
 
-  // 전체 출생연도 계산
   const birthYear = digits.join("");
 
   const handleGenderSelect = (selectedGender) => {
@@ -79,7 +68,6 @@ const ProfileSetup = () => {
   };
 
   const handleNext = async () => {
-    // 유효성 검증
     if (!birthYear || birthYear.length !== 4) {
       setValidationError("출생 연도를 정확히 입력해주세요");
       return;
@@ -96,14 +84,11 @@ const ProfileSetup = () => {
       return;
     }
 
-    // 나이 계산
     const age = currentYear - year;
 
-    // 프로필 저장 (로컬)
     saveUserProfile({ birthYear: year, gender, age });
     console.log("프로필 저장됨:", { birthYear: year, gender, age });
 
-    // 🔥 백엔드에 사용자 프로필 동기화
     try {
       const genderKorean = gender === "male" ? "남성" : "여성";
       await updateUserProfile({ age, gender: genderKorean });
@@ -117,17 +102,10 @@ const ProfileSetup = () => {
       return;
     }
 
-    // 질병 정보 확인
     const diseases = getSelectedDiseases();
-    console.log("[ProfileSetup] 질병 정보 확인:", diseases);
-
     if (diseases && diseases.length > 0) {
-      // 이미 질병 정보 있음 → 메인으로
-      console.log("[ProfileSetup] 질병 정보 있음 → Main 이동");
       navigate("/main");
     } else {
-      // 질병 정보 없음 → 질병 선택 페이지로
-      console.log("[ProfileSetup] 질병 정보 없음 → SelectOption 이동");
       navigate("/select");
     }
   };
@@ -145,115 +123,119 @@ const ProfileSetup = () => {
   const age = calculateAge();
 
   return (
-    <div className="profile-setup">
-      <div className="profile-setup__background">
-        <div className="profile-setup__content">
-          <h1 className="profile-setup__title">
-            당신의 정보를
-            <br />
-            알려주셔유~
-          </h1>
+    <div className="bg-surface-container-low text-on-surface min-h-screen flex flex-col font-body">
+      {/* TopAppBar */}
+      <nav className="bg-surface/70 backdrop-blur-md docked full-width top-0 sticky z-50">
+        <div className="flex items-center justify-between px-6 h-16 w-full">
+          <button 
+            onClick={() => navigate(-1)}
+            className="hover:bg-[#EAE7E7] transition-colors p-2 rounded-full active:scale-95"
+          >
+            <span className="material-symbols-outlined text-[#4F4E4E]" style={{ fontSize: "24px" }}>
+              arrow_back
+            </span>
+          </button>
+          <h1 className="text-[#1C1B1B] text-2xl font-bold">내 정보</h1>
+          <div className="w-10"></div>
+        </div>
+      </nav>
 
-          <div className="profile-setup__pig-section">
-            <img
-              src={img_main}
-              alt="Pig"
-              className="profile-setup__pig-image"
-            />
-          </div>
+      {/* Main Content Canvas */}
+      <main className="flex-grow px-6 pt-10 pb-24 max-w-md mx-auto w-full">
+        {/* Header Section */}
+        <header className="mb-12">
+          <h2 className="text-[26px] font-extrabold text-on-surface leading-tight tracking-tight">
+            당신의 정보를 알려주세요
+          </h2>
+        </header>
 
-          <div className="profile-setup__form">
-            {/* 출생 연도 입력 */}
-            <div className="profile-setup__input-group">
-              <label className="profile-setup__label">출생 연도</label>
-              <div className="profile-setup__input-wrapper">
-                <div className="profile-setup__year-inputs">
-                  {digits.map((digit, index) => (
-                    <input
-                      key={index}
-                      ref={inputRefs[index]}
-                      type="text"
-                      inputMode="numeric"
-                      className="profile-setup__digit-input"
-                      placeholder={
-                        index === 0
-                          ? "1"
-                          : index === 1
-                            ? "9"
-                            : index === 2
-                              ? "9"
-                              : "0"
-                      }
-                      value={digit}
-                      onChange={(e) =>
-                        handleDigitChange(index, e.target.value.slice(-1))
-                      }
-                      onKeyDown={(e) => handleKeyDown(index, e)}
-                      onPaste={index === 0 ? handlePaste : undefined}
-                      maxLength={1}
-                    />
-                  ))}
-                </div>
-                {age !== null && (
-                  <span className="profile-setup__age-display">({age}세)</span>
-                )}
-              </div>
-            </div>
-
-            {/* 성별 선택 */}
-            <div className="profile-setup__input-group">
-              <label className="profile-setup__label">성별</label>
-              <div className="profile-setup__gender-tabs">
-                <button
-                  type="button"
-                  className={`profile-setup__gender-tab ${
-                    gender === "male" ? "profile-setup__gender-tab--active" : ""
-                  }`}
-                  onClick={() => handleGenderSelect("male")}
-                >
-                  남성
-                </button>
-                <button
-                  type="button"
-                  className={`profile-setup__gender-tab ${
-                    gender === "female"
-                      ? "profile-setup__gender-tab--active"
-                      : ""
-                  }`}
-                  onClick={() => handleGenderSelect("female")}
-                >
-                  여성
-                </button>
-              </div>
-            </div>
-
-            {/* 유효성 검증 오류 메시지 */}
-            {validationError && (
-              <div className="profile-setup__error">⚠️ {validationError}</div>
+        {/* Birth Year Section */}
+        <section className="mb-10">
+          <div className="flex justify-between items-end mb-4">
+            <label className="text-on-surface-variant font-medium text-lg">출생 연도</label>
+            {age !== null && (
+              <span className="text-primary text-[18px] font-medium opacity-70 mb-1">({age}세)</span>
             )}
           </div>
+          
+          <div className="grid grid-cols-4 gap-3">
+            {digits.map((digit, index) => (
+              <input
+                key={index}
+                ref={inputRefs[index]}
+                type="text"
+                inputMode="numeric"
+                className="h-16 flex items-center justify-center text-center bg-surface-container-lowest border-2 border-outline-variant/30 rounded-xl text-2xl font-bold text-on-surface shadow-sm focus:border-secondary focus:ring-0"
+                placeholder={
+                  index === 0 ? "1" : index === 1 ? "9" : index === 2 ? "9" : "0"
+                }
+                value={digit}
+                onChange={(e) => handleDigitChange(index, e.target.value.slice(-1))}
+                onKeyDown={(e) => handleKeyDown(index, e)}
+                onPaste={index === 0 ? handlePaste : undefined}
+                maxLength={1}
+              />
+            ))}
+          </div>
+          {validationError && (
+            <p className="text-error text-sm mt-3 font-medium">{validationError}</p>
+          )}
+        </section>
 
-          <button
-            className="profile-setup__next-button"
-            onClick={handleNext}
-            disabled={!birthYear || !gender || birthYear.length !== 4}
-          >
-            {location.state?.fromSettings ? "수정 완료" : "다음"}
-          </button>
-
-          {/* 기존 회원 로그인 링크 */}
-          <div className="profile-setup__login-link">
-            <span>기존 회원이신가요?</span>
+        {/* Gender Selection Section */}
+        <section className="mb-12">
+          <label className="block text-on-surface-variant font-medium text-lg mb-4">성별</label>
+          <div className="grid grid-cols-2 gap-4">
             <button
-              type="button"
-              className="profile-setup__login-button"
-              onClick={() => navigate("/login")}
+              onClick={() => handleGenderSelect("male")}
+              className={`h-14 flex items-center justify-center rounded-xl font-bold text-lg active:scale-[0.98] transition-all ${
+                gender === "male"
+                  ? "bg-secondary text-white shadow-md shadow-secondary/20 border-2 border-secondary"
+                  : "bg-surface-container-lowest border-2 border-secondary text-secondary hover:bg-secondary-fixed"
+              }`}
             >
-              로그인
+              남성
+            </button>
+            <button
+              onClick={() => handleGenderSelect("female")}
+              className={`h-14 flex items-center justify-center rounded-xl font-bold text-lg active:scale-[0.98] transition-all ${
+                gender === "female"
+                  ? "bg-secondary text-white shadow-md shadow-secondary/20 border-2 border-secondary"
+                  : "bg-surface-container-lowest border-2 border-secondary text-secondary hover:bg-secondary-fixed"
+              }`}
+            >
+              여성
             </button>
           </div>
+        </section>
+
+        {/* Informational Banner */}
+        <div className="p-6 bg-surface-container rounded-3xl mb-8">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-full bg-secondary-fixed flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>
+                info
+              </span>
+            </div>
+            <p className="text-on-surface-variant text-sm leading-snug">
+              정확한 정보를 입력하시면 <br />
+              <span className="text-secondary font-bold">맞춤형 건강 리포트</span>를 받을 수 있습니다.
+            </p>
+          </div>
         </div>
-      </div>
+      </main>
+
+      {/* Fixed Bottom CTA */}
+      <footer className="fixed bottom-0 left-0 right-0 p-6 bg-surface/70 backdrop-blur-md z-30">
+        <div className="max-w-md mx-auto">
+          <button
+            onClick={handleNext}
+            className="w-full h-14 bg-on-surface text-surface-container-lowest rounded-full font-bold text-lg shadow-lg shadow-on-surface/12 active:scale-[0.98] transition-transform"
+          >
+            {location.state?.fromSettings ? "저장" : "다음"}
+          </button>
+        </div>
+      </footer>
     </div>
   );
 };

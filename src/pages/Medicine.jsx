@@ -1,194 +1,93 @@
-import { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useRef, useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMedicineStore } from "../store/medicineStore";
-import {
-  getMyMedicines,
-  searchMedicine,
-  searchUnified,
-  deleteMedicine,
-  addMedicine as addMedicineAPI,
-  analyzeMedicineImage,
-} from "../services/api";
-import MedicineSchedule from "../components/MedicineSchedule";
-import MedicineDetailPopup from "../components/MedicineDetailPopup";
+import { getMyMedicines, deleteMedicine, analyzeMedicineImage, searchMedicine } from "../services/api";
 import ImageSourceModal from "../components/ImageSourceModal";
-import GradientBubbles from "../components/GradientBubbles";
-import "./Medicine.scss";
-
-// 🆕 로컬 개발 및 테스트용 Mock 데이터
-const MOCK_MEDICINES = [
-  {
-    id: "mock-1",
-    itemName: "타이레놀정500mg",
-    entpName: "(주)한국존슨앤드존슨",
-    efcyQesitm: "해열 및 진통 효과 (감기, 두통, 치통, 근육통)",
-    useMethodQesitm: "성인 1회 1~2정씩 1일 3~4회(4~6시간 마다) 필요시 복용",
-    atpnWarnQesitm: "술을 마실 때 간 손상 위험이 있으니 주의하세요.",
-    seQesitm: "구역, 구토, 어지러움 등이 나타날 수 있습니다.",
-    depositMethodQesitm: "실온(1~30℃) 보관, 차광기밀용기",
-    qr_code_data: JSON.stringify({
-      enhancedInfo: {
-        category: "일반의약품",
-        riskLevel: "low",
-        foodInteractions: {
-          avoid: ["술", "알코올"],
-          caution: ["자몽"],
-        },
-        summarizedInfo: {
-          efficacy: "해열 및 진통 효과",
-          usage: "1회 1-2정, 하루 최대 8정",
-          sideEffects: "간 손상 위험, 발진",
-          storageMethod: "실온 보관",
-        },
-        keyPrecautions: ["음주 피하기", "하루 8정 초과 금지"],
-      },
-    }),
-  },
-  {
-    id: "mock-2",
-    itemName: "아로나민 골드정",
-    entpName: "일동제약(주)",
-    efcyQesitm: "비타민 B1, B2, B6, C, E 보급 (육체피로, 눈의피로)",
-    useMethodQesitm: "성인 1일 1회 1정 식후 복용",
-    atpnWarnQesitm: "장기 복용 시 요량이 변할 수 있습니다.",
-    qr_code_data: JSON.stringify({
-      enhancedInfo: {
-        category: "일반의약품(비타민제)",
-        summarizedInfo: {
-          efficacy: "피로회복 및 영양 보충",
-          usage: "하루 1정 식후 복용",
-          sideEffects: "위장장애, 구역",
-          storageMethod: "실온 보관",
-        },
-      },
-    }),
-  },
-];
-
-const MOCK_ANALYSIS_RESULT = {
-  analysis: {
-    overallSafety: "caution",
-    overallScore: 75,
-    summary:
-      "전반적으로 안전하지만, 타이레놀과 아로나민 복용 시 음주는 주의해야 합니다.",
-    dangerousCombinations: [],
-    cautionCombinations: [
-      {
-        drug1: "타이레놀정500mg",
-        drug2: "알코올",
-        interaction: "간 독성 위험이 매우 높아집니다.",
-        recommendation: "금주를 권장합니다.",
-      },
-    ],
-    synergisticEffects: [
-      {
-        drugs: ["타이레놀정500mg", "아로나민 골드정"],
-        benefit: "통증 완화 및 영양 보충",
-        description: "감기 기운이 있을 때 회복을 도와줍니다.",
-      },
-    ],
-    recommendations: [
-      "타이레놀은 필요할 때만 복용하세요.",
-      "아로나민은 꾸준히 식후에 복용하는 것이 좋습니다.",
-    ],
-  },
-  dataSources: ["식약처 의약품 통합정보시스템", "AI 분석 (Gemini 2.0)"],
-};
+import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
 
 const Medicine = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-  const {
-    medicines,
-    setMedicines,
-    addMedicine: addToStore,
-    deleteMedicine: removeFromStore,
-    isLoading,
-    setLoading,
-    setError,
-    shouldRefetch,
-  } = useMedicineStore();
-  const [searchKeyword, setSearchKeyword] = useState("");
-  const [searchResults, setSearchResults] = useState([]);
-  const [hasSearched, setHasSearched] = useState(false);
-  const [activeTab, setActiveTab] = useState("list");
-  // 🆕 통합 검색으로 변경 - 탭 구분 제거
-  const [searchResultType, setSearchResultType] = useState(null); // 'medicine' | 'healthFood' | 'unrelated'
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
-  const [analysisResult, setAnalysisResult] = useState(null);
-  // 🔥 통합 검색 에러 메시지
-  const [searchErrorMessage, setSearchErrorMessage] = useState(null);
-
-  // 📸 AI 이미지 분석 상태
-  const [showImageCapture, setShowImageCapture] = useState(false);
-  const [capturedImage, setCapturedImage] = useState(null);
-  const [isAnalyzingImage, setIsAnalyzingImage] = useState(false);
-  const [imageAnalysisResult, setImageAnalysisResult] = useState(null);
-  const [selectedMedicines, setSelectedMedicines] = useState([]);
-  const [showMedicineSelectPopup, setShowMedicineSelectPopup] = useState(false);
-  const [selectedMedicineDetail, setSelectedMedicineDetail] = useState(null);
-  const [showMedicineDetailPopup, setShowMedicineDetailPopup] = useState(false);
-  const [showImageSourceModal, setShowImageSourceModal] = useState(false);
-  // 약 추가 진행 상태 오버레이
-  const [isAdding, setIsAdding] = useState(false);
-  const [addProgress, setAddProgress] = useState(null);
-  const fileInputRef = useRef(null);
+  const { medicines, setMedicines, deleteMedicine: removeFromStore } = useMedicineStore();
+  
   const cameraInputRef = useRef(null);
+  const galleryInputRef = useRef(null);
+
+  const [isListening, setIsListening] = useState(false);
+  const [voiceText, setVoiceText] = useState("");
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showImageSourceModal, setShowImageSourceModal] = useState(false);
+  
+  const [analysisStages, setAnalysisStages] = useState([]);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
+  const stageIntervalRef = useRef(null);
+
+  const ANALYSIS_MESSAGES = [
+    { name: "약품 정보를 분석중입니다.", icon: "💊" },
+    { name: "PigAI가 열심히 확인중입니다.", icon: "🐷" },
+    { name: "상호작용을 체크하고 있습니다.", icon: "🔍" },
+    { name: "데이터를 대조하고 있습니다.", icon: "🏥" },
+    { name: "최종 결과를 준비중입니다.", icon: "✨" },
+  ];
+
+  const startMessageCycling = useCallback(() => {
+    let currentIndex = 0;
+    setAnalysisStages([{ key: 0, ...ANALYSIS_MESSAGES[0], status: "loading" }]);
+    setAnalysisProgress(10);
+    stageIntervalRef.current = setInterval(() => {
+      currentIndex = (currentIndex + 1) % ANALYSIS_MESSAGES.length;
+      setAnalysisStages([{ key: currentIndex, ...ANALYSIS_MESSAGES[currentIndex], status: "loading" }]);
+      setAnalysisProgress((prev) => Math.min(prev + 10, 95));
+    }, 2000);
+  }, []);
+
+  const stopMessageCycling = useCallback(() => {
+    if (stageIntervalRef.current) {
+      clearInterval(stageIntervalRef.current);
+      stageIntervalRef.current = null;
+    }
+    setAnalysisProgress(100);
+    setAnalysisStages([]);
+  }, []);
 
   useEffect(() => {
-    // 🆕 URL 파라미터에서 mock 모드 확인
-    const queryParams = new URLSearchParams(location.search);
-    if (queryParams.get("mock") === "true") {
-      console.log("[Medicine] 🛠 Mock 테스트 모드 활성화");
-      setMedicines(MOCK_MEDICINES);
-      setAnalysisResult(MOCK_ANALYSIS_RESULT);
-      setLoading(false);
-      return;
-    }
+    const loadMedicines = async () => {
+      try {
+        const data = await getMyMedicines(true);
+        if (Array.isArray(data)) {
+          setMedicines(data);
+        }
+      } catch (error) {
+        console.error("Failed to load medicines:", error);
+      }
+    };
+    loadMedicines();
+  }, [setMedicines]);
 
-    // 캐시 만료 시에만 API 호출
-    if (shouldRefetch()) {
-      loadMedicines();
-    }
-  }, [location.search]);
-
-  const loadMedicines = async () => {
-    setLoading(true);
+  const handleDeleteMedicine = async (id) => {
+    if (!confirm("이 약을 삭제하시겠습니까?")) return;
     try {
-      const data = await getMyMedicines(true);
-      console.log("[Medicine.jsx] Loaded medicines:", data);
-      console.log(
-        "[Medicine.jsx] Medicine keys:",
-        data?.[0] ? Object.keys(data[0]) : "No data",
-      );
-      console.log("🔍 [Medicine] 약 목록:", {
-        count: data?.length || 0,
-        medicines: data?.map((med, idx) => ({
-          idx,
-          itemName: med.itemName,
-          entpName: med.entpName,
-          itemSeq: med.itemSeq,
-          hasEfcyQesitm: !!med.efcyQesitm,
-          hasDetails: !!(
-            med.useMethodQesitm ||
-            med.atpnWarnQesitm ||
-            med.intrcQesitm
-          ),
-        })),
-      });
-      setMedicines(data);
+      await deleteMedicine(id);
+      removeFromStore(id);
     } catch (error) {
-      console.error("Failed to load medicines:", error);
-      setError("약 목록을 불러오는데 실패했습니다.");
-    } finally {
-      setLoading(false);
+      alert("삭제에 실패했습니다.");
     }
   };
 
-  // 📸 이미지 압축 함수 (AI 분석용 - 텍스트 인식 최적화)
-  // 목표: 100KB 이하, 최대 1280px (텍스트 선명도 유지)
-  const compressImage = (file, maxSizeInBytes = 100 * 1024) => {
+  const handleCameraClick = () => {
+    setShowImageSourceModal(true);
+  };
+
+  const handleClearImage = (e) => {
+    if (e) e.stopPropagation();
+    setSelectedImage(null);
+    setPreviewUrl(null);
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
+    if (galleryInputRef.current) galleryInputRef.current.value = "";
+  };
+
+  const compressImage = (file, maxSizeInBytes) => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
@@ -199,9 +98,7 @@ const Medicine = () => {
           const canvas = document.createElement("canvas");
           let width = img.width;
           let height = img.height;
-
-          // 🔍 약품 텍스트 인식을 위한 최대 크기: 1280px
-          const maxDimension = 1280;
+          const maxDimension = 1280; // Text recognition works better with slightly higher res
           if (width > height && width > maxDimension) {
             height = (height * maxDimension) / width;
             width = maxDimension;
@@ -209,41 +106,26 @@ const Medicine = () => {
             width = (width * maxDimension) / height;
             height = maxDimension;
           }
-
           canvas.width = width;
           canvas.height = height;
-
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, width, height);
 
-          // 품질을 조정하면서 목표 크기 이하로 압축
           let quality = 0.9;
           const tryCompress = () => {
             canvas.toBlob(
               (blob) => {
                 if (blob.size <= maxSizeInBytes || quality <= 0.3) {
-                  // 목표 크기 달성 또는 최소 품질(0.3)에 도달
-                  const compressedFile = new File([blob], file.name, {
-                    type: "image/jpeg",
-                    lastModified: Date.now(),
-                  });
-                  console.log(
-                    `[이미지 압축] 완료: ${file.size} → ${
-                      compressedFile.size
-                    } bytes (quality: ${quality.toFixed(1)})`,
-                  );
-                  resolve(compressedFile);
+                  resolve(new File([blob], file.name, { type: "image/jpeg", lastModified: Date.now() }));
                 } else {
-                  // 품질을 낮춰서 다시 시도
                   quality -= 0.1;
                   tryCompress();
                 }
               },
               "image/jpeg",
-              quality,
+              quality
             );
           };
-
           tryCompress();
         };
         img.onerror = reject;
@@ -252,667 +134,250 @@ const Medicine = () => {
     });
   };
 
-  // 📸 이미지 파일 선택 핸들러
-  const handleImageFileSelect = async (event) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-      console.log("[이미지 선택] 파일 없음");
-      return;
-    }
-
-    console.log("[이미지 선택] 원본 파일:", {
-      name: file.name,
-      type: file.type,
-      size: file.size,
-      sizeKB: Math.round(file.size / 1024) + "KB",
-    });
-
-    // 🔥 모든 이미지 압축 (AI 분석용 - 저장 안 함)
-    console.log("[이미지 압축] 시작... (목표: 100KB, 최대 1280px)");
-    let processedFile = file;
-    try {
-      processedFile = await compressImage(file, 100 * 1024); // 100KB
-      console.log("[이미지 압축] 성공 -", {
-        원본: Math.round(file.size / 1024) + "KB",
-        압축: Math.round(processedFile.size / 1024) + "KB",
-        절감률: Math.round((1 - processedFile.size / file.size) * 100) + "%",
-      });
-    } catch (error) {
-      console.error("[이미지 압축] 실패:", error);
-      alert("이미지 압축에 실패했습니다. 다시 시도해주세요.");
-      return;
-    }
-
-    // 파일을 Base64로 변환
-    const reader = new FileReader();
-    reader.onloadend = async () => {
-      const base64Data = reader.result.split(",")[1]; // data:image/... 부분 제거
-      const mimeType = processedFile.type || "image/jpeg";
-
-      console.log("[이미지 변환] Base64 완료:", {
-        mimeType,
-        base64Length: base64Data.length,
-        estimatedKB: Math.round((base64Data.length * 0.75) / 1024) + "KB",
-      });
-
-      setCapturedImage(reader.result);
-      await analyzeImageWithAI(base64Data, mimeType);
-    };
-    reader.onerror = (error) => {
-      console.error("[이미지 선택] 파일 읽기 실패:", error);
-    };
-    reader.readAsDataURL(processedFile);
-  };
-
-  // 📸 AI로 이미지 분석
-  const analyzeImageWithAI = async (base64Data, mimeType) => {
-    setIsAnalyzingImage(true);
-    setImageAnalysisResult(null);
-
-    try {
-      console.log(
-        "[이미지 분석] 시작 - Base64 길이:",
-        base64Data.length,
-        "MIME:",
-        mimeType,
-      );
-      const result = await analyzeMedicineImage(base64Data, mimeType);
-      console.log("[이미지 분석] 결과:", result);
-
-      setImageAnalysisResult(result);
-
-      if (result.success && result.verifiedMedicines?.length > 0) {
-        console.log(
-          "[이미지 분석] 검증된 약품 개수:",
-          result.verifiedMedicines.length,
-        );
-        // 감지된 약품이 있으면 선택 팝업 표시
-        setSelectedMedicines(result.verifiedMedicines.map((m) => m.verified)); // 검증된 약품만 기본 선택
-        setShowMedicineSelectPopup(true);
-      } else {
-        console.warn("[이미지 분석] 검증된 약품 없음");
-      }
-    } catch (error) {
-      console.error("[이미지 분석] 실패:", error);
-      console.error("[이미지 분석] 에러 상세:", error.response?.data);
-      setImageAnalysisResult({
-        success: false,
-        message:
-          error.response?.data?.message ||
-          "이미지 분석에 실패했습니다. 다시 시도해주세요.",
-        detectedMedicines: [],
-        verifiedMedicines: [],
-      });
-    } finally {
-      setIsAnalyzingImage(false);
-    }
-  };
-
-  // 📸 이미지 촬영/업로드 초기화
-  const handleResetImageCapture = () => {
-    setCapturedImage(null);
-    setImageAnalysisResult(null);
-    setSelectedMedicines([]);
-    setShowMedicineSelectPopup(false);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    if (cameraInputRef.current) cameraInputRef.current.value = "";
-  };
-
-  // 📸 약품 선택 토글
-  const handleToggleMedicine = (index) => {
-    setSelectedMedicines((prev) => {
-      const newSelection = [...prev];
-      newSelection[index] = !newSelection[index];
-      return newSelection;
-    });
-  };
-
-  // 📸 전체 선택/해제
-  const handleSelectAllMedicines = (selectAll) => {
-    if (!imageAnalysisResult?.verifiedMedicines) return;
-    setSelectedMedicines(
-      imageAnalysisResult.verifiedMedicines.map(() => selectAll),
-    );
-  };
-
-  // 📸 이미지 인식 약품 상세정보 조회 (등록 시점에만 호출)
-  const fetchMedicineDetailForRegistration = async (itemSeq, itemName) => {
-    if (!itemSeq && !itemName) return null;
-
-    try {
-      // itemSeq가 있으면 그것을 우선 사용, 없으면 itemName으로 검색
-      const keyword = itemSeq || itemName;
-      const response = await searchMedicine(keyword, 1);
-      const results = Array.isArray(response)
-        ? response
-        : response?.results || [];
-
-      if (results.length === 0) return null;
-
-      // itemSeq가 있는 경우 정확 매칭 시도
-      if (itemSeq) {
-        const exactMatch = results.find((item) => item.itemSeq === itemSeq);
-        if (exactMatch) return exactMatch;
-      }
-
-      // 그 외에는 첫 번째 결과 사용
-      return results[0];
-    } catch (error) {
-      console.error("[이미지 등록] 상세정보 조회 실패:", error);
-      return null;
-    }
-  };
-
-  // 📸 선택한 약품들 일괄 등록
-  const handleAddSelectedMedicines = async () => {
-    if (!imageAnalysisResult?.verifiedMedicines) return;
-
-    const medicinesToAdd = imageAnalysisResult.verifiedMedicines.filter(
-      (_, idx) => selectedMedicines[idx],
-    );
-
-    if (medicinesToAdd.length === 0) {
-      alert("등록할 약품을 선택해주세요.");
-      return;
-    }
-
-    // 🆕 제한 체크
-    const TOTAL_MAX = 15; // 의약품 최대 10개 + 건강기능식품 최대 5개
-    const currentCount = medicines.length;
-    const remainingSlots = TOTAL_MAX - currentCount;
-
-    if (remainingSlots <= 0) {
-      alert(
-        `최대 ${TOTAL_MAX}개까지만 등록 가능합니다.\n먼저 기존 약을 삭제한 후 등록해주세요.`,
-      );
-      return;
-    }
-
-    if (medicinesToAdd.length > remainingSlots) {
-      alert(
-        `등록 가능한 슬롯이 ${remainingSlots}개 남았습니다.\n${remainingSlots}개만 등록 가능합니다.`,
-      );
-      return;
-    }
-
-    setLoading(true);
-    let successCount = 0;
-    let failCount = 0;
-
-    for (const medicine of medicinesToAdd) {
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
       try {
-        // API Match 데이터가 있으면 사용, 없으면 AI 감지 데이터 기본값 사용
-        const baseItemSeq = medicine.apiMatch?.itemSeq;
-        const baseItemName =
-          medicine.apiMatch?.itemName || medicine.detectedName;
-        const baseEntpName =
-          medicine.apiMatch?.entpName || medicine.manufacturer || "(정보 없음)";
-
-        console.log(
-          `[이미지 등록] ${baseItemName} 상세정보 조회 시작 (itemSeq: ${baseItemSeq})`,
-        );
-
-        // 등록 직전에 API에서 최신 상세 정보 조회
-        const detailData = await fetchMedicineDetailForRegistration(
-          baseItemSeq,
-          baseItemName,
-        );
-
-        const medicineData = {
-          itemName: detailData?.itemName || baseItemName,
-          entpName: detailData?.entpName || baseEntpName,
-          itemSeq: detailData?.itemSeq || baseItemSeq,
-          // 🆕 상세 정보는 등록 시점에서만 조회
-          efcyQesitm: detailData?.efcyQesitm,
-          useMethodQesitm: detailData?.useMethodQesitm,
-          atpnWarnQesitm: detailData?.atpnWarnQesitm,
-          intrcQesitm: detailData?.intrcQesitm,
-          seQesitm: detailData?.seQesitm,
-          depositMethodQesitm: detailData?.depositMethodQesitm,
-          isHealthFood: addSubTab === "healthfood", // 🆕 의약품 vs 건강기능식품 구분
-        };
-
-        console.log(`[이미지 등록] ${baseItemName} 등록 데이터:`, {
-          itemName: medicineData.itemName,
-          entpName: medicineData.entpName,
-          hasEfcyQesitm: !!medicineData.efcyQesitm,
-          hasUseMethod: !!medicineData.useMethodQesitm,
-        });
-
-        await addMedicineAPI(medicineData);
-        successCount++;
+        // Compress to ~100KB for text clarity
+        const compressedFile = await compressImage(file, 100 * 1024);
+        setSelectedImage(compressedFile);
+        setPreviewUrl(URL.createObjectURL(compressedFile));
       } catch (error) {
-        console.error(`약 추가 실패 (${medicine.detectedName}):`, error);
-        failCount++;
+        alert("이미지 처리 중 요류가 발생했습니다.");
       }
-    }
-
-    setLoading(false);
-
-    if (successCount > 0) {
-      alert(
-        `${successCount}개의 약이 등록되었습니다.${
-          failCount > 0 ? ` (${failCount}개 실패)` : ""
-        }`,
-      );
-      await loadMedicines();
-      handleResetImageCapture();
-      setShowImageCapture(false);
-      setActiveTab("list");
-    } else {
-      alert("약 등록에 실패했습니다.");
     }
   };
 
-  // 🆕 통합 검색 핸들러 (의약품 + 건강기능식품)
-  const handleSearch = async () => {
-    if (!searchKeyword.trim()) return;
-
-    setLoading(true);
-    setHasSearched(true);
-    setCurrentPage(1);
-    setSearchErrorMessage(null);
-    setSearchResultType(null);
-
-    try {
-      console.log("[통합 검색] 키워드:", searchKeyword);
-      const response = await searchUnified(searchKeyword);
-      console.log("[통합 검색] 결과:", response);
-
-      // 비관련 키워드
-      if (!response.success || response.type === "unrelated") {
-        setSearchErrorMessage(
-          response.message || "의약품 또는 건강기능식품만 검색 가능합니다.",
-        );
-        setSearchResults([]);
-        setSearchResultType("unrelated");
-        return;
-      }
-
-      // 검색 결과 설정
-      setSearchResults(response.results || []);
-      setSearchResultType(response.type); // 'medicine' or 'healthFood'
-
-      // 100개 이상 결과 알럿
-      if (response.results?.length >= 100) {
-        alert(
-          "검색결과가 100개 이상입니다.\n정확한 명칭이나, 제조사 등 세부적으로 검색바랍니다.",
-        );
-      }
-    } catch (error) {
-      console.error("Search failed:", error);
-      setError("검색에 실패했습니다.");
-      setSearchResults([]);
-    } finally {
-      setLoading(false);
+  const handleVoiceClick = () => {
+    if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) {
+      alert("음성 인식이 지원되지 않는 브라우저입니다.");
+      return;
     }
-  };
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.lang = "ko-KR";
+    recognition.continuous = false;
+    recognition.interimResults = false;
 
-  const handleAddMedicine = async (medicine) => {
-    const steps = [
-      { key: "name", label: "약 이름 분석중", status: "active" },
-      { key: "usage", label: "약 복용법 분석중", status: "pending" },
-      { key: "public", label: "공공데이터 조회중", status: "pending" },
-      { key: "register", label: "등록 중", status: "pending" },
-    ];
-
-    const updateStep = (key, status) => {
-      setAddProgress((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          steps: prev.steps.map((s) => (s.key === key ? { ...s, status } : s)),
-        };
-      });
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (event) => {
+      setVoiceText(event.results[0][0].transcript);
+      setIsListening(false);
     };
-
-    try {
-      setIsAdding(true);
-      setAddProgress({
-        isOpen: true,
-        medicineName: medicine.itemName,
-        steps,
-        completed: false,
-        success: false,
-        error: null,
-      });
-
-      // 🆕 통합 검색 결과 타입 기준으로 건강기능식품 여부 판단
-      const isHealthFood =
-        searchResultType === "healthFood" || medicine._isHealthFunctionalFood;
-
-      // 현재 선택된 탭에서의 약 개수 (이미 DB에 등록된 약은 제한하지 않음)
-      // 대신 UI에서 현재 보여주는 리스트 기준으로 체크
-      const MEDICINE_MAX = 10;
-      const HEALTH_FOOD_MAX = 5;
-
-      // 제한 체크: 현재 탭에서 이미 많은 약이 등록되었는지 확인
-      // 실제로는 medicines 배열의 전체 개수로 제한 (모든 약이 섞여있기 때문)
-      const totalMedicines = medicines.length;
-
-      // 의약품과 건강기능식품이 구분되지 않으므로, 총 개수 기준으로 제한
-      const TOTAL_MAX = MEDICINE_MAX + HEALTH_FOOD_MAX; // 총 15개
-
-      if (totalMedicines >= TOTAL_MAX) {
-        alert(
-          `최대 ${TOTAL_MAX}개까지만 등록 가능합니다.\n(의약품 최대 10개, 건강기능식품 최대 5개)`,
-        );
-        setIsAdding(false);
-        setAddProgress(null);
-        return;
-      }
-
-      // 추가적인 경고: 의약품/건강기능식품 구분이 안 되므로 사용자에게 알림
-      if (totalMedicines >= TOTAL_MAX - 2) {
-        alert(
-          `⚠️ 등록 가능한 약이 ${TOTAL_MAX - totalMedicines}개 남았습니다.`,
-        );
-      }
-
-      // 진행도 업데이트
-      updateStep("name", "done");
-      updateStep("usage", "active");
-      updateStep("usage", "done");
-      updateStep("public", "active");
-
-      console.log("🔍 [Medicine] 약 추가 요청:", {
-        itemName: medicine.itemName,
-        entpName: medicine.entpName,
-        itemSeq: medicine.itemSeq,
-        hasEfcyQesitm: !!medicine.efcyQesitm,
-        hasUseMethod: !!medicine.useMethodQesitm,
-        hasAtpnWarn: !!medicine.atpnWarnQesitm,
-        hasIntrc: !!medicine.intrcQesitm,
-        hasSeQesitm: !!medicine.seQesitm,
-        hasDepositMethod: !!medicine.depositMethodQesitm,
-        isHealthFood: isHealthFood,
-      });
-
-      const result = await addMedicineAPI({
-        itemName: medicine.itemName,
-        entpName: medicine.entpName,
-        itemSeq: medicine.itemSeq,
-        efcyQesitm: medicine.efcyQesitm,
-        useMethodQesitm: medicine.useMethodQesitm,
-        atpnWarnQesitm: medicine.atpnWarnQesitm,
-        intrcQesitm: medicine.intrcQesitm,
-        seQesitm: medicine.seQesitm,
-        depositMethodQesitm: medicine.depositMethodQesitm,
-        isHealthFood: isHealthFood, // 🆕 의약품/건강기능식품 구분 정보 전달
-      });
-
-      console.log("✅ [Medicine] 약 추가 성공:", result);
-
-      updateStep("public", "done");
-      updateStep("register", "active");
-
-      // 🆕 추가된 약품의 타입 정보를 로컬에 저장 (DB에 저장될 때까지 임시)
-      if (result.medicineRecord) {
-        const medicineTypes = JSON.parse(
-          sessionStorage.getItem("medicineTypes") || "{}",
-        );
-        medicineTypes[result.medicineRecord.id] = isHealthFood
-          ? "healthfood"
-          : "medicine";
-        sessionStorage.setItem("medicineTypes", JSON.stringify(medicineTypes));
-      }
-
-      console.log("약 추가 성공:", result);
-      updateStep("register", "done");
-      setAddProgress((prev) =>
-        prev ? { ...prev, completed: true, success: true } : prev,
-      );
-
-      // 목록 새로고침 (탭은 그대로 유지)
-      await loadMedicines();
-    } catch (error) {
-      console.error("Add medicine failed:", error);
-      updateStep("register", "error");
-      setAddProgress((prev) =>
-        prev
-          ? {
-              ...prev,
-              completed: true,
-              success: false,
-              error: error.response?.data?.message || "약 추가에 실패했습니다.",
-            }
-          : prev,
-      );
-    } finally {
-      setIsAdding(false);
-    }
+    recognition.onerror = (event) => {
+      setIsListening(false);
+      if (event.error === "no-speech") alert("음성이 감지되지 않았습니다.");
+      else if (event.error === "not-allowed") alert("마이크 권한이 필요합니다.");
+    };
+    recognition.onend = () => setIsListening(false);
+    recognition.start();
   };
 
-  const handleAddProgressClose = () => {
-    setAddProgress(null);
-    setIsAdding(false);
-  };
-
-  const handleDeleteMedicine = async (id) => {
-    if (!confirm("이 약을 삭제하시겠습니까?")) return;
-
-    try {
-      await deleteMedicine(id);
-      removeFromStore(id);
-      alert("삭제되었습니다.");
-
-      // 삭제 후 분석 결과 초기화
-      if (analysisResult) {
-        setAnalysisResult(null);
-      }
-    } catch (error) {
-      console.error("Delete failed:", error);
-      alert("삭제에 실패했습니다.");
-    }
-  };
-
-  // 복용 시간대 업데이트 핸들러
-  const handleUpdateSchedule = async (medicineId, scheduleData) => {
-    try {
-      console.log("[Medicine] 복용 시간대 업데이트:", medicineId, scheduleData);
-
-      const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/medicine/${medicineId}`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            "x-device-id": localStorage.getItem("deviceId") || "unknown",
-          },
-          body: JSON.stringify(scheduleData),
-        },
-      );
-
-      if (!response.ok) {
-        throw new Error("복용 시간대 업데이트 실패");
-      }
-
-      const updatedMedicine = await response.json();
-      console.log("[Medicine] 업데이트 완료:", updatedMedicine);
-
-      // 로컬 상태 업데이트
-      await loadMedicines();
-      alert("복용 시간대가 수정되었습니다.");
-    } catch (error) {
-      console.error("[Medicine] 복용 시간대 업데이트 실패:", error);
-      throw error;
-    }
-  };
-
-  const handleAnalyzeAll = () => {
-    if (medicines.length === 0) {
-      alert("복용 중인 약이 없습니다. 먼저 약을 추가해주세요.");
+  const handleAnalyzeClick = async () => {
+    if (!voiceText.trim() && !selectedImage) {
+      alert("분석하실 약병, 처방전 사진을 등록하거나 약물 이름을 텍스트로 입력해주세요.");
       return;
     }
 
-    console.log("[약물 상관관계 분석] 분석 페이지로 이동...");
+    setIsLoading(true);
+    startMessageCycling();
 
-    // 상세 분석 페이지로 이동 (분석은 해당 페이지에서 직접 스트리밍으로 수행)
-    navigate("/medicine/analysis", {
-      state: {
-        medicines: medicines,
-      },
-    });
+    try {
+      let analysisData = null;
+
+      if (selectedImage) {
+        const reader = new FileReader();
+        const base64Promise = new Promise((resolve) => {
+          reader.onloadend = () => resolve(reader.result);
+          reader.readAsDataURL(selectedImage);
+        });
+        const base64Result = await base64Promise;
+        const base64Data = base64Result.split(",")[1];
+        const mimeType = selectedImage.type || "image/jpeg";
+        
+        // Call the AI logic for Image
+        const result = await analyzeMedicineImage(base64Data, mimeType);
+        if (result.success) {
+          analysisData = result;
+        } else {
+          throw new Error(result.message || "이미지 분석 실패");
+        }
+      } else {
+        // For text search, basically we simulate a Quick Analysis wrapper 
+        // Or we navigate to result and text search happens there
+        analysisData = { textInput: voiceText.trim(), type: "text" };
+      }
+
+      // We will navigate to the QuickResult view (we will define it later)
+      navigate("/medicine/quick-result", {
+        state: {
+          analysisData,
+          inputImage: previewUrl,
+          medicines, // Passing current medicines for interaction checks
+        }
+      });
+    } catch (error) {
+      alert(`분석 오류: ${error.message}\n\n다시 시도해주세요.`);
+    } finally {
+      stopMessageCycling();
+      setIsLoading(false);
+    }
   };
+
+  const canAnalyze = voiceText.trim() || selectedImage;
 
   return (
-    <div className="medicine">
-      {/* 심플한 헤더 - + 추가 버튼 포함 */}
-      <div className="medicine__header">
-        <div className="medicine__header-content">
-          <div>
-            <h1 className="medicine__title">내 약 관리</h1>
-          </div>
-          <button
-            className="medicine__add-header-btn"
-            onClick={() => navigate("/medicine/add")}
-            aria-label="약 추가"
-          >
-            <span className="material-symbols-rounded">add</span>
-          </button>
-        </div>
-      </div>
+    <>
+      <style>{`
+        .lens-glow {
+            box-shadow: 0 0 0 1px rgba(173, 29, 125, 0.2), 
+                        0 20px 40px -10px rgba(0, 0, 0, 0.1),
+                        inset 0 0 20px rgba(173, 29, 125, 0.05);
+        }
+      `}</style>
 
-      {/* 메인 컨텐츠 영역 */}
-      <div className="medicine__content">
-        {/* 리스트 내용 */}
-        <div className="medicine__list">
-          {isLoading ? (
-            <p className="medicine__loading">로딩 중...</p>
-          ) : medicines.length === 0 ? (
-            <div className="medicine__empty">
-              <p>
-                등록된 약이 없습니다.
-                <br />
-                우측 상단의 + 버튼을 눌러 약을 등록해보세요!
-              </p>
-              <button
-                onClick={() => navigate("/medicine/add")}
-                className="medicine__add-btn"
-              >
-                약 추가하기
-              </button>
-            </div>
-          ) : (
-            <div>
-              {/* AI 종합 분석 버튼 */}
-              <div className="medicine__analyze-section">
-                <button
-                  className="medicine__analyze-all-btn"
-                  onClick={() => {
-                    if (analysisResult) {
-                      // 🆕 기존 분석 결과가 있으면 바로 새 페이지로 이동
-                      navigate("/medicine/analysis", {
-                        state: {
-                          analysisResult: analysisResult,
-                          medicines: medicines,
-                        },
-                      });
-                    } else {
-                      // 분석 결과가 없으면 새로 분석
-                      handleAnalyzeAll();
-                    }
-                  }}
-                  disabled={isAnalyzingImage}
-                >
-                  {/* 🆕 배경 애니메이션 추가 */}
-                  <GradientBubbles className="medicine__analyze-bg" />
-                  <div className="medicine__analyze-inner">
-                    {isAnalyzingImage ? (
-                      <span className="medicine__analyze-text">
-                        🔄 분석 중...
-                      </span>
-                    ) : (
-                      <>
-                        <span className="material-symbols-rounded medicine__analyze-icon">
-                          science
-                        </span>
-                        <span className="medicine__analyze-text">
-                          {analysisResult
-                            ? "상세분석 다시보기"
-                            : "복용 약물 비교 분석"}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </button>
-                {/* 🆕 분석 결과가 있을 때 '다시 분석하기' 버튼 추가 */}
-                {analysisResult && !isAnalyzingImage && (
-                  <button
-                    className="medicine__reanalyze-btn"
-                    onClick={handleAnalyzeAll}
+      {/* Header */}
+      <header className="flex justify-end p-4 h-16 items-center sticky top-0 z-30 bg-surface/70 backdrop-blur-[12px] border-b border-surface-container/30">
+        <button 
+          onClick={() => navigate("/settings")}
+          className="text-on-surface-variant p-2 rounded-full hover:bg-surface-container/50 transition-colors"
+          aria-label="Settings"
+        >
+          <span className="material-symbols-outlined" style={{ fontSize: "28px" }}>settings</span>
+        </button>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col px-8 pt-12 pb-10 relative z-10 w-full h-full min-h-[calc(100vh-140px)]">
+        <h1 className="font-headline text-[26px] font-semibold text-on-surface mb-16 text-center leading-tight tracking-tight">
+          어떤 약을 확인하시겠어요?
+        </h1>
+
+        {/* Camera Lens Area */}
+        <div className="flex flex-col items-center mb-12">
+          <div className="relative group cursor-pointer" onClick={handleCameraClick}>
+            <div className="absolute inset-[-4px] rounded-full bg-gradient-to-tr from-secondary/40 via-transparent to-secondary/40 blur-sm opacity-50"></div>
+            <button
+              aria-label="Open Camera"
+              className="relative w-[210px] h-[210px] rounded-full bg-white lens-glow flex items-center justify-center overflow-hidden transition-all duration-500 hover:scale-[1.02] active:scale-95"
+            >
+              <div className="absolute inset-0 bg-gradient-to-br from-surface-container-lowest via-secondary-fixed/10 to-secondary-fixed/30 opacity-60"></div>
+              <div className="absolute top-4 left-10 w-16 h-8 bg-white/40 blur-xl rounded-full rotate-[-30deg] z-20"></div>
+              
+              {previewUrl ? (
+                <>
+                  <img src={previewUrl} alt="Preview" className="w-full h-full object-cover z-10 relative rounded-full" />
+                  <div 
+                    className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity z-30"
+                    onClick={handleClearImage}
                   >
-                    🔄 다시 재 분석하기
-                  </button>
-                )}
-                <p className="medicine__analyze-desc">
-                  {analysisResult
-                    ? "분석 결과를 다시 확인하거나 업데이트할 수 있습니다"
-                    : "AI가 복용 중인 모든 약물의 상호작용을 상세 분석합니다"}
-                </p>
-              </div>
-
-              {/* 약품 태그 목록 */}
-              <div className="medicine__tag-list">
-                {medicines.map((med) => {
-                  // 약품 타입 확인 (의약품 vs 건강기능식품)
-                  const medicineTypes = JSON.parse(
-                    sessionStorage.getItem("medicineTypes") || "{}",
-                  );
-                  const medicineType = medicineTypes[med.id] || "medicine";
-
-                  return (
-                    <div
-                      key={med.id}
-                      className={`medicine__tag medicine__tag--${medicineType}`}
-                      onClick={() => {
-                        setSelectedMedicineDetail(med);
-                        setShowMedicineDetailPopup(true);
-                      }}
-                    >
-                      <span className="medicine__tag-icon">
-                        {medicineType === "healthfood" ? "🥗" : "💊"}
-                      </span>
-                      <span className="medicine__tag-name">
-                        {med.itemName || med.name || "약품명 미확인"}
-                      </span>
-                      <button
-                        className="medicine__tag-delete"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteMedicine(med.id);
-                        }}
-                        aria-label="삭제"
-                      >
-                        ×
-                      </button>
+                    <div className="bg-error text-on-error p-3 rounded-full flex shadow-lg hover:bg-error/90 active:scale-95 transition-transform">
+                      <span className="material-symbols-outlined" style={{ fontSize: "32px", fontVariationSettings: "'FILL' 1" }}>delete</span>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                </>
+              ) : (
+                <span className="material-symbols-outlined text-secondary relative z-10" style={{ fontSize: "72px", fontVariationSettings: "'FILL' 1", filter: "drop-shadow(0 4px 6px rgba(173, 29, 125, 0.15))" }}>
+                  photo_camera
+                </span>
+              )}
+            </button>
+          </div>
 
-              {/* 복용 시간표 (등록 데이터 기반) */}
-              <MedicineSchedule
-                medicines={medicines}
-                onUpdateSchedule={handleUpdateSchedule}
-              />
-            </div>
-          )}
+          <p className="mt-10 text-[13px] text-on-surface-variant font-medium bg-surface-container-low/50 px-5 py-2.5 rounded-full border border-surface-container">
+            <span className="text-caution mr-1.5">⚠️</span> AI 분석 결과는 다를 수 있습니다
+          </p>
+
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            style={{ display: "none" }}
+            onChange={handleFileChange}
+          />
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/*"
+            style={{ display: "none" }}
+            onChange={handleFileChange}
+          />
         </div>
-      </div>
 
-      {/* 약품 상세 정보 팝업 */}
-      {showMedicineDetailPopup && (
-        <MedicineDetailPopup
-          medicine={selectedMedicineDetail}
-          onClose={() => {
-            setShowMedicineDetailPopup(false);
-            setSelectedMedicineDetail(null);
-          }}
-        />
-      )}
+        {/* Text Input */}
+        <div className="mb-6 w-full">
+          <div className="relative bg-white rounded-2xl flex items-center px-5 h-[60px] border border-surface-container shadow-[0_4px_12px_-2px_rgba(0,0,0,0.04)] focus-within:border-secondary/40 transition-all duration-300">
+            <input
+              type="text"
+              value={voiceText}
+              onChange={(e) => setVoiceText(e.target.value)}
+              placeholder="약 이름을 입력하세요."
+              className="flex-1 bg-transparent border-none focus:ring-0 text-[17px] text-on-surface placeholder:text-on-surface-variant/60 py-0 px-0 h-full w-full"
+            />
+            <button
+              onClick={handleVoiceClick}
+              aria-label="Voice Input"
+              className={`${
+                isListening ? "text-secondary scale-110" : "text-brand-magenta"
+              } p-2 -mr-1 hover:text-secondary transition-all`}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}>
+                {isListening ? "graphic_eq" : "mic"}
+              </span>
+            </button>
+          </div>
+        </div>
 
-      {/* 이미지 소스 선택 모달 */}
+        {/* CTA Button */}
+        {canAnalyze && (
+          <button
+            onClick={handleAnalyzeClick}
+            disabled={isLoading}
+            className="w-full h-[58px] bg-gradient-to-b from-on-surface to-primary text-surface-container-lowest rounded-2xl font-semibold text-[18px] flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100"
+          >
+            {isLoading ? "분석 중..." : "분석하기"}
+          </button>
+        )}
+
+        {/* Medication List Section */}
+        <section className="mt-10">
+          <h2 className="text-[15px] font-bold text-on-surface mb-4">내 복용약 목록</h2>
+          <div className="flex flex-wrap gap-2">
+            {medicines.map((med) => (
+              <div key={med.id} className="flex items-center gap-1.5 bg-surface-container px-3.5 py-2 rounded-full border border-surface-container-highest transition-colors hover:bg-surface-container-high">
+                <span className="text-[14px] font-medium text-on-surface truncate max-w-[120px]">
+                  {med.itemName}
+                </span>
+                <button 
+                  onClick={() => handleDeleteMedicine(med.id)}
+                  className="flex items-center justify-center p-0.5 rounded-full hover:bg-black/5"
+                  aria-label="삭제"
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>close</span>
+                </button>
+              </div>
+            ))}
+            
+            <button 
+              onClick={() => navigate("/medicine/add")}
+              className="flex items-center gap-1 bg-white px-3.5 py-2 rounded-full border border-dashed border-outline-variant text-on-surface-variant hover:border-secondary/50 transition-colors"
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>add</span>
+              <span className="text-[14px] font-semibold">추가</span>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      {/* Loading Overlay */}
+      <AnalysisLoadingOverlay
+        isOpen={isLoading}
+        stages={analysisStages}
+        progress={analysisProgress}
+      />
+
+      {/* Image Source Modal */}
       <ImageSourceModal
         isOpen={showImageSourceModal}
         onClose={() => setShowImageSourceModal(false)}
@@ -922,68 +387,10 @@ const Medicine = () => {
         }}
         onSelectGallery={() => {
           setShowImageSourceModal(false);
-          fileInputRef.current?.click();
+          galleryInputRef.current?.click();
         }}
       />
-
-      {/* 약 추가 진행 오버레이 */}
-      {addProgress?.isOpen && (
-        <div className="medicine__add-overlay">
-          <div className="medicine__add-modal">
-            <h3 className="medicine__add-title">
-              {addProgress.medicineName || "약품"}을 추가 중입니다.
-            </h3>
-            <ul className="medicine__add-steps">
-              {addProgress.steps.map((step) => (
-                <li
-                  key={step.key}
-                  className={`medicine__add-step medicine__add-step--${step.status}`}
-                >
-                  <span className="medicine__add-step-dot" />
-                  <span className="medicine__add-step-label">{step.label}</span>
-                  <span className="medicine__add-step-status">
-                    {step.status === "active" && "진행중"}
-                    {step.status === "done" && "완료"}
-                    {step.status === "pending" && ""}
-                    {step.status === "error" && "오류"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            {addProgress.completed && (
-              <div className="medicine__add-complete">
-                {addProgress.success ? (
-                  <>
-                    <p className="medicine__add-complete-text">
-                      등록이 완료되었습니다.
-                    </p>
-                    <button
-                      className="medicine__add-complete-btn"
-                      onClick={handleAddProgressClose}
-                    >
-                      확인
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p className="medicine__add-error-text">
-                      {addProgress.error}
-                    </p>
-                    <button
-                      className="medicine__add-complete-btn"
-                      onClick={handleAddProgressClose}
-                    >
-                      닫기
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
+    </>
   );
 };
 
