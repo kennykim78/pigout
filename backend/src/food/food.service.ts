@@ -898,6 +898,10 @@ export class FoodService {
         recipe: finalAnalysis.recipe || null, // 🥗 스마트 레시피
         alternatives: finalAnalysis.alternatives || [], // 🔄 대체 음식 추천
 
+        // 🆕 UI 연동을 위한 필드 (DB 캐시 저장 시 필수)
+        timingGuide: finalAnalysis.timingGuide || null,
+        interactions: interactionAnalysis.interactions || [],
+
         cookingTips: healthyRecipes || [],
         medicalAnalysis: {
           drug_food_interactions: interactionAnalysis.interactions || [],
