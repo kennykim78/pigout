@@ -12,6 +12,7 @@ import {
 import { useMedicineStore } from "../store/medicineStore";
 import { useAnalysisStore } from "../store/analysisStore";
 import { getUserProfile } from "../utils/deviceId";
+import checkyakCamera from "../assets/images/checkyak_camera.svg";
 
 const TEXT_ANALYSIS_MESSAGES = [
   { name: "데이터 분석중입니다.", icon: "📊" },
@@ -396,16 +397,12 @@ const Main = () => {
                   </div>
                 </>
               ) : (
-                <span
-                  className="material-symbols-outlined text-secondary relative z-10"
-                  style={{
-                    fontSize: "72px",
-                    fontVariationSettings: "'FILL' 1",
-                    filter: "drop-shadow(0 4px 6px rgba(173, 29, 125, 0.15))"
-                  }}
-                >
-                  photo_camera
-                </span>
+                <img
+                  src={checkyakCamera}
+                  alt="Camera"
+                  className="w-[84px] h-[84px] relative z-10 opacity-90"
+                  style={{ filter: "drop-shadow(0 4px 6px rgba(173, 29, 125, 0.15))" }}
+                />
               )}
             </button>
           </div>

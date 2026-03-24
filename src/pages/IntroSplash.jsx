@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getUserProfile, getSelectedDiseases } from "../utils/deviceId";
+import checkyakLogo from "../assets/images/checkyak_logo.svg";
 
 const IntroSplash = () => {
   const navigate = useNavigate();
@@ -41,17 +42,12 @@ const IntroSplash = () => {
 
       <div className="z-10 flex flex-col items-center">
         {/* App Logo/Name */}
-        <h1 className="text-6xl font-extrabold text-[#1c1b1b] tracking-tight mb-2">
-          Che-check
-        </h1>
-        <h2 className="text-xl font-bold text-secondary tracking-widest mb-10">
-          체체크
-        </h2>
+        <img src={checkyakLogo} alt="Checkyak Logo" className="w-48 mb-6 drop-shadow-sm" />
 
         {/* Tagline */}
         <p className="text-[20px] font-semibold text-on-surface-variant mb-16 text-center leading-relaxed">
-          사진 한 장으로, <br />
-          <span className="text-secondary opacity-90">내 몸을 체크</span>
+          음식과 약의 상호작용 분석, <br />
+          <span className="text-secondary font-extrabold">Checkyak에서 안전하게!</span>
         </p>
 
         {/* Loading Spinner */}

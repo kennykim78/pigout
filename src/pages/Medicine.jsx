@@ -4,6 +4,7 @@ import { useMedicineStore } from "../store/medicineStore";
 import { getMyMedicines, deleteMedicine, analyzeMedicineImage, searchMedicine } from "../services/api";
 import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
+import checkyakCamera from "../assets/images/checkyak_camera.svg";
 
 const Medicine = () => {
   const navigate = useNavigate();
@@ -277,9 +278,12 @@ const Medicine = () => {
                   </div>
                 </>
               ) : (
-                <span className="material-symbols-outlined text-secondary relative z-10" style={{ fontSize: "72px", fontVariationSettings: "'FILL' 1", filter: "drop-shadow(0 4px 6px rgba(173, 29, 125, 0.15))" }}>
-                  photo_camera
-                </span>
+                <img
+                  src={checkyakCamera}
+                  alt="Camera"
+                  className="w-[84px] h-[84px] relative z-10 opacity-90"
+                  style={{ filter: "drop-shadow(0 4px 6px rgba(173, 29, 125, 0.15))" }}
+                />
               )}
             </button>
           </div>
