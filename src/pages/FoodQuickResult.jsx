@@ -107,21 +107,21 @@ const FoodQuickResult = () => {
         bgColor: "bg-error",
         icon: "error",
         title: "주의가 필요해요",
-        message: analysis.length > 80 ? analysis.substring(0, 80) + "..." : analysis
+        message: analysis
       };
     } else if (analysisText.includes("경고") || score < 70) {
       return {
         bgColor: "bg-[#FF8F00]", // caution
         icon: "warning",
         title: "조금 아쉬워요",
-        message: analysis.length > 80 ? analysis.substring(0, 80) + "..." : analysis
+        message: analysis
       };
     } else {
       return {
         bgColor: "bg-tertiary",
         icon: "check_circle",
         title: "좋은 선택이에요!",
-        message: analysis.length > 80 ? analysis.substring(0, 80) + "..." : analysis
+        message: analysis
       };
     }
   };

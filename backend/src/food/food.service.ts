@@ -775,79 +775,48 @@ export class FoodService {
         publicDataFailed,
       });
 
-      // 3단계 + 4단계 + 레시피 조회: 병렬 실행으로 속도 최적화
+      // 3단계: 단일 통합 AI 분석 실행 (약물, 질병, 영양 종합)
       const geminiClient = await this.getGeminiClient();
+      console.log(`\n[3단계] 단일 통합 AI 분석(generateUIOptimizedAnalysis) 실행 중...`);
 
-      console.log(`\n[3-4단계] AI 분석 + 레시피 조회 병렬 실행 중...`);
-
-      // 3단계: 음식 성분 분석 (Promise)
-      const foodAnalysisPromise = geminiClient.analyzeFoodComponents(
+      const uiAnalysis = await geminiClient.generateUIOptimizedAnalysis(
         foodName,
         diseases,
-        supplementalPublicData,
+        drugDetails,
+        userProfile,
+        supplementalPublicData
       );
 
-      // 레시피 DB 조회 (Promise) - 미리 시작
-      const recipeDataPromise = this.externalApiClient.getRecipeInfo(foodName);
+      console.log("[3단계] 통합 분석 완료:", uiAnalysis.summary?.substring(0, 30) + "...");
 
-      // 3단계 완료 대기 (4단계에 필요)
-      const foodAnalysis = await foodAnalysisPromise;
-      console.log("[3단계] 음식 성분 분석 완료:", {
-        주요성분: foodAnalysis.components?.slice(0, 3),
-        위험요소: Object.keys(foodAnalysis.riskFactors || {}).filter(
-          (k) => foodAnalysis.riskFactors[k],
-        ),
-      });
+      // 기존 하위 호환성을 유지하기 위한 래핑 객체 구성 (최소 변경 대응)
+      const finalAnalysis = {
+        suitabilityScore: 50, // 기존 호환용 기본점수
+        goodPoints: uiAnalysis.pros || [],
+        badPoints: uiAnalysis.cons || [],
+        summary: uiAnalysis.summary,
+        nutrition: uiAnalysis.nutrition || {},
+        servingSize: uiAnalysis.servingSize,
+        timingGuide: uiAnalysis.timingGuide,
+        foodComponents: uiAnalysis.foodComponents || [],
+        recipe: null,
+        alternatives: []
+      };
 
-      // 4단계: 약물-음식 상호작용 분석 (3단계 결과 필요)
-      console.log(`\n[4단계] AI가 약물-음식 상호작용 분석 중...`);
-      const interactionAnalysis =
-        await geminiClient.analyzeDrugFoodInteractions(
-          foodName,
-          foodAnalysis,
-          drugDetails,
-          diseases,
-          userProfile,
-          supplementalPublicData.publicInteractionWarnings,
-        );
+      const interactionAnalysis = {
+        interactions: uiAnalysis.interactions || []
+      };
 
-      console.log("[4단계] 상호작용 분석 완료:", {
-        위험약물: interactionAnalysis.interactions?.filter(
-          (i: any) => i.risk_level === "danger",
-        ).length,
-        주의약물: interactionAnalysis.interactions?.filter(
-          (i: any) => i.risk_level === "caution",
-        ).length,
-        안전약물: interactionAnalysis.interactions?.filter(
-          (i: any) => i.risk_level === "safe",
-        ).length,
-      });
+      const foodAnalysis = {
+        components: uiAnalysis.foodComponents || [],
+        riskFactors: {},
+        riskFactorNotes: {}
+      };
 
-      // 레시피 데이터 완료 대기 (병렬 실행됨)
-      let recipeData = await recipeDataPromise;
-      const recipeApiSuccess = recipeData && recipeData.length > 0;
-      console.log(
-        `[레시피] 조회 완료: ${recipeData?.length || 0}개 ${
-          recipeApiSuccess ? "" : "- AI가 레시피 생성 예정"
-        }`,
-      );
-
-      // 5단계: AI가 최종 종합 분석 + 레시피 팁 통합 (하나의 AI 호출로 통합)
-      // 공공데이터/레시피 없을 경우 AI가 더 상세하게 생성하도록 플래그 전달
-      console.log(`\n[5단계] AI가 최종 분석 + 레시피 팁 통합 생성 중...`);
-      const { finalAnalysis, healthyRecipes } =
-        await geminiClient.generateFinalAnalysisWithRecipes(
-          foodName,
-          foodAnalysis,
-          interactionAnalysis,
-          diseases,
-          recipeData,
-          {
-            needDetailedNutrition: needAINutritionData,
-            needDetailedRecipes: !recipeApiSuccess,
-            publicDataFailed,
-          },
-        );
+      // 레시피 등 미사용 로직 무력화
+      const recipeData = [];
+      const healthyRecipes = [];
+      const recipeApiSuccess = false;
 
       // 🆕 점수 통일: Result01 점수가 있으면 사용, 없으면 AI 점수 사용
       const score =
@@ -859,7 +828,7 @@ export class FoodService {
       }
 
       const analysis =
-        finalAnalysis.briefSummary || `${foodName}에 대한 분석 결과입니다.`;
+        finalAnalysis.summary || `${foodName}에 대한 분석 결과입니다.`;
 
       // 7단계: 데이터 소스 정리 (사용한 API만 표시)
       const dataSourceSet = new Set<string>(["Gemini AI 분석"]);
@@ -888,8 +857,8 @@ export class FoodService {
         // 새로운 형식: 좋은점, 주의점, 경고, 전문가조언, 종합분석
         goodPoints: finalAnalysis.goodPoints || [], // ✅ 좋은 점
         badPoints: finalAnalysis.badPoints || [], // ⚠️ 주의할 점
-        warnings: finalAnalysis.warnings || [], // 🚨 경고
-        expertAdvice: finalAnalysis.expertAdvice || "", // 💊 AI 전문가 조언
+        warnings: [], // 🚨 경고 (통합 분석에서 분리됨)
+        expertAdvice: "", // 💊 AI 전문가 조언 (종합의견에 포함됨)
         summary: finalAnalysis.summary || analysis, // 🔬 최종 종합 분석
 
         // 기존 호환성 유지

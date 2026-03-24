@@ -690,33 +690,31 @@ JSON 형식으로만 응답:
 - 질병: ${diseaseInfo}
 - 복용 약: ${medicineInfo}
 
-【요청】
-**briefSummary**에 집중하세요! 장점/단점을 나열하지 말고, 친근하고 위트있는 말투로 2-3줄 요약문을 작성하세요.
-- 마치 친한 의사 친구가 한마디 해주는 것처럼
-- 환자의 질병과 약을 고려한 실용적인 조언 포함
-- 이모지 1-2개 자연스럽게 사용 가능
-- 80-120자 정도
+【작성 가이드 - 매우 중요!】
+1. **명확한 판정**: **briefSummary**의 첫 부분은 반드시 [좋아요👍], [조금 주의해요🤔], [위험해요🚨] 등 직관적으로 명확하게 좋은지 나쁜지를 표현하는 문구로 시작하세요.
+2. **약물/질병 상호작용 명시**: 환자의 질병이나 특히 **복용 중인 약**과 상호작용이 있다면 두리뭉실하게 넘기지 말고 명확하게 표기하세요. (예: "현재 드시는 혈압약과 상호작용이 있어 피하는 게 좋아요")
+3. **분량 제한**: 장점/단점을 길게 나열하지 말고, 2~3줄 내외(최대 120자)로 핵심만 위트 있고 분명하게 전달하세요.
 
 JSON 형식:
 {
-  "suitabilityScore": 0-100 정수,
-  "briefSummary": "위트있고 친근한 2-3줄 요약 (80-120자)"
+  "suitabilityScore": 0-100 정수 (위험 약물 충돌 시 0~40점),
+  "briefSummary": "[명확한 판정] + 내 약/질병과의 간단한 상호작용 요약"
 }
 
 예시:
 {
+  "suitabilityScore": 30,
+  "briefSummary": "[위험해요🚨] 섭취를 피하세요! 현재 복용 중인 고지혈증 약(스타틴)과 자몽이 상호작용하여 부작용 위험이 큽니다."
+}
+
+{
   "suitabilityScore": 75,
-  "briefSummary": "고혈압이시라면 국물은 살짝 남기시는 게 좋겠어요. 그래도 단백질 보충엔 딱이죠! 건더기 위주로 드시면 완벽해요 👍"
+  "briefSummary": "[조금 주의해요🤔] 고혈압이시라 국물 나트륨이 걱정돼요. 국물은 남기고 단백질 보충용으로 건더기만 드세요!"
 }
 
 {
-  "suitabilityScore": 85,
-  "briefSummary": "당뇨 환자분께 현미밥은 정말 좋은 선택이에요! 식이섬유가 혈당 상승을 늦춰주거든요. 다만 양 조절은 필수입니다 😊"
-}
-
-{
-  "suitabilityScore": 45,
-  "briefSummary": "바나나는 맛있지만 신장질환이 있으시면 칼륨이 좀 걱정돼요. 반 개 정도만 드시거나, 사과로 대체하시는 건 어떨까요? 🍎"
+  "suitabilityScore": 90,
+  "briefSummary": "[좋아요👍] 당뇨 환자분께 현미밥은 최고의 선택입니다. 식이섬유가 혈당 상승을 막아주니 안심하고 적당량 드세요 😊"
 }`;
 
         let rawText: string;
@@ -1536,6 +1534,107 @@ JSON 형식으로만 응답:
     } catch (error) {
       console.error("AI 최종 분석 실패:", error);
       throw new Error(`AI final analysis failed: ${error.message}`);
+    }
+  }
+
+  /**
+   * [통합 분석] UI 렌더링에 최적화된 단일 프롬프트 분석
+   */
+  async generateUIOptimizedAnalysis(
+    foodName: string,
+    diseases: string[],
+    drugDetails: Array<any>,
+    userProfile?: { age?: number; gender?: string },
+    publicDatasets?: any,
+  ) {
+    try {
+      const diseaseList = diseases.length > 0 ? diseases.join(", ") : "없음";
+      const profileInfo = userProfile
+        ? `${userProfile.age}세 ${userProfile.gender === "male" ? "남성" : userProfile.gender === "female" ? "여성" : ""}`
+        : "정보 없음";
+
+      // 약품 요약
+      const medicinesSummary = drugDetails.map((drug) => {
+        let text = `${drug.name}: `;
+        if (drug.analyzedInfo) {
+          text += drug.analyzedInfo.interactions || drug.analyzedInfo.precautions || "의약품";
+        } else if (drug.publicData) {
+          text += (drug.publicData.intrcQesitm || drug.publicData.atpnQesitm || "의약품").substring(0, 100);
+        } else {
+          text += "AI 분석 필요";
+        }
+        return text;
+      }).join("\n");
+      const medicineText = medicinesSummary || "복용 중인 약물 없음";
+
+      // 영양 요약
+      let nutritionSummary = "데이터 없음";
+      if (publicDatasets?.nutrition?.items && Array.isArray(publicDatasets.nutrition.items)) {
+        const item = publicDatasets.nutrition.items[0];
+        if (item) {
+          nutritionSummary = `에너지 ${item.AMT_NUM1 || 0}kcal, 탄수화물 ${item.AMT_NUM5 || 0}g, 단백질 ${item.AMT_NUM3 || 0}g, 지방 ${item.AMT_NUM4 || 0}g, 당류 ${item.AMT_NUM8 || 0}g, 나트륨 ${item.AMT_NUM13 || 0}mg (100g/100ml 혹은 1회 제공량 기준)`;
+        }
+      }
+
+      const prompt = `당신은 Pigout AI입니다. 사용자의 질병, 복용 약물, 영양공공데이터를 바탕으로 [${foodName}]에 대한 UI 맞춤형 정밀 분석을 제공합니다.
+
+【입력 데이터】
+- 사용자: ${profileInfo}
+- 질병: ${diseaseList}
+- 복용 약물:
+${medicineText}
+- 공공 영양 데이터: ${nutritionSummary}
+
+【출력 형식 (반드시 JSON만 반환)】
+{
+  "pros": ["일반적인 영양학적 장점 및 질환에 도움되는 점 3개 (짧은 문장, 약물 상호작용 관련 내용 제외)"],
+  "cons": ["일반적인 단점 및 질환 관점에서의 주의점 2개 (약물 충돌 관련 내용 제외)"],
+  "interactions": [
+    {
+      "medicine_name": "약물명 (복용 약물 목록에 있는 경우만)",
+      "risk_level": "danger | caution | safe",
+      "interaction_description": "이 음식과 해당 약물이 상호작용하는 이유 및 권고사항 (50자 이내)"
+    }
+  ],
+  "foodComponents": ["핵심 영양 성분 3개 (예: 단백질, 비타민C, 불포화지방산)"],
+  "nutrition": {
+    "calories": 숫자, "fat": 숫자, "protein": 숫자, "carbs": 숫자, "sodium": 숫자, "sugar": 숫자
+  },
+  "servingSize": {
+    "amount": 숫자,
+    "unit": "g 또는 ml 등 단위"
+  },
+  "timingGuide": {
+    "recommendedTime": "오전 | 점심 | 저녁 중 하나",
+    "avoidTime": "오전 | 점심 | 저녁 중 하나",
+    "reason": "왜 해당 시간에 먹는 게 좋고 피해야 하는지 1줄 설명"
+  },
+  "summary": "AI 종합 의견 (약물 상호작용, 질환, 성분을 종합하여 친근하고 직설적인 조언 2~3문장)"
+}`;
+
+      let rawText: string;
+      try {
+        const result = await this.textModel.generateContent(prompt);
+        const response = await result.response;
+        rawText = response.text();
+      } catch (sdkError) {
+        rawText = await this.callWithRestApi("gemini-1.5-flash", [
+          { text: prompt },
+        ]);
+      }
+
+      const parsed = this.extractJsonObject(rawText);
+      
+      // Fallback 방어코드
+      if (!parsed.interactions) parsed.interactions = [];
+      if (!parsed.pros) parsed.pros = ["이 음식은 균형 잡힌 영양소가 포함되어 있습니다."];
+      if (!parsed.cons) parsed.cons = ["과다 섭취 시 주의가 필요할 수 있습니다."];
+
+      return parsed;
+
+    } catch (error) {
+      console.error("UI Optimized Analysis failed:", error);
+      throw error;
     }
   }
 

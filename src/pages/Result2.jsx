@@ -266,25 +266,52 @@ const Result2 = () => {
             </div>
           </div>
 
-          {/* Intake Timing */}
-          <div className="bg-surface rounded-3xl p-6 shadow-sm border border-outline-variant/30">
-            <h3 className="text-[20px] font-extrabold mb-5 flex items-center gap-2 font-headline">🕐 섭취 타이밍 가이드</h3>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="text-center p-4 rounded-2xl bg-surface-container border border-outline-variant/30">
-                <p className="text-[15px] font-bold mb-2">오전</p>
-                <span className="inline-block px-3 py-1 bg-surface-variant text-on-surface-variant rounded-full text-[13px] font-bold">보통</span>
-              </div>
-              <div className="text-center p-4 rounded-2xl bg-tertiary-fixed/30 border-2 border-tertiary">
-                <p className="text-[15px] font-bold mb-2">점심</p>
-                <span className="inline-block px-3 py-1 bg-tertiary text-on-tertiary rounded-full text-[13px] font-bold shadow-sm">추천</span>
-              </div>
-              <div className="text-center p-4 rounded-2xl bg-surface-container border border-outline-variant/30">
-                <p className="text-[15px] font-bold mb-2">저녁</p>
-                <span className="inline-block px-3 py-1 bg-surface-variant text-on-surface-variant rounded-full text-[13px] font-bold">보통</span>
+          {/* Drug Interactions */}
+          {detailedAnalysis.interactions && detailedAnalysis.interactions.length > 0 && (
+            <div className="bg-surface rounded-3xl p-6 shadow-sm border border-outline-variant/30">
+              <h3 className="text-[20px] font-extrabold mb-5 flex items-center gap-2 font-headline text-error">
+                <span className="material-symbols-outlined">warning</span> 의약품 주의사항
+              </h3>
+              <div className="space-y-3">
+                {detailedAnalysis.interactions.map((interaction, i) => (
+                  <div key={`interaction-${i}`} className={`p-4 rounded-2xl flex items-start gap-3 ${interaction.risk_level === 'danger' ? 'bg-error-container text-on-error-container' : 'bg-secondary-container text-on-secondary-container'}`}>
+                    <span className="material-symbols-outlined mt-0.5" style={{ fontVariationSettings: "'FILL' 1" }}>
+                      {interaction.risk_level === 'danger' ? 'dangerous' : 'info'}
+                    </span>
+                    <div>
+                      <p className="font-bold text-[16px] mb-1">{interaction.medicine_name}</p>
+                      <p className="text-[14px] leading-relaxed font-medium opacity-90">{interaction.interaction_description}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-            <p className="mt-4 text-on-surface-variant font-medium text-[15px] leading-relaxed">활동량이 많은 점심 시간대에 섭취하여 에너지를 충분히 소모하는 것이 좋습니다.</p>
-          </div>
+          )}
+
+          {/* Intake Timing */}
+          {detailedAnalysis.timingGuide && (
+            <div className="bg-surface rounded-3xl p-6 shadow-sm border border-outline-variant/30">
+              <h3 className="text-[20px] font-extrabold mb-5 flex items-center gap-2 font-headline">🕐 섭취 타이밍 가이드</h3>
+              <div className="grid grid-cols-3 gap-3">
+                {['오전', '점심', '저녁'].map((time) => {
+                  const isRecommended = detailedAnalysis.timingGuide.recommendedTime === time;
+                  const isAvoid = detailedAnalysis.timingGuide.avoidTime === time;
+                  
+                  return (
+                    <div key={time} className={`text-center p-4 rounded-2xl ${isRecommended ? 'bg-tertiary-fixed/30 border-2 border-tertiary' : isAvoid ? 'bg-error-container/30 border-2 border-error' : 'bg-surface-container border border-outline-variant/30'}`}>
+                      <p className="text-[15px] font-bold mb-2">{time}</p>
+                      <span className={`inline-block px-3 py-1 rounded-full text-[13px] font-bold ${isRecommended ? 'bg-tertiary text-on-tertiary shadow-sm' : isAvoid ? 'bg-error text-on-error shadow-sm' : 'bg-surface-variant text-on-surface-variant'}`}>
+                        {isRecommended ? '추천' : isAvoid ? '주의' : '보통'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-4 text-on-surface-variant font-medium text-[15px] leading-relaxed">
+                {detailedAnalysis.timingGuide.reason}
+              </p>
+            </div>
+          )}
 
           {/* Nutrition Info */}
           {detailedAnalysis.nutrition && (
