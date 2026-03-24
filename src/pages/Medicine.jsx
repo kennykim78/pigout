@@ -235,6 +235,15 @@ const Medicine = () => {
                         0 20px 40px -10px rgba(0, 0, 0, 0.1),
                         inset 0 0 20px rgba(173, 29, 125, 0.05);
         }
+        @keyframes gradient-move {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .animate-gradient-bg {
+            background-size: 200% 200%;
+            animation: gradient-move 3s ease infinite;
+        }
       `}</style>
 
       {/* Header */}
@@ -262,7 +271,7 @@ const Medicine = () => {
               aria-label="Open Camera"
               className="relative w-[210px] h-[210px] rounded-full bg-white lens-glow flex items-center justify-center overflow-hidden transition-all duration-500 hover:scale-[1.02] active:scale-95"
             >
-              <div className="absolute inset-0 bg-gradient-to-br from-surface-container-lowest via-secondary-fixed/10 to-secondary-fixed/30 opacity-60"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-secondary/20 via-primary/20 to-tertiary/20 opacity-80 animate-gradient-bg"></div>
               <div className="absolute top-4 left-10 w-16 h-8 bg-white/40 blur-xl rounded-full rotate-[-30deg] z-20"></div>
               
               {previewUrl ? (
@@ -287,8 +296,10 @@ const Medicine = () => {
               )}
             </button>
           </div>
+          
+          <p className="mt-5 text-[16px] font-bold text-secondary text-center drop-shadow-sm">약봉투, 약라벨, 처방전을 촬영해주세요!</p>
 
-          <p className="mt-10 text-[13px] text-on-surface-variant font-medium bg-surface-container-low/50 px-5 py-2.5 rounded-full border border-surface-container">
+          <p className="mt-8 text-[13px] text-on-surface-variant font-medium bg-surface-container-low/50 px-5 py-2.5 rounded-full border border-surface-container">
             <span className="text-caution mr-1.5">⚠️</span> AI 분석 결과는 다를 수 있습니다
           </p>
 
