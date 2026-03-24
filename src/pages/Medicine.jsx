@@ -231,18 +231,27 @@ const Medicine = () => {
     <>
       <style>{`
         .lens-glow {
-            box-shadow: 0 0 0 1px rgba(173, 29, 125, 0.2), 
-                        0 20px 40px -10px rgba(0, 0, 0, 0.1),
+            box-shadow: 0 0 0 1px rgba(173, 29, 125, 0.1), 
                         inset 0 0 20px rgba(173, 29, 125, 0.05);
         }
-        @keyframes gradient-move {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
+        @keyframes spin-glow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
-        .animate-gradient-bg {
-            background-size: 200% 200%;
-            animation: gradient-move 3s ease infinite;
+        .rotating-shadow {
+            position: absolute;
+            inset: -6px;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 0deg,
+                #ad1d7d,
+                #ff9800,
+                #3b82f6,
+                #ad1d7d
+            );
+            filter: blur(10px);
+            opacity: 0.7;
+            animation: spin-glow 4s linear infinite;
         }
       `}</style>
 
@@ -266,12 +275,11 @@ const Medicine = () => {
         {/* Camera Lens Area */}
         <div className="flex flex-col items-center mb-12">
           <div className="relative group cursor-pointer" onClick={handleCameraClick}>
-            <div className="absolute inset-[-4px] rounded-full bg-gradient-to-tr from-secondary/40 via-transparent to-secondary/40 blur-sm opacity-50"></div>
+            <div className="rotating-shadow"></div>
             <button
               aria-label="Open Camera"
               className="relative w-[210px] h-[210px] rounded-full bg-white lens-glow flex items-center justify-center overflow-hidden transition-all duration-500 hover:scale-[1.02] active:scale-95"
             >
-              <div className="absolute inset-0 bg-gradient-to-br from-secondary/20 via-primary/20 to-tertiary/20 opacity-80 animate-gradient-bg"></div>
               <div className="absolute top-4 left-10 w-16 h-8 bg-white/40 blur-xl rounded-full rotate-[-30deg] z-20"></div>
               
               {previewUrl ? (
