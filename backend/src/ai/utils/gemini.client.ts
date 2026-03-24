@@ -1996,7 +1996,7 @@ JSON 출력:
 # Input Data
 **복용 중인 약물 목록:** ${drugNames}${patientInfo}
 
-**약물 상세 정보 (공공데이터):**
+**약물 정보 (핵심 기능 요약본):**
 ${JSON.stringify(drugDetails, null, 2)}
 
 ---
@@ -2654,50 +2654,6 @@ JSON 형식으로만 응답:
     }
   }
 
-  /**
-   * 여러 약품의 정보를 일괄 분석
-   * @param medicines 약품 목록 (name, publicData 포함)
-   * @returns 분석된 약품 정보 배열
-   */
-  async analyzeMedicineInfoBatch(
-    medicines: Array<{ name: string; publicData?: any }>,
-  ): Promise<
-    Array<{
-      name: string;
-      efficacy: string;
-      usage: string;
-      sideEffects: string;
-      precautions: string;
-      interactions: string;
-      storageMethod: string;
-      components: Array<{ name: string; description: string }>;
-      dataCompleteness: "complete" | "partial" | "ai_enhanced";
-    }>
-  > {
-    console.log(`[AI] ${medicines.length}개 약품 일괄 분석 시작...`);
-
-    const results = await Promise.all(
-      medicines.map((med) =>
-        this.analyzeMedicineInfo(med.name, med.publicData).catch((err) => {
-          console.warn(`[AI] ${med.name} 분석 실패:`, err.message);
-          return {
-            name: med.name,
-            efficacy: "정보 없음",
-            usage: "정보 없음",
-            sideEffects: "정보 없음",
-            precautions: "정보 없음",
-            interactions: "정보 없음",
-            storageMethod: "정보 없음",
-            components: [],
-            dataCompleteness: "partial" as const,
-          };
-        }),
-      ),
-    );
-
-    console.log(`[AI] ${medicines.length}개 약품 분석 완료`);
-    return results;
-  }
 
   /**
    * 약품의 복용 시간대를 AI로 분석

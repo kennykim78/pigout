@@ -1398,94 +1398,58 @@ JSON 형식으로만 응답:
       );
     }
 
-    // 2단계: 각 약물의 공공데이터 조회 (캐시 우선)
-    const drugDetailsPromises = medicines.map(async (medicine: any) => {
-      // 약 이름으로 API에서 itemSeq 조회 (또는 qr_code_data에서 파싱)
-      let itemSeq: string | null = null;
-      let entpName: string | null = null;
-
+    // 2단계: 각 약물의 요약 정보 추출 (DB 데이터 즉시 재사용)
+    console.log(`[약물 상관관계 분석] 2단계: DB 요약 데이터 로드...`);
+    const drugDetails = medicines.map((medicine: any) => {
+      let qrData: any = {};
       try {
-        const qrData = medicine.qr_code_data
-          ? JSON.parse(medicine.qr_code_data)
-          : {};
-        itemSeq = qrData.itemSeq || null;
-        entpName = qrData.manufacturer || medicine.drug_class || null;
+        qrData = medicine.qr_code_data ? JSON.parse(medicine.qr_code_data) : {};
       } catch (e) {
-        // JSON 파싱 실패 시 무시
+        // 무시
       }
 
-      // 🆕 캐시에서 우선 조회
-      let cachedData = null;
-      if (itemSeq && entpName) {
-        cachedData = await this.supabaseService.getMedicineDetailCache(
-          itemSeq,
-          entpName,
-        );
-        if (cachedData) {
-          console.log(`[약물 상관관계 분석] ✅ 캐시 사용: ${medicine.name}`);
-          return {
-            name: medicine.name,
-            userMedicineId: medicine.id,
-            dosage: medicine.dosage,
-            frequency: medicine.frequency,
-            publicData: cachedData,
-            pillIdentification: null,
-            productApproval: null,
-            _fromCache: true,
-          };
-        }
-      }
-
-      // 캐시 미스 시 API 호출
-      const [info, pillInfo, approvalInfo] = await Promise.all([
-        this.externalApiClient.getMedicineInfo(medicine.name, 5),
-        this.externalApiClient.getPillIdentificationInfo({
-          itemName: medicine.name,
-          numOfRows: 3,
-        }),
-        this.externalApiClient.getDrugApprovalInfo({
-          itemName: medicine.name,
-          numOfRows: 3,
-        }),
-      ]);
-
-      const publicData =
-        Array.isArray(info) && info.length > 0 ? info[0] : null;
-      const pillData =
-        Array.isArray(pillInfo) && pillInfo.length > 0 ? pillInfo[0] : null;
-      const approvalData =
-        Array.isArray(approvalInfo) && approvalInfo.length > 0
-          ? approvalInfo[0]
-          : null;
-
-      // 🆕 API 결과를 캐시에 저장
-      if (publicData && publicData.itemSeq && publicData.entpName) {
-        await this.supabaseService
-          .saveMedicineDetailCache(
-            publicData.itemSeq,
-            publicData.entpName,
-            publicData,
-            "의약품(e약은요)",
-          )
-          .catch((err) => console.warn("[캐시 저장 오류]:", err.message));
-      }
+      // 백그라운드에서 요약된 데이터 추출
+      const aiInfo = qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
 
       return {
         name: medicine.name,
-        userMedicineId: medicine.id,
-        dosage: medicine.dosage,
-        frequency: medicine.frequency,
-        publicData,
-        pillIdentification: pillData,
-        productApproval: approvalData,
-        _fromCache: false,
+        dosage: medicine.dosage || "1회 분량",
+        frequency: medicine.frequency || "1일 권장 횟수",
+        summary: {
+          efficacy: aiInfo.efficacy || qrData.efcyQesitm?.substring(0, 150) || "정보 없음",
+          precautions: aiInfo.precautions || qrData.atpnWarnQesitm?.substring(0, 150) || qrData.atpnQesitm?.substring(0, 150) || "주의사항 확인 필요",
+          interactions: aiInfo.interactions || qrData.intrcQesitm?.substring(0, 150) || "병용 상호작용 정보 부족",
+        }
       };
     });
 
-    const drugDetails = await Promise.all(drugDetailsPromises);
-    console.log(`[약물 상관관계 분석] 공공데이터 조회 완료`);
+    const analyzedMedicineInfo = medicines.map((medicine: any) => {
+      let qrData: any = {};
+      try {
+        qrData = medicine.qr_code_data ? JSON.parse(medicine.qr_code_data) : {};
+      } catch (e) {
+        // 무시
+      }
 
-    // 3단계: AI로 약물 상호작용 분석
+      const aiInfo = qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
+
+      return {
+        name: medicine.name,
+        efficacy: aiInfo.efficacy || qrData.efcyQesitm?.substring(0, 200) || "정보 없음",
+        usage: aiInfo.usage || qrData.useMethodQesitm?.substring(0, 100) || "정보 없음",
+        sideEffects: aiInfo.sideEffects || qrData.seQesitm?.substring(0, 100) || "정보 없음",
+        precautions: aiInfo.precautions || qrData.atpnWarnQesitm?.substring(0, 100) || qrData.atpnQesitm?.substring(0, 100) || "정보 없음",
+        interactions: aiInfo.interactions || qrData.intrcQesitm?.substring(0, 100) || "정보 없음",
+        storageMethod: aiInfo.storageMethod || qrData.depositMethodQesitm?.substring(0, 50) || "보관법 정보 없음",
+        components: qrData.components || [],
+        dataCompleteness: "ai_enhanced" as const
+      };
+    });
+
+
+    console.log(`[약물 상관관계 분석] 3단계: 약물 상호작용 AI 단일 분석...`);
+
+    // AI로 약물 상호작용 분석
     const { GeminiClient } = await import("../ai/utils/gemini.client");
     const geminiApiKey = process.env.GEMINI_API_KEY;
     if (!geminiApiKey) {
@@ -1493,27 +1457,6 @@ JSON 형식으로만 응답:
     }
 
     const geminiClient = new GeminiClient(geminiApiKey);
-
-    console.log(`[약물 상관관계 분석] AI 분석 시작...`);
-
-    // 🆕 Step 1: 각 약품의 정보를 AI가 분석 및 보완
-    console.log(`[약물 상관관계 분석] Step 1: 각 약품 정보 분석 및 보완...`);
-    const medicineInfoBatch = medicines.map((m) => {
-      const qrData = m.qr_code_data ? JSON.parse(m.qr_code_data) : {};
-      return {
-        name: m.name,
-        publicData: qrData,
-      };
-    });
-
-    const analyzedMedicineInfo =
-      await geminiClient.analyzeMedicineInfoBatch(medicineInfoBatch);
-    console.log(
-      `[약물 상관관계 분석] ✅ ${analyzedMedicineInfo.length}개 약품 분석 완료`,
-    );
-
-    // Step 2: 약물 상호작용 분석
-    console.log(`[약물 상관관계 분석] Step 2: 약물 상호작용 분석...`);
     const analysisResult = await geminiClient.analyzeAllDrugInteractions(
       drugDetails,
       userProfile,
@@ -1587,24 +1530,6 @@ JSON 형식으로만 응답:
     console.log(
       `[약물 상관관계 분석] 네트워크 도표용 interactions 생성: ${interactions.length}개`,
     );
-
-    // 캐시 여부 판단 (내부 로깅용, 응답에는 포함하지 않음)
-    const allFromCache = drugDetails.every((d: any) => d._fromCache === true);
-    const cacheInfo = {
-      total: medicines.length,
-      fromCache: drugDetails.filter((d: any) => d._fromCache === true).length,
-      fromAPI: drugDetails.filter((d: any) => d._fromCache === false).length,
-    };
-
-    if (allFromCache) {
-      console.log(
-        `[약물 상관관계 분석] 캐시에서 모든 정보 조회 (API 호출 0회)`,
-      );
-    } else {
-      console.log(
-        `[약물 상관관계 분석] 캐시: ${cacheInfo.fromCache}개, API: ${cacheInfo.fromAPI}개`,
-      );
-    }
 
     return {
       success: true,
@@ -1762,87 +1687,63 @@ JSON 형식으로만 응답:
         message: "캐시 없음 - 새로 분석합니다",
       });
 
-      // 3단계: 공공데이터 수집
+      // 3단계: 약물 기본 정보 및 요약 데이터 로드 (DB 즉각 재사용)
       sendEvent("stage", {
         stage: 3,
-        name: "공공데이터 수집",
+        name: "약물 정보 로드",
         status: "in-progress",
-        message: "식약처 공공데이터 조회 중...",
+        message: "등록된 약물의 요약 정보를 불러옵니다...",
       });
 
-      const drugDetailsPromises = medicines.map(async (medicine) => {
-        const qrCodeData = medicine.qr_code_data
-          ? JSON.parse(medicine.qr_code_data)
-          : {};
-        const itemSeq = qrCodeData.itemSeq;
-        const entpName = qrCodeData.entpName || medicine.drug_class;
-
-        let publicData = qrCodeData;
-        let pillData = null;
-        let approvalData = null;
-        let fromCache = false;
-
-        if (itemSeq && entpName) {
-          const cached = await this.supabaseService.getMedicineDetailCache(
-            itemSeq,
-            entpName,
-          );
-          if (cached) {
-            publicData = cached.api_data;
-            pillData = cached.pill_data;
-            approvalData = cached.approval_data;
-            fromCache = true;
-          }
+      const drugDetails = medicines.map((medicine: any) => {
+        let qrData: any = {};
+        try {
+          qrData = medicine.qr_code_data ? JSON.parse(medicine.qr_code_data) : {};
+        } catch (e) {
+          // 무시
         }
+
+        const aiInfo = qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
 
         return {
           name: medicine.name,
-          publicData,
-          pillIdentification: pillData,
-          productApproval: approvalData,
-          _fromCache: fromCache,
+          dosage: medicine.dosage || "1회 분량",
+          frequency: medicine.frequency || "1일 권장 횟수",
+          summary: {
+            efficacy: aiInfo.efficacy || qrData.efcyQesitm?.substring(0, 150) || "정보 없음",
+            precautions: aiInfo.precautions || qrData.atpnWarnQesitm?.substring(0, 150) || qrData.atpnQesitm?.substring(0, 150) || "주의사항 확인 필요",
+            interactions: aiInfo.interactions || qrData.intrcQesitm?.substring(0, 150) || "병용 상호작용 정보 부족",
+          }
         };
       });
 
-      const drugDetails = await Promise.all(drugDetailsPromises);
+      const analyzedMedicineInfo = medicines.map((medicine: any) => {
+        let qrData: any = {};
+        try {
+          qrData = medicine.qr_code_data ? JSON.parse(medicine.qr_code_data) : {};
+        } catch (e) {
+          // 무시
+        }
 
-      sendEvent("stage", {
-        stage: 3,
-        status: "complete",
-        message: `공공데이터 수집 완료`,
-      });
+        const aiInfo = qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
 
-      // 4단계: 약물 정보 AI 분석
-      sendEvent("stage", {
-        stage: 4,
-        name: "약물 정보 AI 분석",
-        status: "in-progress",
-        message: "AI가 각 약물 정보를 분석 중...",
-      });
-
-      const { GeminiClient } = await import("../ai/utils/gemini.client");
-      const geminiApiKey = process.env.GEMINI_API_KEY;
-      if (!geminiApiKey) {
-        throw new Error("GEMINI_API_KEY가 설정되지 않았습니다.");
-      }
-
-      const geminiClient = new GeminiClient(geminiApiKey);
-
-      const medicineInfoBatch = medicines.map((m) => {
-        const qrData = m.qr_code_data ? JSON.parse(m.qr_code_data) : {};
         return {
-          name: m.name,
-          publicData: qrData,
+          name: medicine.name,
+          efficacy: aiInfo.efficacy || qrData.efcyQesitm?.substring(0, 200) || "정보 없음",
+          usage: aiInfo.usage || qrData.useMethodQesitm?.substring(0, 100) || "정보 없음",
+          sideEffects: aiInfo.sideEffects || qrData.seQesitm?.substring(0, 100) || "정보 없음",
+          precautions: aiInfo.precautions || qrData.atpnWarnQesitm?.substring(0, 100) || qrData.atpnQesitm?.substring(0, 100) || "정보 없음",
+          interactions: aiInfo.interactions || qrData.intrcQesitm?.substring(0, 100) || "정보 없음",
+          storageMethod: aiInfo.storageMethod || qrData.depositMethodQesitm?.substring(0, 50) || "보관법 정보 없음",
+          components: qrData.components || [],
+          dataCompleteness: "ai_enhanced" as const
         };
       });
-
-      const analyzedMedicineInfo =
-        await geminiClient.analyzeMedicineInfoBatch(medicineInfoBatch);
 
       sendEvent("stage", {
         stage: 3,
         status: "complete",
-        message: `${analyzedMedicineInfo.length}개 약물 정보 분석 완료`,
+        message: `약물 정보 로드 완료`,
       });
 
       // 4단계: 약물 상호작용 AI 분석
@@ -1852,6 +1753,14 @@ JSON 형식으로만 응답:
         status: "in-progress",
         message: "AI가 약물 간 상호작용을 분석 중...",
       });
+
+      const { GeminiClient } = await import("../ai/utils/gemini.client");
+      const geminiApiKey = process.env.GEMINI_API_KEY;
+      if (!geminiApiKey) {
+        throw new Error("GEMINI_API_KEY가 설정되지 않았습니다.");
+      }
+
+      const geminiClient = new GeminiClient(geminiApiKey);
 
       const analysisResult: any = await geminiClient.analyzeAllDrugInteractions(
         drugDetails,
