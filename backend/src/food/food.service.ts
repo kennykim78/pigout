@@ -854,14 +854,10 @@ export class FoodService {
       }
 
       const detailedAnalysis: any = {
-        // 새로운 형식: 좋은점, 주의점, 경고, 전문가조언, 종합분석
-        goodPoints: finalAnalysis.goodPoints || [], // ✅ 좋은 점
-        badPoints: finalAnalysis.badPoints || [], // ⚠️ 주의할 점
-        warnings: [], // 🚨 경고 (통합 분석에서 분리됨)
-        expertAdvice: "", // 💊 AI 전문가 조언 (종합의견에 포함됨)
+        // 새로운 형식: 좋은점, 주의점, 종합분석
         summary: finalAnalysis.summary || analysis, // 🔬 최종 종합 분석
 
-        // 기존 호환성 유지
+        // 기존 호환성 유지 (UI 렌더링용)
         pros: finalAnalysis.goodPoints || [],
         cons: finalAnalysis.badPoints || [],
 
@@ -876,10 +872,7 @@ export class FoodService {
             return {
               ...baseNutrition,
               details: {
-                calories:
-                  parseFloat(nutritionItem.AMT_NUM1) ||
-                  baseNutrition.calories ||
-                  0,
+                calories: parseFloat(nutritionItem.AMT_NUM1) || baseNutrition.calories || 0,
                 protein: parseFloat(nutritionItem.AMT_NUM3) || 0,
                 fat: parseFloat(nutritionItem.AMT_NUM4) || 0,
                 carbs: parseFloat(nutritionItem.AMT_NUM5) || 0,
@@ -895,17 +888,11 @@ export class FoodService {
           }
           return baseNutrition;
         })(),
-        recipe: finalAnalysis.recipe || null, // 🥗 스마트 레시피
-        alternatives: finalAnalysis.alternatives || [], // 🔄 대체 음식 추천
 
-        // 🆕 UI 연동을 위한 필드 (DB 캐시 저장 시 필수)
+        // UI 연동 필수 필드 (의약품 상호작용 및 타이밍)
         timingGuide: finalAnalysis.timingGuide || null,
         interactions: interactionAnalysis.interactions || [],
 
-        cookingTips: healthyRecipes || [],
-        medicalAnalysis: {
-          drug_food_interactions: interactionAnalysis.interactions || [],
-        },
         foodComponents: foodAnalysis.components || [],
         riskFactors: foodAnalysis.riskFactors || {},
         riskFactorNotes: foodAnalysis.riskFactorNotes || {},
