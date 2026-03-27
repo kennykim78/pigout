@@ -140,7 +140,7 @@ const Settings = () => {
       {/* Version Footer */}
       <footer className="pb-12 pt-4 text-center">
         <p className="text-on-surface-variant text-[12px] font-medium opacity-60">
-          Che-check v1.0.0
+          Checkyak v1.0.0
         </p>
       </footer>
     </div>

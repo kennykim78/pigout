@@ -28,12 +28,9 @@ const FoodConfirm = () => {
     setIsLoading(true);
     try {
       let result;
-      // Re-run the detailed analysis passing image or just text
       if (imageBase64) {
-        // Build a mock File or Blob from base64 if needed by your API, 
-        // but `simpleAnalyzeFoodByText` or a modified version handling base64 is better.
-        // Assuming we fall back to text analysis for the confirmed name if image is complicated
-        result = await simpleAnalyzeFoodByText(foodName.trim());
+        // 이미지가 있으면 이미지 기반 분석 우선 사용
+        result = await simpleAnalyzeFoodWithImage(foodName.trim(), imageBase64);
       } else {
         result = await simpleAnalyzeFoodByText(foodName.trim());
       }

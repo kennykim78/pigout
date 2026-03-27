@@ -3025,4 +3025,39 @@ export class FoodService {
       console.warn(`[FoodCache] Unexpected error: ${e.message}`);
     }
   }
+
+  /**
+   * 유저별 최근 음식 분석 이력 조회
+   * @param deviceId - 기기 ID
+   * @param limit - 최대 조회 개수 (기본 10)
+   */
+  async getMyFoodHistory(deviceId: string, limit: number = 10) {
+    try {
+      const userId = await this.usersService.getUserIdByDeviceId(deviceId);
+      if (!userId) {
+        return { success: true, data: [] };
+      }
+
+      const supabase = this.supabaseService.getClient();
+      const { data, error } = await supabase
+        .from("food_analysis")
+        .select("id, food_name, score, analysis, image_url, created_at, analysis_mode")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+      if (error) {
+        console.error("[FoodHistory] 조회 실패:", error.message);
+        return { success: true, data: [] };
+      }
+
+      return {
+        success: true,
+        data: data || [],
+      };
+    } catch (e) {
+      console.error("[FoodHistory] 오류:", e.message);
+      return { success: true, data: [] };
+    }
+  }
 }

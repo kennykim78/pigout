@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Param, Headers, UseInterceptors, UploadedFile, Res } from '@nestjs/common';
+import { Controller, Post, Get, Body, Param, Headers, Query, UseInterceptors, UploadedFile, Res } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { FoodService } from './food.service';
@@ -125,5 +125,14 @@ export class FoodController {
       sendEvent('error', { message: error.message || '분석 중 오류가 발생했습니다.' });
       res.end();
     }
+  }
+
+  // 🆕 최근 음식 분석 이력 조회 (유저별)
+  @Get('my-history')
+  async getMyFoodHistory(
+    @Headers('x-device-id') deviceId: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.foodService.getMyFoodHistory(deviceId, parseInt(limit || '10', 10));
   }
 }

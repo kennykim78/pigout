@@ -367,12 +367,16 @@ const MedicineAnalysis = () => {
               <div className="bg-tertiary-fixed/30 p-4 rounded-2xl text-center border-2 border-tertiary-fixed flex flex-col items-center justify-center">
                 <span className="material-symbols-outlined text-tertiary text-[32px] mb-2" style={{ fontVariationSettings: "'FILL' 1" }}>recommend</span>
                 <div className="font-bold text-on-surface text-[16px] mb-1">권장</div>
-                <div className="text-[14px] font-medium text-on-surface-variant leading-tight">물을 충분히<br/>섭취하세요</div>
+                <div className="text-[14px] font-medium text-on-surface-variant leading-tight">
+                  {aData.foodGuide?.recommend || "충분한 수분 섭취"}
+                </div>
               </div>
               <div className="bg-error-container p-4 rounded-2xl text-center border-2 border-[#FFc9c9] flex flex-col items-center justify-center">
                 <span className="material-symbols-outlined text-error text-[32px] mb-2" style={{ fontVariationSettings: "'FILL' 1" }}>block</span>
                 <div className="font-bold text-error text-[16px] mb-1">주의</div>
-                <div className="text-[14px] font-medium text-on-error-container leading-tight">음주 및 고카페인<br/>자제 권장</div>
+                <div className="text-[14px] font-medium text-on-error-container leading-tight">
+                  {aData.foodGuide?.caution || "알코올 및 고카페인 자제"}
+                </div>
               </div>
             </div>
           </section>

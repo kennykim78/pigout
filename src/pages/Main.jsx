@@ -7,6 +7,7 @@ import {
   simpleAnalyzeFoodWithImage,
   simpleAnalyzeFoodByText,
   getMyMedicines,
+  getMyFoodHistory,
   API_BASE_URL,
 } from "../services/api";
 import { useMedicineStore } from "../store/medicineStore";
@@ -48,6 +49,7 @@ const Main = () => {
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const stageIntervalRef = useRef(null);
   const navigate = useNavigate();
+  const [recentHistory, setRecentHistory] = useState([]);
 
   const startMessageCycling = useCallback((isImage) => {
     const messages = isImage ? IMAGE_ANALYSIS_MESSAGES : TEXT_ANALYSIS_MESSAGES;
@@ -85,6 +87,13 @@ const Main = () => {
       }
     };
     checkMedicines();
+
+    // 최근 음식 분석 이력 로드
+    getMyFoodHistory(5).then(res => {
+      if (res?.data && Array.isArray(res.data)) {
+        setRecentHistory(res.data);
+      }
+    }).catch(() => {});
   }, [setMedicines]);
 
   const handleCameraClick = () => {
@@ -490,6 +499,39 @@ const Main = () => {
           </button>
         )}
       </main>
+
+      {/* 최근 분석 이력 섹션 */}
+      {recentHistory.length > 0 && (
+        <section className="px-6 pb-6 w-full">
+          <h2 className="text-[14px] font-bold text-on-surface-variant uppercase tracking-wider mb-3 flex items-center gap-2">
+            <span className="material-symbols-outlined text-[18px] text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>history</span>
+            최근 분석 이력
+          </h2>
+          <div className="flex flex-col gap-2">
+            {recentHistory.map((item) => {
+              const score = item.score || 0;
+              const color = score >= 70 ? "text-[#22c55e]" : score >= 40 ? "text-caution" : "text-error";
+              const bg = score >= 70 ? "bg-[#f0fdf4]" : score >= 40 ? "bg-[#FFFBEB]" : "bg-[#FEF2F2]";
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => navigate("/food/quick-result", { state: { foodName: item.food_name, score: item.score, analysis: item.analysis, imageUrl: item.image_url } })}
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl ${bg} border border-surface-container/50 active:scale-[0.98] transition-transform`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="material-symbols-outlined text-on-surface-variant text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>restaurant</span>
+                    <span className="text-[16px] font-semibold text-on-surface">{item.food_name}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[15px] font-bold ${color}`}>{score}점</span>
+                    <span className="material-symbols-outlined text-outline text-[18px]">chevron_right</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Analysis Loading Overlay */}
       <AnalysisLoadingOverlay

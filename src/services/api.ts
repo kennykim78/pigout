@@ -208,6 +208,18 @@ export const getFoodAnalysis = async (id: string) => {
   return response.data;
 };
 
+// 최근 내 음식 분석 이력 조회
+export const getMyFoodHistory = async (limit: number = 10) => {
+  try {
+    const response = await apiClient.get(`/food/my-history`, { params: { limit } });
+    return response.data;
+  } catch (error) {
+    console.error("[API] getMyFoodHistory 에러:", error);
+    return { success: true, data: [] };
+  }
+};
+
+
 // ============================================
 // 약 관리 API
 // ============================================

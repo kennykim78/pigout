@@ -23,6 +23,30 @@ const MedicineQuickResult = () => {
   useEffect(() => {
     if (!analysisData || !analysisData.verifiedMedicines) {
       navigate(-1);
+      return;
+    }
+    // #9: 약 분석 이력을 localStorage에 저장
+    try {
+      const historyKey = "checkyak-medicine-history";
+      const existing = JSON.parse(localStorage.getItem(historyKey) || "[]");
+      const medicineNames = (analysisData.verifiedMedicines || [])
+        .map(m => m.apiMatch?.itemName || m.detectedName)
+        .filter(Boolean);
+      
+      if (medicineNames.length > 0) {
+        const newEntry = {
+          id: Date.now().toString(),
+          medicines: medicineNames,
+          analysis: analysisData.analysis || "",
+          createdAt: new Date().toISOString(),
+        };
+        // 중복 제거 후 최근 10개 유지
+        const filtered = existing.filter(e => e.medicines.join(",") !== medicineNames.join(","));
+        const updated = [newEntry, ...filtered].slice(0, 10);
+        localStorage.setItem(historyKey, JSON.stringify(updated));
+      }
+    } catch (e) {
+      console.warn("[MedicineHistory] 저장 실패:", e);
     }
   }, [analysisData, navigate]);
 
@@ -35,13 +59,14 @@ const MedicineQuickResult = () => {
   const isWarning = interactionText.includes("주의") || interactionText.includes("위험") || interactionText.includes("경고") || interactionText.includes("금기");
 
   const handleDetailClick = () => {
-    // Navigate to the full detailed analysis page (Result2 or a specific MedicineAnalysis page)
+    // MedicineAnalysis가 기대하는 형식으로 state 전달
+    // location.state.analysisResult OR location.state.medicines (배열)
     navigate("/medicine/analysis", {
       state: {
-        analysisData,
+        analysisResult: analysisData?.detailedAnalysis || null,
+        medicines: verifiedList, // verifiedMedicines 배열을 medicines로 전달
         inputImage,
-        medicines: currentMedicines,
-        useStreaming: true
+        useStreaming: !analysisData?.detailedAnalysis, // 상세 분석 데이터가 없으면 스트리밍
       }
     });
   };

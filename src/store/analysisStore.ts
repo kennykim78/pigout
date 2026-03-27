@@ -187,7 +187,7 @@ export const useAnalysisStore = create<AnalysisStore>()(
       clearAllCache: () => set({ cache: {} }),
     }),
     {
-      name: "pigout-analysis-storage-v2", // 버전 변경 (구조가 바뀌었으므로)
+      name: "pigout-analysis-storage-v3", // quickAIAnalysis 2줄 형식 변경으로 캐시 초기화
       storage: createJSONStorage(() => localStorage),
     }
   )

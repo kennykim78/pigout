@@ -23,6 +23,7 @@ const Medicine = () => {
   const [analysisStages, setAnalysisStages] = useState([]);
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const stageIntervalRef = useRef(null);
+  const [recentMedHistory, setRecentMedHistory] = useState([]);
 
   const ANALYSIS_MESSAGES = [
     { name: "약품 정보를 분석중입니다.", icon: "💊" },
@@ -64,6 +65,12 @@ const Medicine = () => {
       }
     };
     loadMedicines();
+
+    // #9: localStorage에서 최근 약 분석 이력 로드
+    try {
+      const stored = JSON.parse(localStorage.getItem("checkyak-medicine-history") || "[]");
+      setRecentMedHistory(stored.slice(0, 5));
+    } catch (e) {}
   }, [setMedicines]);
 
   const handleDeleteMedicine = async (id) => {
@@ -135,17 +142,56 @@ const Medicine = () => {
     });
   };
 
+  const analyzeImageAndNavigate = async (file) => {
+    setIsLoading(true);
+    startMessageCycling();
+    try {
+      const compressedFile = await compressImage(file, 100 * 1024);
+      const preview = URL.createObjectURL(compressedFile);
+      setSelectedImage(compressedFile);
+      setPreviewUrl(preview);
+
+      const reader = new FileReader();
+      const base64Promise = new Promise((resolve) => {
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(compressedFile);
+      });
+      const base64Result = await base64Promise;
+      const base64Data = base64Result.split(",")[1];
+      const mimeType = compressedFile.type || "image/jpeg";
+
+      const result = await analyzeMedicineImage(base64Data, mimeType);
+
+      if (result.success) {
+        // navigate 전에 먼저 상태 정리 (메모리 누수 방지)
+        stopMessageCycling();
+        setIsLoading(false);
+        navigate("/medicine/confirm", {
+          state: {
+            analysisData: result,
+            inputImage: preview,
+            medicines,
+          }
+        });
+      } else {
+        alert(result.message || "이미지 분석에 실패했습니다. 다시 시도해주세요.");
+        handleClearImage();
+        stopMessageCycling();
+        setIsLoading(false);
+      }
+    } catch (error) {
+      console.error("Image analysis error:", error);
+      alert("이미지 분석 중 오류가 발생했습니다.");
+      handleClearImage();
+      stopMessageCycling();
+      setIsLoading(false);
+    }
+  };
+
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      try {
-        // Compress to ~100KB for text clarity
-        const compressedFile = await compressImage(file, 100 * 1024);
-        setSelectedImage(compressedFile);
-        setPreviewUrl(URL.createObjectURL(compressedFile));
-      } catch (error) {
-        alert("이미지 처리 중 요류가 발생했습니다.");
-      }
+      await analyzeImageAndNavigate(file);
     }
   };
 
@@ -180,45 +226,53 @@ const Medicine = () => {
       return;
     }
 
+    if (selectedImage) {
+      // 에러 등으로 페이지에 머물러 있는 경우 직접 분석 함수 호출 (race condition 방지)
+      await analyzeImageAndNavigate(selectedImage);
+      return;
+    }
+
     setIsLoading(true);
     startMessageCycling();
 
     try {
-      let analysisData = null;
-
-      if (selectedImage) {
-        const reader = new FileReader();
-        const base64Promise = new Promise((resolve) => {
-          reader.onloadend = () => resolve(reader.result);
-          reader.readAsDataURL(selectedImage);
-        });
-        const base64Result = await base64Promise;
-        const base64Data = base64Result.split(",")[1];
-        const mimeType = selectedImage.type || "image/jpeg";
-        
-        // Call the AI logic for Image
-        const result = await analyzeMedicineImage(base64Data, mimeType);
-        if (result.success) {
-          analysisData = result;
-        } else {
-          throw new Error(result.message || "이미지 분석 실패");
-        }
-      } else {
-        // For text search, basically we simulate a Quick Analysis wrapper 
-        // Or we navigate to result and text search happens there
-        analysisData = { textInput: voiceText.trim(), type: "text" };
-      }
-
-      // We will navigate to the QuickResult view (we will define it later)
-      navigate("/medicine/quick-result", {
+      // 텍스트 분석: 약 이름으로 실제 검색하여 verifiedMedicines 형식 구성
+      const keyword = voiceText.trim();
+      const searchResult = await searchMedicine(keyword, 5);
+      
+      // 검색 결과에서 최상위 매칭 약 추출
+      const rawResults = searchResult?.results || searchResult?.data || [];
+      const topMatch = rawResults[0]; // 첫 번째 결과를 가장 잘 맞는 약으로 사용
+      
+      // verifiedMedicines 형식으로 변환
+      const verifiedMedicines = topMatch
+        ? [{ 
+            detectedName: keyword,
+            apiMatch: {
+              itemName: topMatch.itemName,
+              entpName: topMatch.entpName || "",
+              itemSeq: topMatch.itemSeq || "",
+            }
+          }]
+        : [{ detectedName: keyword, apiMatch: null }];
+      
+      const analysisData = {
+        success: true,
+        verifiedMedicines,
+        analysis: null,
+        textInput: keyword,
+        type: "text",
+      };
+      
+      navigate("/medicine/confirm", {
         state: {
           analysisData,
-          inputImage: previewUrl,
-          medicines, // Passing current medicines for interaction checks
+          inputImage: null,
+          medicines,
         }
       });
     } catch (error) {
-      alert(`분석 오류: ${error.message}\n\n다시 시도해주세요.`);
+       alert(`분석 오류: ${error.message}\n\n다시 시도해주세요.`);
     } finally {
       stopMessageCycling();
       setIsLoading(false);
@@ -391,6 +445,35 @@ const Medicine = () => {
             </button>
           </div>
         </section>
+
+        {/* 최근 약 분석 이력 */}
+        {recentMedHistory.length > 0 && (
+          <section className="mt-6">
+            <h2 className="text-[15px] font-bold text-on-surface mb-3 flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px] text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>history</span>
+              최근 분석 이력
+            </h2>
+            <div className="flex flex-col gap-2">
+              {recentMedHistory.map((item) => (
+                <div key={item.id} className="bg-surface-container-lowest rounded-2xl px-4 py-3 border border-outline-variant/20 flex flex-col gap-1">
+                  <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap gap-1.5">
+                      {item.medicines.map((name, i) => (
+                        <span key={i} className="text-[13px] font-semibold text-on-surface bg-surface-container px-2.5 py-1 rounded-full">{name}</span>
+                      ))}
+                    </div>
+                    <span className="text-[11px] text-on-surface-variant shrink-0 ml-2">
+                      {new Date(item.createdAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' })}
+                    </span>
+                  </div>
+                  {item.analysis && (
+                    <p className="text-[13px] text-on-surface-variant leading-snug line-clamp-2 mt-0.5">{item.analysis}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       {/* Loading Overlay */}

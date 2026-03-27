@@ -167,7 +167,7 @@ const FoodQuickResult = () => {
               <span className="material-symbols-outlined text-white text-[32px]" style={{ fontVariationSettings: "'FILL' 1" }}>{statusInfo.icon}</span>
               <span className="text-white text-[28px] font-bold tracking-tight leading-tight">{statusInfo.title}</span>
             </div>
-            <p className="text-white text-[20px] font-bold leading-[1.5] tracking-tight">
+            <p className="text-white text-[20px] font-bold leading-[1.5] tracking-tight whitespace-pre-line">
               {statusInfo.message || "분석 결과가 여기에 표시됩니다."}
             </p>
           </div>
