@@ -139,6 +139,33 @@ export class MedicineController {
   }
 
   /**
+   * POST /api/medicine/analyze-quick-compatibility
+   * 현재 복용약 + 신규 약의 간단 상호작용 진단 (good/bad)
+   */
+  @Post("analyze-quick-compatibility")
+  async analyzeQuickCompatibility(
+    @Headers("x-device-id") deviceId: string,
+    @Body()
+    body: {
+      newMedicineNames: string[];
+      age?: number;
+      gender?: string;
+    },
+  ) {
+    const userId = await this.getUserIdFromDeviceId(deviceId);
+    const userProfile =
+      body.age && body.gender
+        ? { age: body.age, gender: body.gender }
+        : undefined;
+
+    return this.medicineService.analyzeQuickCompatibility(
+      userId,
+      body.newMedicineNames || [],
+      userProfile,
+    );
+  }
+
+  /**
    * POST /api/medicine/analyze-all
    * 복용 중인 모든 약물 상관관계 종합 뵐c석
    */

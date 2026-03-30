@@ -296,6 +296,25 @@ export const analyzeMedicineInteraction = async (
   return response.data;
 };
 
+// 현재 복용약 + 신규 약 간단 호환성 진단 (good/bad)
+export const analyzeQuickMedicineCompatibility = async (
+  newMedicineNames: string[],
+) => {
+  const userProfile = getUserProfile();
+  const payload: any = { newMedicineNames };
+
+  if (userProfile && userProfile.age && userProfile.gender) {
+    payload.age = userProfile.age;
+    payload.gender = userProfile.gender;
+  }
+
+  const response = await apiClient.post(
+    "/medicine/analyze-quick-compatibility",
+    payload,
+  );
+  return response.data;
+};
+
 // 약 기록 수정
 export const updateMedicine = async (id: string, updates: any) => {
   const response = await apiClient.patch(`/medicine/${id}`, updates);

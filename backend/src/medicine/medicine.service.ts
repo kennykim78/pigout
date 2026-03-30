@@ -1585,6 +1585,124 @@ JSON 형식으로만 응답:
     };
   }
 
+  async analyzeQuickCompatibility(
+    userId: string,
+    newMedicineNames: string[],
+    userProfile?: { age?: number; gender?: string },
+  ) {
+    const cleanNames = Array.from(
+      new Set(
+        (newMedicineNames || [])
+          .map((name) => String(name || "").trim())
+          .filter(Boolean),
+      ),
+    );
+
+    if (cleanNames.length === 0) {
+      throw new BadRequestException("신규 약 이름이 필요합니다.");
+    }
+
+    const client = this.supabaseService.getClient();
+    const { data: currentMedicines } = await client
+      .from("medicine_records")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("is_active", true);
+
+    const current = currentMedicines || [];
+    const mergedNames = Array.from(
+      new Set([
+        ...current.map((m: any) => String(m.name || "").trim()).filter(Boolean),
+        ...cleanNames,
+      ]),
+    );
+
+    if (mergedNames.length < 2) {
+      return {
+        success: true,
+        status: "good",
+        overallSafety: "safe",
+        message:
+          "비교할 약 조합이 부족하여 위험 상호작용이 확인되지 않았습니다.",
+        currentMedicineNames: current.map((m: any) => m.name).filter(Boolean),
+        newMedicineNames: cleanNames,
+        dangerousCount: 0,
+        cautionCount: 0,
+      };
+    }
+
+    const drugDetails = mergedNames.map((name) => {
+      const found = current.find(
+        (m: any) =>
+          String(m.name || "")
+            .trim()
+            .toLowerCase() === name.toLowerCase(),
+      );
+
+      let qrData: any = {};
+      try {
+        qrData = found?.qr_code_data ? JSON.parse(found.qr_code_data) : {};
+      } catch (e) {
+        qrData = {};
+      }
+
+      const aiInfo =
+        qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
+
+      return {
+        name,
+        dosage: found?.dosage || "1회 분량",
+        frequency: found?.frequency || "1일 권장 횟수",
+        summary: {
+          efficacy:
+            aiInfo.efficacy ||
+            qrData.efcyQesitm?.substring(0, 120) ||
+            "정보 없음",
+          precautions:
+            aiInfo.precautions ||
+            qrData.atpnWarnQesitm?.substring(0, 120) ||
+            qrData.atpnQesitm?.substring(0, 120) ||
+            "주의사항 확인 필요",
+          interactions:
+            aiInfo.interactions ||
+            qrData.intrcQesitm?.substring(0, 120) ||
+            "병용 상호작용 정보 부족",
+        },
+      };
+    });
+
+    const { GeminiClient } = await import("../ai/utils/gemini.client");
+    const geminiApiKey = process.env.GEMINI_API_KEY;
+    if (!geminiApiKey) {
+      throw new Error("GEMINI_API_KEY가 설정되지 않았습니다.");
+    }
+
+    const geminiClient = new GeminiClient(geminiApiKey);
+    const analysis = await geminiClient.analyzeAllDrugInteractions(
+      drugDetails,
+      userProfile,
+    );
+
+    const dangerous = analysis.dangerousCombinations || [];
+    const caution = analysis.cautionCombinations || [];
+    const status = dangerous.length > 0 || caution.length > 0 ? "bad" : "good";
+
+    return {
+      success: true,
+      status,
+      overallSafety: analysis.overallSafety,
+      message:
+        status === "bad"
+          ? "현재 복용약과 신규 약 사이에 주의/금기 가능성이 있습니다."
+          : "현재 복용약과 신규 약 사이에서 위험 상호작용이 뚜렷하게 확인되지 않았습니다.",
+      currentMedicineNames: current.map((m: any) => m.name).filter(Boolean),
+      newMedicineNames: cleanNames,
+      dangerousCount: dangerous.length,
+      cautionCount: caution.length,
+      topRisk: dangerous[0] || caution[0] || null,
+    };
+  }
+
   /**
    * 🆕 약물 상관관계 종합 분석 (스트리밍 버전)
    */
