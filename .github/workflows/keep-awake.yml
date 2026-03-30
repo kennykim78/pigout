@@ -9,9 +9,27 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
     steps:
-      - name: Send Ping Query to Supabase
+      - name: Validate required secrets
+        shell: bash
         run: |
-          curl -X GET "${{ secrets.SUPABASE_URL }}/rest/v1/food_analysis?select=id&limit=1" \
-          -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-          -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}"
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "SUPABASE_URL secret is empty or missing."
+            exit 1
+          fi
+          if [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "SUPABASE_ANON_KEY secret is empty or missing."
+            exit 1
+          fi
+
+      - name: Send Ping Query to Supabase
+        shell: bash
+        run: |
+          BASE_URL="${SUPABASE_URL%/}"
+          curl --fail --silent --show-error \
+            -X GET "$BASE_URL/rest/v1/food_analysis?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY"
