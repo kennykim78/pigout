@@ -777,17 +777,22 @@ export class FoodService {
 
       // 3단계: 단일 통합 AI 분석 실행 (약물, 질병, 영양 종합)
       const geminiClient = await this.getGeminiClient();
-      console.log(`\n[3단계] 단일 통합 AI 분석(generateUIOptimizedAnalysis) 실행 중...`);
+      console.log(
+        `\n[3단계] 단일 통합 AI 분석(generateUIOptimizedAnalysis) 실행 중...`,
+      );
 
       const uiAnalysis = await geminiClient.generateUIOptimizedAnalysis(
         foodName,
         diseases,
         drugDetails,
         userProfile,
-        supplementalPublicData
+        supplementalPublicData,
       );
 
-      console.log("[3단계] 통합 분석 완료:", uiAnalysis.summary?.substring(0, 30) + "...");
+      console.log(
+        "[3단계] 통합 분석 완료:",
+        uiAnalysis.summary?.substring(0, 30) + "...",
+      );
 
       // 기존 하위 호환성을 유지하기 위한 래핑 객체 구성 (최소 변경 대응)
       const finalAnalysis = {
@@ -800,17 +805,17 @@ export class FoodService {
         timingGuide: uiAnalysis.timingGuide,
         foodComponents: uiAnalysis.foodComponents || [],
         recipe: null,
-        alternatives: []
+        alternatives: [],
       };
 
       const interactionAnalysis = {
-        interactions: uiAnalysis.interactions || []
+        interactions: uiAnalysis.interactions || [],
       };
 
       const foodAnalysis = {
         components: uiAnalysis.foodComponents || [],
         riskFactors: {},
-        riskFactorNotes: {}
+        riskFactorNotes: {},
       };
 
       // 레시피 등 미사용 로직 무력화
@@ -872,7 +877,10 @@ export class FoodService {
             return {
               ...baseNutrition,
               details: {
-                calories: parseFloat(nutritionItem.AMT_NUM1) || baseNutrition.calories || 0,
+                calories:
+                  parseFloat(nutritionItem.AMT_NUM1) ||
+                  baseNutrition.calories ||
+                  0,
                 protein: parseFloat(nutritionItem.AMT_NUM3) || 0,
                 fat: parseFloat(nutritionItem.AMT_NUM4) || 0,
                 carbs: parseFloat(nutritionItem.AMT_NUM5) || 0,
@@ -2253,17 +2261,12 @@ export class FoodService {
 
         const finalResult = {
           foodName,
-          imageUrl: foodRule.imageUrl || null, // 🆕 이미지 URL 추가
+          imageUrl: foodRule.imageUrl || null,
           score: foodRule.baseScore,
-          briefSummary: foodRule.summary,
-          goodPoints: foodRule.pros.split("\n").filter((p: string) => p.trim()),
-          badPoints: foodRule.cons.split("\n").filter((c: string) => c.trim()),
-          warnings: foodRule.warnings || [],
           summary: foodRule.summary,
-          drug_food_interactions: interactions,
-          foodComponents: foodRule.nutrients?.components || [],
-          cookingTips: foodRule.cookingTips || [],
-          dataSources: ["food_rules DB", "AI 개인화"],
+          pros: foodRule.pros.split("\n").filter((p: string) => p.trim()),
+          cons: foodRule.cons.split("\n").filter((c: string) => c.trim()),
+          interactions,
         };
 
         sendEvent("stage", {
@@ -2273,38 +2276,20 @@ export class FoodService {
           message: `분석 완료`,
         });
 
-        // 🆕 partial 이벤트: 레시피 및 상세 데이터 전송 (DB 데이터 + AI 개인화)
-        sendEvent("partial", {
-          type: "recipe",
-          data: {
-            recipe: foodRule.recipe
-              ? {
-                  substitutes: "정보 없음", // 기존 호환용
-                  cookingMethod: foodRule.recipe.cookingMethod,
-                  intakeGuide: foodRule.recipe.healthyTip,
-                  searchKeyword: `${foodName} 건강 레시피`,
-                  ...foodRule.recipe, // 확장 필드 포함
-                }
-              : null,
-            alternatives: foodRule.alternatives || [],
-            timing_guide: personalAnalysis?.timing
-              ? {
-                  bestTime: personalAnalysis.timing.bestTime,
-                  avoidTime: personalAnalysis.timing.avoidTime,
-                  reason: personalAnalysis.timing.reason,
-                  ...foodRule.timingGuide, // 🆕 camelCase로 수정
-                }
-              : foodRule.timingGuide, // 🆕 camelCase로 수정
-            // 🆕 프론트엔드 TimingGuideSection 렌더링을 위해 riskFactors 포함
-            riskFactors: {
-              highSodium: parseFloat(foodRule.nutrients?.sodium) > 400,
-              highSugar: parseFloat(foodRule.nutrients?.sugar) > 10,
-              highFat: parseFloat(foodRule.nutrients?.fat) > 15,
-              highCalories: parseFloat(foodRule.nutrients?.calories) > 300,
-              caffeine: foodName.includes("커피") || foodName.includes("콜라"),
-            },
-          },
-        });
+        // timing_guide만 별도 partial로 전송
+        const timingGuideData = personalAnalysis?.timing
+          ? {
+              bestTime: personalAnalysis.timing.bestTime,
+              avoidTime: personalAnalysis.timing.avoidTime,
+              reason: personalAnalysis.timing.reason,
+            }
+          : foodRule.timingGuide || null;
+        if (timingGuideData) {
+          sendEvent("partial", {
+            type: "timing_guide",
+            data: { timing_guide: timingGuideData },
+          });
+        }
 
         // 🆕 partial 이벤트: 종합 요약 전송
         sendEvent("partial", {
@@ -2435,9 +2420,8 @@ export class FoodService {
         publicDataFailed,
       };
 
-      // AI 성분 분석 (병렬로 레시피도 조회)
+      // AI 성분 분석
       const geminiClient = await this.getGeminiClient();
-      const recipeDataPromise = this.externalApiClient.getRecipeInfo(foodName);
       const foodAnalysis = await geminiClient.analyzeFoodComponents(
         foodName,
         diseases,
@@ -2540,81 +2524,22 @@ export class FoodService {
         message: "AI가 최종 분석 결과를 정리하고 있어요...",
       });
 
-      const recipeData = await recipeDataPromise;
-      const recipeApiSuccess = recipeData && recipeData.length > 0;
-
-      const { finalAnalysis } =
-        await geminiClient.generateFinalAnalysisWithRecipes(
-          foodName,
-          foodAnalysis,
-          interactionAnalysis,
-          diseases,
-          recipeData,
-          {
-            needDetailedNutrition: needAINutritionData,
-            needDetailedRecipes: !recipeApiSuccess,
-            publicDataFailed,
-          },
-          profileInfo,
-        );
+      const { finalAnalysis } = await geminiClient.generateFinalAnalysis(
+        foodName,
+        foodAnalysis,
+        interactionAnalysis,
+        diseases,
+        { needDetailedNutrition: needAINutritionData, publicDataFailed },
+        profileInfo,
+      );
 
       const score = 75; // 기본 점수 (TODO: 로직 개선)
-
-      // 🆕 대체 음식 이미지 병렬 검색
-      if (finalAnalysis.alternatives && finalAnalysis.alternatives.length > 0) {
-        sendEvent("stage", {
-          stage: 4,
-          name: "종합 평가",
-          status: "loading",
-          message: "대체 음식 이미지를 찾고 있어요...",
-        });
-
-        try {
-          const alternativesWithImages = await Promise.all(
-            finalAnalysis.alternatives.map(async (alt) => {
-              try {
-                const imageResult = await this.imageService.searchImageToUrl(
-                  alt.name,
-                );
-                return {
-                  name: alt.name,
-                  reason: alt.reason,
-                  imageUrl: imageResult || null,
-                };
-              } catch (e) {
-                return { name: alt.name, reason: alt.reason, imageUrl: null };
-              }
-            }),
-          );
-          finalAnalysis.alternatives =
-            alternativesWithImages as typeof finalAnalysis.alternatives;
-        } catch (error) {
-          console.warn("[대체음식] 이미지 검색 실패:", error.message);
-        }
-      }
-
-      // 🆕 YouTube 레시피 썸네일/비디오ID 검색 (Parallel)
-      if (finalAnalysis.recipe && finalAnalysis.recipe.searchKeyword) {
-        try {
-          const ytResult = await this.imageService.searchYoutubeContent(
-            finalAnalysis.recipe.searchKeyword,
-          );
-          if (ytResult) {
-            (finalAnalysis.recipe as any).videoId = ytResult.videoId || "";
-            (finalAnalysis.recipe as any).videoThumbnail =
-              ytResult.imageUrl || "";
-          }
-        } catch (e) {
-          console.warn("[레시피] 유튜브 검색 실패:", e.message);
-        }
-      }
 
       sendEvent("stage", {
         stage: 4,
         name: "종합 평가",
         status: "complete",
         message: `분석 완료!`,
-        data: { recipeCount: 1 },
       });
 
       // 🆕 partial 이벤트: 장단점 데이터 전송 (순차적 렌더링)
@@ -2659,22 +2584,18 @@ export class FoodService {
         });
       }
 
-      // 🆕 partial 이벤트: 레시피 데이터 전송
-      sendEvent("partial", {
-        type: "recipe",
-        data: {
-          recipe: finalAnalysis.recipe || null,
-          alternatives: finalAnalysis.alternatives || [],
-        },
-      });
+      // partial 이벤트: timing_guide 전송
+      if (finalAnalysis.timingGuide) {
+        sendEvent("partial", {
+          type: "timing_guide",
+          data: { timing_guide: finalAnalysis.timingGuide },
+        });
+      }
 
-      // 🆕 partial 이벤트: 종합 요약 전송
+      // partial 이벤트: 종합 요약 전송
       sendEvent("partial", {
         type: "summary",
-        data: {
-          summary: finalAnalysis.summary,
-          expertAdvice: finalAnalysis.expertAdvice || finalAnalysis.summary,
-        },
+        data: { summary: finalAnalysis.summary },
       });
 
       // ========== 5단계: 완료 ==========
@@ -2696,81 +2617,46 @@ export class FoodService {
         dataSourceSet.add("식품의약품안전처 식품영양성분DB");
       if (healthFoodRows?.length > 0)
         dataSourceSet.add("식품의약품안전처 건강기능식품정보");
-      if (recipeData?.length > 0)
-        dataSourceSet.add("식품안전나라 조리식품 레시피DB");
 
-      // 최종 결과 전송 (구조화된 데이터)
-      // 최종 결과 전송 (구조화된 데이터)
-      // 최종 결과 전송 (구조화된 데이터)
+      // 최종 결과 전송
       const detailedAnalysis = {
-        // 기존 호환성 유지 (필요시)
-        goodPoints: finalAnalysis.pros || [],
-        badPoints: finalAnalysis.cons || [],
-        warnings: [], // 새로운 구조에서는 별도 warnings 태그 없음
-        expertAdvice: finalAnalysis.summary, // 요약문을 expertAdvice로 매핑
         summary: finalAnalysis.summary,
-
-        // 🆕 신규 구조화 데이터
         pros: finalAnalysis.pros,
         cons: finalAnalysis.cons,
         nutrition: finalAnalysis.nutrition,
-        recipe: finalAnalysis.recipe,
-        alternatives: finalAnalysis.alternatives,
-
-        // Medical Analysis (FE 호환성: drug_food_interactions 필드 필수)
-        medicalAnalysis: {
-          ...interactionAnalysis,
-          drug_food_interactions: (interactionAnalysis.interactions || []).map(
-            (i: any) => ({
-              ...i,
-              description: i.interaction_description, // FE 호환 필드
-            }),
-          ),
-        },
-
-        foodComponents: foodAnalysis.components || [],
-        riskFactors:
-          finalAnalysis.riskFactors || foodAnalysis.riskFactors || {},
-        riskFactorNotes: foodAnalysis.riskFactorNotes || {},
-        publicDatasets: supplementalPublicData,
-        dataSources: Array.from(dataSourceSet),
+        interactions: (interactionAnalysis.interactions || []).map(
+          (i: any) => ({
+            medicine_name: i.medicine_name,
+            risk_level: i.risk_level,
+            interaction_description: i.interaction_description,
+            recommendation: i.recommendation,
+          }),
+        ),
       };
 
       // 🆕 [데이터 보정] 공공데이터가 있으면 AI 추론치보다 우선 적용 (정확도 100% 보장)
       if (nutritionRows && nutritionRows.length > 0) {
-        const pData = nutritionRows[0]; // 공공데이터
+        const pData = nutritionRows[0];
 
-        // 1. 칼로리 보정 (AI가 틀릴 수 있음)
+        // 칼로리 보정 (공공데이터 우선)
         if (pData.AMT_NUM1 && detailedAnalysis.nutrition) {
           detailedAnalysis.nutrition.calories = Math.round(
             parseFloat(pData.AMT_NUM1),
           );
         }
 
-        // 2. 리스크 팩터 보정
-        const sodium = parseFloat(pData.AMT_NUM13 || "0");
-        const sugar = parseFloat(pData.AMT_NUM8 || "0");
-        const fat = parseFloat(pData.AMT_NUM4 || "0");
-
-        if (!detailedAnalysis.riskFactors) detailedAnalysis.riskFactors = {};
-        if (sodium >= 800) detailedAnalysis.riskFactors.highSodium = true;
-        if (sugar >= 20) detailedAnalysis.riskFactors.highSugar = true;
-        if (fat >= 15) detailedAnalysis.riskFactors.highFat = true;
-
-        // 3. UI 시각화 데이터 주입 (완전한 세부 영양소)
-        (detailedAnalysis.nutrition as any).details = {
-          calories: parseFloat(pData.AMT_NUM1 || "0"),
+        // 상세 영양소 주입 (파이차트 동적화용)
+        Object.assign(detailedAnalysis.nutrition as any, {
           protein: parseFloat(pData.AMT_NUM3 || "0"),
-          fat,
+          fat: parseFloat(pData.AMT_NUM4 || "0"),
           carbs: parseFloat(pData.AMT_NUM5 || "0"),
-          sugar,
+          sugar: parseFloat(pData.AMT_NUM8 || "0"),
           fiber: parseFloat(pData.AMT_NUM9 || "0"),
-          sodium,
+          sodium: parseFloat(pData.AMT_NUM13 || "0"),
           potassium: parseFloat(pData.AMT_NUM17 || "0"),
-        };
-        (detailedAnalysis.nutrition as any).servingSize =
-          pData.SERVING_WT || inferServingSize(foodName);
-        (detailedAnalysis.nutrition as any).dataSource = "식품영양성분DB";
+          servingSize: pData.SERVING_WT || inferServingSize(foodName),
+          dataSource: "식품영양성분DB",
+        });
       }
 
       sendEvent("result", {
@@ -2828,22 +2714,7 @@ export class FoodService {
           ),
       );
 
-      // 2. 레시피 (음식명만)
-      cachePromises.push(
-        this.supabaseService
-          .saveSectionCache(
-            "recipe",
-            foodName,
-            {},
-            detailedAnalysis.recipe,
-            Array.from(dataSourceSet),
-          )
-          .catch((e) =>
-            console.warn("[SectionCache] recipe 저장 실패:", e.message),
-          ),
-      );
-
-      // 3. 장단점 (음식명 + 질병)
+      // 2. 장단점 (음식명 + 질병)
       cachePromises.push(
         this.supabaseService
           .saveSectionCache(
@@ -2858,29 +2729,14 @@ export class FoodService {
           ),
       );
 
-      // 4. 대안 추천 (음식명 + 질병)
-      cachePromises.push(
-        this.supabaseService
-          .saveSectionCache(
-            "alternatives",
-            foodName,
-            { diseases },
-            detailedAnalysis.alternatives || [],
-            Array.from(dataSourceSet),
-          )
-          .catch((e) =>
-            console.warn("[SectionCache] alternatives 저장 실패:", e.message),
-          ),
-      );
-
-      // 5. 약물 상호작용 (음식명 + 약물)
+      // 4. 약물 상호작용 (음식명 + 약물)
       cachePromises.push(
         this.supabaseService
           .saveSectionCache(
             "drug_interactions",
             foodName,
             { medicines: medicineNames },
-            detailedAnalysis.medicalAnalysis?.drug_food_interactions || [],
+            detailedAnalysis.interactions || [],
             Array.from(dataSourceSet),
           )
           .catch((e) =>
@@ -2930,7 +2786,6 @@ export class FoodService {
             sectionConditions,
             {
               summary: detailedAnalysis.summary,
-              expertAdvice: detailedAnalysis.expertAdvice,
             },
             Array.from(dataSourceSet),
           )
@@ -3041,7 +2896,9 @@ export class FoodService {
       const supabase = this.supabaseService.getClient();
       const { data, error } = await supabase
         .from("food_analysis")
-        .select("id, food_name, score, analysis, image_url, created_at, analysis_mode")
+        .select(
+          "id, food_name, score, analysis, image_url, created_at, analysis_mode",
+        )
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(limit);

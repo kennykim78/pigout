@@ -1399,9 +1399,8 @@ ${medicinesSummary
 
   /**
    * [5단계] AI가 최종 종합 분석
-   * 출력 형식: 좋은점, 주의점, 경고, 전문가조언, 종합분석
-   */
-  async generateFinalAnalysis(
+  /** @deprecated 구버전 분석 메서드 - generateFinalAnalysis로 대체됨 */
+  private async _generateFinalAnalysisLegacy(
     foodName: string,
     foodAnalysis: any,
     interactionAnalysis: any,
@@ -1551,22 +1550,34 @@ JSON 형식으로만 응답:
         : "정보 없음";
 
       // 약품 요약
-      const medicinesSummary = drugDetails.map((drug) => {
-        let text = `${drug.name}: `;
-        if (drug.analyzedInfo) {
-          text += drug.analyzedInfo.interactions || drug.analyzedInfo.precautions || "의약품";
-        } else if (drug.publicData) {
-          text += (drug.publicData.intrcQesitm || drug.publicData.atpnQesitm || "의약품").substring(0, 100);
-        } else {
-          text += "AI 분석 필요";
-        }
-        return text;
-      }).join("\n");
+      const medicinesSummary = drugDetails
+        .map((drug) => {
+          let text = `${drug.name}: `;
+          if (drug.analyzedInfo) {
+            text +=
+              drug.analyzedInfo.interactions ||
+              drug.analyzedInfo.precautions ||
+              "의약품";
+          } else if (drug.publicData) {
+            text += (
+              drug.publicData.intrcQesitm ||
+              drug.publicData.atpnQesitm ||
+              "의약품"
+            ).substring(0, 100);
+          } else {
+            text += "AI 분석 필요";
+          }
+          return text;
+        })
+        .join("\n");
       const medicineText = medicinesSummary || "복용 중인 약물 없음";
 
       // 영양 요약
       let nutritionSummary = "데이터 없음";
-      if (publicDatasets?.nutrition?.items && Array.isArray(publicDatasets.nutrition.items)) {
+      if (
+        publicDatasets?.nutrition?.items &&
+        Array.isArray(publicDatasets.nutrition.items)
+      ) {
         const item = publicDatasets.nutrition.items[0];
         if (item) {
           nutritionSummary = `에너지 ${item.AMT_NUM1 || 0}kcal, 탄수화물 ${item.AMT_NUM5 || 0}g, 단백질 ${item.AMT_NUM3 || 0}g, 지방 ${item.AMT_NUM4 || 0}g, 당류 ${item.AMT_NUM8 || 0}g, 나트륨 ${item.AMT_NUM13 || 0}mg (100g/100ml 혹은 1회 제공량 기준)`;
@@ -1621,14 +1632,15 @@ ${medicineText}
       }
 
       const parsed = this.extractJsonObject(rawText);
-      
+
       // Fallback 방어코드
       if (!parsed.interactions) parsed.interactions = [];
-      if (!parsed.pros) parsed.pros = ["이 음식은 균형 잡힌 영양소가 포함되어 있습니다."];
-      if (!parsed.cons) parsed.cons = ["과다 섭취 시 주의가 필요할 수 있습니다."];
+      if (!parsed.pros)
+        parsed.pros = ["이 음식은 균형 잡힌 영양소가 포함되어 있습니다."];
+      if (!parsed.cons)
+        parsed.cons = ["과다 섭취 시 주의가 필요할 수 있습니다."];
 
       return parsed;
-
     } catch (error) {
       console.error("UI Optimized Analysis failed:", error);
       throw error;
@@ -1751,15 +1763,13 @@ JSON 형식으로만 응답:
    * 기존: generateFinalAnalysis (Gemini Pro) + generateHealthyRecipes (Gemini Flash) = 2회 호출
    * 최적화: 하나의 Gemini Pro 호출로 통합 → 약 5-7초 절약
    */
-  async generateFinalAnalysisWithRecipes(
+  async generateFinalAnalysis(
     foodName: string,
     foodAnalysis: any,
     interactionAnalysis: any,
     diseases: string[],
-    recipeData: any,
     options?: {
       needDetailedNutrition?: boolean;
-      needDetailedRecipes?: boolean;
       publicDataFailed?: boolean;
     },
     userProfile?: { age?: number; gender?: string },
@@ -1769,22 +1779,14 @@ JSON 형식으로만 응답:
       cons: string[];
       nutrition: {
         calories: number;
+        protein: number;
+        carbs: number;
+        fat: number;
+        sodium: number;
+        sugar: number;
         summary: string;
         highlight: string;
       };
-      recipe: {
-        substitutes: string;
-        cookingMethod: string;
-        intakeGuide: string;
-        searchKeyword: string;
-        videoId?: string;
-        videoThumbnail?: string;
-      };
-      alternatives: Array<{
-        name: string;
-        reason: string;
-        imageUrl?: string | null;
-      }>;
       summary: string;
     };
   }> {
@@ -1829,29 +1831,22 @@ JSON 형식으로만 응답:
 
 3. **nutrition (영양 정보)**:
    - calories: 1인분 대략적 칼로리 (숫자만, 예: 350)
+   - protein: 단백질 g (숫자만, 예: 15)
+   - carbs: 탄수화물 g (숫자만, 예: 45)
+   - fat: 지방 g (숫자만, 예: 8)
+   - sodium: 나트륨 mg (숫자만, 예: 600)
+   - sugar: 당류 g (숫자만, 예: 5)
    - summary: 영양 구성 한 줄 요약 (예: "탄수화물 위주의 고열량 식단입니다.")
    - highlight: 가장 돋보이는 영양 성분 1가지 (예: "비타민 D 풍부")
 
-4. **recipe (스마트 레시피)**: 이 음식을 가장 건강하게 먹는 방법
-   - substitutes: 건강을 위한 재료 대체 팁 (1줄) (예: "설탕 대신 알룰로스 사용 권장")
-   - cookingMethod: 건강한 조리법 핵심 (1줄) (예: "기름에 튀기지 않고 에어프라이어 조리")
-   - intakeGuide: 섭취 방법 가이드 (1줄) (예: "국물은 남기고 건더기 위주로 섭취")
-   - searchKeyword: YouTube에서 레시피 검색을 위한 최적 키워드 (예: "저염식 ${foodName} 레시피")
-
-5. **alternatives (대체 음식 추천)**: 이 음식이 부담스러울 경우 선택할 수 있는 더 건강한 대체 음식 3가지.
-   - name: 대체 음식 이름
-   - reason: 추천 이유 (간결하게 10자 내외) (예: "나트륨이 50% 적음")
-
-6. **summary**: 전체 종합 분석 (기존 서술형 유지, 3문장 내외로 전문적인 조언)
+4. **summary**: 전체 종합 분석 (서술형, 3문장 내외로 전문적인 조언)
 
 JSON 출력:
 {
   "finalAnalysis": {
     "pros": ["태그1", "태그2"],
     "cons": ["태그1", "태그2"],
-    "nutrition": { "calories": 0, "summary": "...", "highlight": "..." },
-    "recipe": { "substitutes": "...", "cookingMethod": "...", "intakeGuide": "...", "searchKeyword": "..." },
-    "alternatives": [{ "name": "...", "reason": "..." }],
+    "nutrition": { "calories": 0, "protein": 0, "carbs": 0, "fat": 0, "sodium": 0, "sugar": 0, "summary": "...", "highlight": "..." },
     "summary": "..."
   }
 }`;
@@ -1877,42 +1872,35 @@ JSON 출력:
       if (!finalAnalysis.nutrition) {
         finalAnalysis.nutrition = {
           calories: 0,
+          protein: 0,
+          carbs: 0,
+          fat: 0,
+          sodium: 0,
+          sugar: 0,
           summary: "영양 정보 분석 불가",
           highlight: "",
         };
       }
-      if (!finalAnalysis.recipe) {
-        finalAnalysis.recipe = {
-          substitutes: "신선한 재료 사용",
-          cookingMethod: "건강한 조리법 권장",
-          intakeGuide: "적당량 섭취",
-          searchKeyword: `${foodName} 건강 레시피`,
-        };
-      }
-      if (!finalAnalysis.alternatives) finalAnalysis.alternatives = [];
       if (!finalAnalysis.summary)
         finalAnalysis.summary = `${foodName}에 대한 분석 결과입니다.`;
 
       return { finalAnalysis };
     } catch (error) {
       console.error("AI 통합 분석 실패:", error);
-      // 폴백
       return {
         finalAnalysis: {
           pros: [`영양가 있는 ${foodName}`],
           cons: ["과식 주의"],
           nutrition: {
             calories: 0,
+            protein: 0,
+            carbs: 0,
+            fat: 0,
+            sodium: 0,
+            sugar: 0,
             summary: "분석 실패",
             highlight: "",
           },
-          recipe: {
-            substitutes: "신선한 재료 사용",
-            cookingMethod: "기름 적게 사용",
-            intakeGuide: "적당량 섭취",
-            searchKeyword: `${foodName} 레시피`,
-          },
-          alternatives: [],
           summary: `${foodName} 분석 중 오류가 발생했습니다.`,
         },
       };
@@ -2650,7 +2638,6 @@ JSON 형식으로만 응답:
       };
     }
   }
-
 
   /**
    * 약품의 복용 시간대를 AI로 분석
