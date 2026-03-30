@@ -70,6 +70,29 @@ const Result2 = () => {
     { stage: 4, name: "결과 종합", status: "pending" },
   ]);
 
+  const handleBackToQuickResult = () => {
+    navigate("/food/quick-result", {
+      state: {
+        foodName: foodName || location.state?.foodName,
+        imageUrl: location.state?.imageUrl || foodImage || null,
+        score:
+          location.state?.score ??
+          detailedAnalysis?.score ??
+          detailedAnalysis?.suitabilityScore ??
+          0,
+        analysis:
+          location.state?.analysis ||
+          detailedAnalysis?.analysis ||
+          detailedAnalysis?.summary ||
+          "",
+        detailedAnalysis: detailedAnalysis || location.state?.detailedAnalysis,
+        analysisId: location.state?.analysisId,
+        category: location.state?.category,
+      },
+      replace: true,
+    });
+  };
+
   // ============================================
   // 스트리밍 데이터 패칭 로직
   // ============================================
@@ -309,7 +332,7 @@ const Result2 = () => {
       {/* Header */}
       <header className="bg-surface/80 backdrop-blur-md sticky top-0 z-50 flex justify-between items-center w-full px-6 py-4">
         <button
-          onClick={() => navigate(-1)}
+          onClick={handleBackToQuickResult}
           className="hover:bg-surface-container transition-colors p-2 rounded-full active:scale-95 duration-150 ease-in-out"
         >
           <span className="material-symbols-outlined text-primary text-2xl">

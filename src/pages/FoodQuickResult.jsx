@@ -7,16 +7,17 @@ const FoodQuickResult = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const resultRef = useRef(null);
-  
-  const { 
-    foodName, 
-    imageUrl, 
-    score, 
-    analysis, 
-    detailedAnalysis, 
-    analysisId, 
-    category 
-  } = location.state || {};
+  const [viewState, setViewState] = useState(location.state || null);
+
+  const {
+    foodName,
+    imageUrl,
+    score,
+    analysis,
+    detailedAnalysis,
+    analysisId,
+    category,
+  } = viewState || {};
 
   const [isSharing, setIsSharing] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -24,10 +25,30 @@ const FoodQuickResult = () => {
   const [shareBlob, setShareBlob] = useState(null);
 
   useEffect(() => {
-    if (!foodName) {
-      navigate(-1);
+    if (location.state && location.state.foodName) {
+      setViewState(location.state);
+      sessionStorage.setItem(
+        "foodQuickResultState",
+        JSON.stringify(location.state),
+      );
+      return;
     }
-  }, [foodName, navigate]);
+
+    const saved = sessionStorage.getItem("foodQuickResultState");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed?.foodName) {
+          setViewState(parsed);
+          return;
+        }
+      } catch (e) {
+        console.warn("quick-result state restore failed:", e);
+      }
+    }
+
+    navigate(-1);
+  }, [location.state, navigate]);
 
   const handleDetailClick = () => {
     navigate("/result2", {
@@ -47,13 +68,15 @@ const FoodQuickResult = () => {
     if (!resultRef.current) return;
     setIsSharing(true);
     try {
-      await new Promise(r => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 100));
       const canvas = await html2canvas(resultRef.current, {
         scale: 2,
         useCORS: true,
         backgroundColor: "#f6f3f2",
       });
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      const blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, "image/png"),
+      );
       const previewUrl = URL.createObjectURL(blob);
       setShareBlob(blob);
       setSharePreviewUrl(previewUrl);
@@ -68,14 +91,25 @@ const FoodQuickResult = () => {
 
   const handleShareOther = async () => {
     if (!shareBlob) return;
-    const file = new File([shareBlob], 'food_analysis.png', { type: 'image/png' });
+    const file = new File([shareBlob], "food_analysis.png", {
+      type: "image/png",
+    });
     try {
-      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ title: `[체체크] ${foodName} 분석 결과`, files: [file] });
+      if (
+        navigator.share &&
+        navigator.canShare &&
+        navigator.canShare({ files: [file] })
+      ) {
+        await navigator.share({
+          title: `[체체크] ${foodName} 분석 결과`,
+          files: [file],
+        });
       } else {
         handleSaveImage();
       }
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      console.error(e);
+    }
     setShowShareModal(false);
   };
 
@@ -94,34 +128,40 @@ const FoodQuickResult = () => {
 
   // UI decisions based on analysis
   const determineStatus = () => {
-    if (!analysis) return { 
-      bgColor: "bg-surface-container", 
-      icon: "info", 
-      title: "분석 완료",
-      message: "결과를 확인하세요."
-    };
-    
+    if (!analysis)
+      return {
+        bgColor: "bg-surface-container",
+        icon: "info",
+        title: "분석 완료",
+        message: "결과를 확인하세요.",
+      };
+
     const analysisText = analysis.toLowerCase();
-    if (analysisText.includes("주의") || analysisText.includes("위험") || analysisText.includes("나쁨") || score < 50) {
+    if (
+      analysisText.includes("주의") ||
+      analysisText.includes("위험") ||
+      analysisText.includes("나쁨") ||
+      score < 50
+    ) {
       return {
         bgColor: "bg-error",
         icon: "error",
         title: "주의가 필요해요",
-        message: analysis
+        message: analysis,
       };
     } else if (analysisText.includes("경고") || score < 70) {
       return {
         bgColor: "bg-[#FF8F00]", // caution
         icon: "warning",
         title: "조금 아쉬워요",
-        message: analysis
+        message: analysis,
       };
     } else {
       return {
         bgColor: "bg-tertiary",
         icon: "check_circle",
         title: "좋은 선택이에요!",
-        message: analysis
+        message: analysis,
       };
     }
   };
@@ -132,26 +172,40 @@ const FoodQuickResult = () => {
     <div className="bg-surface-container-low text-on-surface min-h-screen flex flex-col font-body">
       {/* Top AppBar */}
       <header className="bg-surface/70 backdrop-blur-md sticky top-0 z-50 w-full flex items-center justify-between px-6 h-[64px]">
-        <button 
+        <button
           onClick={() => navigate(-1)}
           className="flex items-center justify-center w-10 h-10 hover:opacity-80 transition-opacity active:scale-95 duration-150"
         >
-          <span className="material-symbols-outlined text-primary">arrow_back</span>
+          <span className="material-symbols-outlined text-primary">
+            arrow_back
+          </span>
         </button>
-        <h1 className="font-headline text-[24px] font-bold tracking-tight text-on-surface">음식 분석 결과</h1>
+        <h1 className="font-headline text-[24px] font-bold tracking-tight text-on-surface">
+          음식 분석 결과
+        </h1>
         <div className="w-10"></div>
       </header>
 
       {/* Wrapping the content that will be screenshotted */}
-      <div ref={resultRef} className="flex-1 flex flex-col p-6 gap-8 bg-surface-container-low pb-24">
+      <div
+        ref={resultRef}
+        className="flex-1 flex flex-col p-6 gap-8 bg-surface-container-low pb-24"
+      >
         {/* Header Section: Food Profile */}
         <section className="flex flex-col items-center gap-4">
           <div className="relative w-32 h-32 rounded-full overflow-hidden shadow-lg bg-surface-container-lowest border-4 border-surface-container-lowest">
             {imageUrl ? (
-              <img src={imageUrl} alt={foodName} className="w-full h-full object-cover" crossOrigin="anonymous" />
+              <img
+                src={imageUrl}
+                alt={foodName}
+                className="w-full h-full object-cover"
+                crossOrigin="anonymous"
+              />
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-surface-variant">
-                <span className="material-symbols-outlined text-[48px] text-on-surface-variant">restaurant</span>
+                <span className="material-symbols-outlined text-[48px] text-on-surface-variant">
+                  restaurant
+                </span>
               </div>
             )}
           </div>
@@ -162,10 +216,19 @@ const FoodQuickResult = () => {
 
         {/* Main Result Card */}
         <section className="w-full">
-          <div className={`${statusInfo.bgColor} rounded-3xl p-8 shadow-xl flex flex-col gap-6`}>
+          <div
+            className={`${statusInfo.bgColor} rounded-3xl p-8 shadow-xl flex flex-col gap-6`}
+          >
             <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-white text-[32px]" style={{ fontVariationSettings: "'FILL' 1" }}>{statusInfo.icon}</span>
-              <span className="text-white text-[28px] font-bold tracking-tight leading-tight">{statusInfo.title}</span>
+              <span
+                className="material-symbols-outlined text-white text-[32px]"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+              >
+                {statusInfo.icon}
+              </span>
+              <span className="text-white text-[28px] font-bold tracking-tight leading-tight">
+                {statusInfo.title}
+              </span>
             </div>
             <p className="text-white text-[20px] font-bold leading-[1.5] tracking-tight whitespace-pre-line">
               {statusInfo.message || "분석 결과가 여기에 표시됩니다."}
@@ -176,14 +239,27 @@ const FoodQuickResult = () => {
         {/* Insights / Details Bento Grid */}
         <section className="grid grid-cols-2 gap-4">
           <div className="bg-surface-container-lowest p-6 rounded-3xl flex flex-col gap-2 shadow-sm border border-outline-variant/10">
-            <span className="material-symbols-outlined text-secondary">local_fire_department</span>
-            <span className="text-on-surface-variant text-[14px] font-medium">건강 점수</span>
-            <span className="text-on-surface text-[24px] font-bold">{score || "?"} <span className="text-lg text-on-surface-variant">점</span></span>
+            <span className="material-symbols-outlined text-secondary">
+              local_fire_department
+            </span>
+            <span className="text-on-surface-variant text-[14px] font-medium">
+              건강 점수
+            </span>
+            <span className="text-on-surface text-[24px] font-bold">
+              {score || "?"}{" "}
+              <span className="text-lg text-on-surface-variant">점</span>
+            </span>
           </div>
           <div className="bg-surface-container-lowest p-6 rounded-3xl flex flex-col gap-2 shadow-sm border border-outline-variant/10">
-            <span className="material-symbols-outlined text-secondary">category</span>
-            <span className="text-on-surface-variant text-[14px] font-medium">카테고리</span>
-            <span className="text-on-surface text-[18px] font-bold break-keep">{category || "기타"}</span>
+            <span className="material-symbols-outlined text-secondary">
+              category
+            </span>
+            <span className="text-on-surface-variant text-[14px] font-medium">
+              카테고리
+            </span>
+            <span className="text-on-surface text-[18px] font-bold break-keep">
+              {category || "기타"}
+            </span>
           </div>
         </section>
       </div>
@@ -199,7 +275,9 @@ const FoodQuickResult = () => {
             <span className="animate-pulse">이미지 생성 중...</span>
           ) : (
             <>
-              <span className="material-symbols-outlined text-[20px]">ios_share</span>
+              <span className="material-symbols-outlined text-[20px]">
+                ios_share
+              </span>
               결과 이미지로 공유하기
             </>
           )}

@@ -1,15 +1,24 @@
 import { useRef, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMedicineStore } from "../store/medicineStore";
-import { getMyMedicines, deleteMedicine, analyzeMedicineImage, searchMedicine } from "../services/api";
+import {
+  getMyMedicines,
+  deleteMedicine,
+  analyzeMedicineImage,
+  searchMedicine,
+} from "../services/api";
 import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
 import checkyakCamera from "../assets/images/checkyak_camera.svg";
 
 const Medicine = () => {
   const navigate = useNavigate();
-  const { medicines, setMedicines, deleteMedicine: removeFromStore } = useMedicineStore();
-  
+  const {
+    medicines,
+    setMedicines,
+    deleteMedicine: removeFromStore,
+  } = useMedicineStore();
+
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
 
@@ -19,7 +28,7 @@ const Medicine = () => {
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showImageSourceModal, setShowImageSourceModal] = useState(false);
-  
+
   const [analysisStages, setAnalysisStages] = useState([]);
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const stageIntervalRef = useRef(null);
@@ -39,7 +48,13 @@ const Medicine = () => {
     setAnalysisProgress(10);
     stageIntervalRef.current = setInterval(() => {
       currentIndex = (currentIndex + 1) % ANALYSIS_MESSAGES.length;
-      setAnalysisStages([{ key: currentIndex, ...ANALYSIS_MESSAGES[currentIndex], status: "loading" }]);
+      setAnalysisStages([
+        {
+          key: currentIndex,
+          ...ANALYSIS_MESSAGES[currentIndex],
+          status: "loading",
+        },
+      ]);
       setAnalysisProgress((prev) => Math.min(prev + 10, 95));
     }, 2000);
   }, []);
@@ -68,7 +83,9 @@ const Medicine = () => {
 
     // #9: localStorage에서 최근 약 분석 이력 로드
     try {
-      const stored = JSON.parse(localStorage.getItem("checkyak-medicine-history") || "[]");
+      const stored = JSON.parse(
+        localStorage.getItem("checkyak-medicine-history") || "[]",
+      );
       setRecentMedHistory(stored.slice(0, 5));
     } catch (e) {}
   }, [setMedicines]);
@@ -124,14 +141,19 @@ const Medicine = () => {
             canvas.toBlob(
               (blob) => {
                 if (blob.size <= maxSizeInBytes || quality <= 0.3) {
-                  resolve(new File([blob], file.name, { type: "image/jpeg", lastModified: Date.now() }));
+                  resolve(
+                    new File([blob], file.name, {
+                      type: "image/jpeg",
+                      lastModified: Date.now(),
+                    }),
+                  );
                 } else {
                   quality -= 0.1;
                   tryCompress();
                 }
               },
               "image/jpeg",
-              quality
+              quality,
             );
           };
           tryCompress();
@@ -171,10 +193,12 @@ const Medicine = () => {
             analysisData: result,
             inputImage: preview,
             medicines,
-          }
+          },
         });
       } else {
-        alert(result.message || "이미지 분석에 실패했습니다. 다시 시도해주세요.");
+        alert(
+          result.message || "이미지 분석에 실패했습니다. 다시 시도해주세요.",
+        );
         handleClearImage();
         stopMessageCycling();
         setIsLoading(false);
@@ -196,11 +220,15 @@ const Medicine = () => {
   };
 
   const handleVoiceClick = () => {
-    if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) {
+    if (
+      !("webkitSpeechRecognition" in window) &&
+      !("SpeechRecognition" in window)
+    ) {
       alert("음성 인식이 지원되지 않는 브라우저입니다.");
       return;
     }
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
     recognition.lang = "ko-KR";
     recognition.continuous = false;
@@ -214,7 +242,8 @@ const Medicine = () => {
     recognition.onerror = (event) => {
       setIsListening(false);
       if (event.error === "no-speech") alert("음성이 감지되지 않았습니다.");
-      else if (event.error === "not-allowed") alert("마이크 권한이 필요합니다.");
+      else if (event.error === "not-allowed")
+        alert("마이크 권한이 필요합니다.");
     };
     recognition.onend = () => setIsListening(false);
     recognition.start();
@@ -222,7 +251,9 @@ const Medicine = () => {
 
   const handleAnalyzeClick = async () => {
     if (!voiceText.trim() && !selectedImage) {
-      alert("분석하실 약병, 처방전 사진을 등록하거나 약물 이름을 텍스트로 입력해주세요.");
+      alert(
+        "분석하실 약병, 처방전 사진을 등록하거나 약물 이름을 텍스트로 입력해주세요.",
+      );
       return;
     }
 
@@ -239,23 +270,28 @@ const Medicine = () => {
       // 텍스트 분석: 약 이름으로 실제 검색하여 verifiedMedicines 형식 구성
       const keyword = voiceText.trim();
       const searchResult = await searchMedicine(keyword, 5);
-      
+
       // 검색 결과에서 최상위 매칭 약 추출
-      const rawResults = searchResult?.results || searchResult?.data || [];
+      // searchMedicine API는 배열을 직접 반환하므로 배열 여부를 먼저 확인
+      const rawResults = Array.isArray(searchResult)
+        ? searchResult
+        : searchResult?.results || searchResult?.data || [];
       const topMatch = rawResults[0]; // 첫 번째 결과를 가장 잘 맞는 약으로 사용
-      
+
       // verifiedMedicines 형식으로 변환
       const verifiedMedicines = topMatch
-        ? [{ 
-            detectedName: keyword,
-            apiMatch: {
-              itemName: topMatch.itemName,
-              entpName: topMatch.entpName || "",
-              itemSeq: topMatch.itemSeq || "",
-            }
-          }]
+        ? [
+            {
+              detectedName: keyword,
+              apiMatch: {
+                itemName: topMatch.itemName,
+                entpName: topMatch.entpName || "",
+                itemSeq: topMatch.itemSeq || "",
+              },
+            },
+          ]
         : [{ detectedName: keyword, apiMatch: null }];
-      
+
       const analysisData = {
         success: true,
         verifiedMedicines,
@@ -263,16 +299,16 @@ const Medicine = () => {
         textInput: keyword,
         type: "text",
       };
-      
+
       navigate("/medicine/confirm", {
         state: {
           analysisData,
           inputImage: null,
           medicines,
-        }
+        },
       });
     } catch (error) {
-       alert(`분석 오류: ${error.message}\n\n다시 시도해주세요.`);
+      alert(`분석 오류: ${error.message}\n\n다시 시도해주세요.`);
     } finally {
       stopMessageCycling();
       setIsLoading(false);
@@ -311,12 +347,17 @@ const Medicine = () => {
 
       {/* Header */}
       <header className="flex justify-end p-4 h-16 items-center sticky top-0 z-30 bg-surface/70 backdrop-blur-[12px] border-b border-surface-container/30">
-        <button 
+        <button
           onClick={() => navigate("/settings")}
           className="text-on-surface-variant p-2 rounded-full hover:bg-surface-container/50 transition-colors"
           aria-label="Settings"
         >
-          <span className="material-symbols-outlined" style={{ fontSize: "28px" }}>settings</span>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: "28px" }}
+          >
+            settings
+          </span>
         </button>
       </header>
 
@@ -328,23 +369,38 @@ const Medicine = () => {
 
         {/* Camera Lens Area */}
         <div className="flex flex-col items-center mb-12">
-          <div className="relative group cursor-pointer" onClick={handleCameraClick}>
+          <div
+            className="relative group cursor-pointer"
+            onClick={handleCameraClick}
+          >
             <div className="rotating-shadow"></div>
             <button
               aria-label="Open Camera"
               className="relative w-[210px] h-[210px] rounded-full bg-white lens-glow flex items-center justify-center overflow-hidden transition-all duration-500 hover:scale-[1.02] active:scale-95"
             >
               <div className="absolute top-4 left-10 w-16 h-8 bg-white/40 blur-xl rounded-full rotate-[-30deg] z-20"></div>
-              
+
               {previewUrl ? (
                 <>
-                  <img src={previewUrl} alt="Preview" className="w-full h-full object-cover z-10 relative rounded-full" />
-                  <div 
+                  <img
+                    src={previewUrl}
+                    alt="Preview"
+                    className="w-full h-full object-cover z-10 relative rounded-full"
+                  />
+                  <div
                     className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity z-30"
                     onClick={handleClearImage}
                   >
                     <div className="bg-error text-on-error p-3 rounded-full flex shadow-lg hover:bg-error/90 active:scale-95 transition-transform">
-                      <span className="material-symbols-outlined" style={{ fontSize: "32px", fontVariationSettings: "'FILL' 1" }}>delete</span>
+                      <span
+                        className="material-symbols-outlined"
+                        style={{
+                          fontSize: "32px",
+                          fontVariationSettings: "'FILL' 1",
+                        }}
+                      >
+                        delete
+                      </span>
                     </div>
                   </div>
                 </>
@@ -353,16 +409,21 @@ const Medicine = () => {
                   src={checkyakCamera}
                   alt="Camera"
                   className="w-[84px] h-[84px] relative z-10 opacity-90"
-                  style={{ filter: "drop-shadow(0 4px 6px rgba(173, 29, 125, 0.15))" }}
+                  style={{
+                    filter: "drop-shadow(0 4px 6px rgba(173, 29, 125, 0.15))",
+                  }}
                 />
               )}
             </button>
           </div>
-          
-          <p className="mt-5 text-[16px] font-bold text-secondary text-center drop-shadow-sm">약봉투, 약라벨, 처방전을 촬영해주세요!</p>
+
+          <p className="mt-5 text-[16px] font-bold text-secondary text-center drop-shadow-sm">
+            약봉투, 약라벨, 처방전을 촬영해주세요!
+          </p>
 
           <p className="mt-8 text-[13px] text-on-surface-variant font-medium bg-surface-container-low/50 px-5 py-2.5 rounded-full border border-surface-container">
-            <span className="text-caution mr-1.5">⚠️</span> AI 분석 결과는 다를 수 있습니다
+            <span className="text-caution mr-1.5">⚠️</span> AI 분석 결과는 다를
+            수 있습니다
           </p>
 
           <input
@@ -399,7 +460,10 @@ const Medicine = () => {
                 isListening ? "text-secondary scale-110" : "text-brand-magenta"
               } p-2 -mr-1 hover:text-secondary transition-all`}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}>
+              <span
+                className="material-symbols-outlined"
+                style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}
+              >
                 {isListening ? "graphic_eq" : "mic"}
               </span>
             </button>
@@ -419,28 +483,43 @@ const Medicine = () => {
 
         {/* Medication List Section */}
         <section className="mt-10">
-          <h2 className="text-[15px] font-bold text-on-surface mb-4">내 복용약 목록</h2>
+          <h2 className="text-[15px] font-bold text-on-surface mb-4">
+            내 복용약 목록
+          </h2>
           <div className="flex flex-wrap gap-2">
             {medicines.map((med) => (
-              <div key={med.id} className="flex items-center gap-1.5 bg-surface-container px-3.5 py-2 rounded-full border border-surface-container-highest transition-colors hover:bg-surface-container-high">
+              <div
+                key={med.id}
+                className="flex items-center gap-1.5 bg-surface-container px-3.5 py-2 rounded-full border border-surface-container-highest transition-colors hover:bg-surface-container-high"
+              >
                 <span className="text-[14px] font-medium text-on-surface truncate max-w-[120px]">
                   {med.itemName}
                 </span>
-                <button 
+                <button
                   onClick={() => handleDeleteMedicine(med.id)}
                   className="flex items-center justify-center p-0.5 rounded-full hover:bg-black/5"
                   aria-label="삭제"
                 >
-                  <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>close</span>
+                  <span
+                    className="material-symbols-outlined"
+                    style={{ fontSize: "16px" }}
+                  >
+                    close
+                  </span>
                 </button>
               </div>
             ))}
-            
-            <button 
+
+            <button
               onClick={() => navigate("/medicine/add")}
               className="flex items-center gap-1 bg-white px-3.5 py-2 rounded-full border border-dashed border-outline-variant text-on-surface-variant hover:border-secondary/50 transition-colors"
             >
-              <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>add</span>
+              <span
+                className="material-symbols-outlined"
+                style={{ fontSize: "18px" }}
+              >
+                add
+              </span>
               <span className="text-[14px] font-semibold">추가</span>
             </button>
           </div>
@@ -450,24 +529,42 @@ const Medicine = () => {
         {recentMedHistory.length > 0 && (
           <section className="mt-6">
             <h2 className="text-[15px] font-bold text-on-surface mb-3 flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>history</span>
+              <span
+                className="material-symbols-outlined text-[18px] text-secondary"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+              >
+                history
+              </span>
               최근 분석 이력
             </h2>
             <div className="flex flex-col gap-2">
               {recentMedHistory.map((item) => (
-                <div key={item.id} className="bg-surface-container-lowest rounded-2xl px-4 py-3 border border-outline-variant/20 flex flex-col gap-1">
+                <div
+                  key={item.id}
+                  className="bg-surface-container-lowest rounded-2xl px-4 py-3 border border-outline-variant/20 flex flex-col gap-1"
+                >
                   <div className="flex items-center justify-between">
                     <div className="flex flex-wrap gap-1.5">
                       {item.medicines.map((name, i) => (
-                        <span key={i} className="text-[13px] font-semibold text-on-surface bg-surface-container px-2.5 py-1 rounded-full">{name}</span>
+                        <span
+                          key={i}
+                          className="text-[13px] font-semibold text-on-surface bg-surface-container px-2.5 py-1 rounded-full"
+                        >
+                          {name}
+                        </span>
                       ))}
                     </div>
                     <span className="text-[11px] text-on-surface-variant shrink-0 ml-2">
-                      {new Date(item.createdAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' })}
+                      {new Date(item.createdAt).toLocaleDateString("ko-KR", {
+                        month: "short",
+                        day: "numeric",
+                      })}
                     </span>
                   </div>
                   {item.analysis && (
-                    <p className="text-[13px] text-on-surface-variant leading-snug line-clamp-2 mt-0.5">{item.analysis}</p>
+                    <p className="text-[13px] text-on-surface-variant leading-snug line-clamp-2 mt-0.5">
+                      {item.analysis}
+                    </p>
                   )}
                 </div>
               ))}

@@ -211,14 +211,15 @@ export const getFoodAnalysis = async (id: string) => {
 // 최근 내 음식 분석 이력 조회
 export const getMyFoodHistory = async (limit: number = 10) => {
   try {
-    const response = await apiClient.get(`/food/my-history`, { params: { limit } });
+    const response = await apiClient.get(`/food/my-history`, {
+      params: { limit },
+    });
     return response.data;
   } catch (error) {
     console.error("[API] getMyFoodHistory 에러:", error);
     return { success: true, data: [] };
   }
 };
-
 
 // ============================================
 // 약 관리 API
@@ -382,6 +383,7 @@ export const analyzeInteractionByTiming = (medicines, interactions) => {
 // 🆕 복용 중인 모든 약물 상관관계 종합 분석 (스트리밍)
 export const analyzeAllMedicinesStream = (
   callbacks: StreamingCallbacks,
+  overrideMedicineNames?: string[],
 ): { abort: () => void } => {
   console.log("[analyzeAllMedicinesStream] 함수 호출됨");
 
@@ -395,6 +397,9 @@ export const analyzeAllMedicinesStream = (
   if (userProfile && userProfile.age && userProfile.gender) {
     requestBody.age = userProfile.age;
     requestBody.gender = userProfile.gender;
+  }
+  if (overrideMedicineNames && overrideMedicineNames.length > 0) {
+    requestBody.medicineNames = overrideMedicineNames;
   }
 
   console.log("[Medicine SSE] 스트리밍 분석 요청:", { deviceId, userProfile });

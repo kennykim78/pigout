@@ -1409,17 +1409,28 @@ JSON 형식으로만 응답:
       }
 
       // 백그라운드에서 요약된 데이터 추출
-      const aiInfo = qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
+      const aiInfo =
+        qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
 
       return {
         name: medicine.name,
         dosage: medicine.dosage || "1회 분량",
         frequency: medicine.frequency || "1일 권장 횟수",
         summary: {
-          efficacy: aiInfo.efficacy || qrData.efcyQesitm?.substring(0, 150) || "정보 없음",
-          precautions: aiInfo.precautions || qrData.atpnWarnQesitm?.substring(0, 150) || qrData.atpnQesitm?.substring(0, 150) || "주의사항 확인 필요",
-          interactions: aiInfo.interactions || qrData.intrcQesitm?.substring(0, 150) || "병용 상호작용 정보 부족",
-        }
+          efficacy:
+            aiInfo.efficacy ||
+            qrData.efcyQesitm?.substring(0, 150) ||
+            "정보 없음",
+          precautions:
+            aiInfo.precautions ||
+            qrData.atpnWarnQesitm?.substring(0, 150) ||
+            qrData.atpnQesitm?.substring(0, 150) ||
+            "주의사항 확인 필요",
+          interactions:
+            aiInfo.interactions ||
+            qrData.intrcQesitm?.substring(0, 150) ||
+            "병용 상호작용 정보 부족",
+        },
       };
     });
 
@@ -1431,21 +1442,40 @@ JSON 형식으로만 응답:
         // 무시
       }
 
-      const aiInfo = qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
+      const aiInfo =
+        qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
 
       return {
         name: medicine.name,
-        efficacy: aiInfo.efficacy || qrData.efcyQesitm?.substring(0, 200) || "정보 없음",
-        usage: aiInfo.usage || qrData.useMethodQesitm?.substring(0, 100) || "정보 없음",
-        sideEffects: aiInfo.sideEffects || qrData.seQesitm?.substring(0, 100) || "정보 없음",
-        precautions: aiInfo.precautions || qrData.atpnWarnQesitm?.substring(0, 100) || qrData.atpnQesitm?.substring(0, 100) || "정보 없음",
-        interactions: aiInfo.interactions || qrData.intrcQesitm?.substring(0, 100) || "정보 없음",
-        storageMethod: aiInfo.storageMethod || qrData.depositMethodQesitm?.substring(0, 50) || "보관법 정보 없음",
+        efficacy:
+          aiInfo.efficacy ||
+          qrData.efcyQesitm?.substring(0, 200) ||
+          "정보 없음",
+        usage:
+          aiInfo.usage ||
+          qrData.useMethodQesitm?.substring(0, 100) ||
+          "정보 없음",
+        sideEffects:
+          aiInfo.sideEffects ||
+          qrData.seQesitm?.substring(0, 100) ||
+          "정보 없음",
+        precautions:
+          aiInfo.precautions ||
+          qrData.atpnWarnQesitm?.substring(0, 100) ||
+          qrData.atpnQesitm?.substring(0, 100) ||
+          "정보 없음",
+        interactions:
+          aiInfo.interactions ||
+          qrData.intrcQesitm?.substring(0, 100) ||
+          "정보 없음",
+        storageMethod:
+          aiInfo.storageMethod ||
+          qrData.depositMethodQesitm?.substring(0, 50) ||
+          "보관법 정보 없음",
         components: qrData.components || [],
-        dataCompleteness: "ai_enhanced" as const
+        dataCompleteness: "ai_enhanced" as const,
       };
     });
-
 
     console.log(`[약물 상관관계 분석] 3단계: 약물 상호작용 AI 단일 분석...`);
 
@@ -1562,8 +1592,12 @@ JSON 형식으로만 응답:
     userId: string,
     sendEvent: (event: string, data: any) => void,
     userProfile?: { age?: number; gender?: string },
+    overrideMedicineNames?: string[],
   ) {
-    console.log(`[약물 상관관계 스트리밍 분석] 사용자 ${userId} 분석 시작`);
+    const isAdHoc = overrideMedicineNames && overrideMedicineNames.length > 0;
+    console.log(
+      `[약물 상관관계 스트리밍 분석] 사용자 ${userId} 분석 시작 (${isAdHoc ? `임시 ${overrideMedicineNames.length}개` : "등록 약물"})`,
+    );
 
     // 시작 이벤트
     sendEvent("start", {
@@ -1583,15 +1617,32 @@ JSON 형식으로만 응답:
         stage: 1,
         name: "약물 목록 조회",
         status: "in-progress",
-        message: "등록된 약물 정보를 불러오는 중...",
+        message: isAdHoc
+          ? "입력된 약물 정보를 불러오는 중..."
+          : "등록된 약물 정보를 불러오는 중...",
       });
 
+      let medicines: any[];
       const client = this.supabaseService.getClient();
-      const { data: medicines } = await client
-        .from("medicine_records")
-        .select("*")
-        .eq("user_id", userId)
-        .eq("is_active", true);
+
+      if (isAdHoc) {
+        // 텍스트 입력 임시 분석: DB 조회 없이 이름만으로 분석 객체 생성
+        medicines = overrideMedicineNames.map((name, idx) => ({
+          id: `adhoc_${idx}`,
+          name,
+          dosage: "1회 분량",
+          frequency: "1일 권장 횟수",
+          qr_code_data: null,
+          is_active: true,
+        }));
+      } else {
+        const { data } = await client
+          .from("medicine_records")
+          .select("*")
+          .eq("user_id", userId)
+          .eq("is_active", true);
+        medicines = data ?? [];
+      }
 
       if (!medicines || medicines.length === 0) {
         sendEvent("stage", {
@@ -1612,12 +1663,14 @@ JSON 형식으로만 응답:
         message: `${medicines.length}개 약물 조회 완료`,
       });
 
-      // 2단계: 캐시 확인
+      // 2단계: 캐시 확인 (임시 분석은 캐시 스킵)
       sendEvent("stage", {
         stage: 2,
         name: "캐시 확인",
         status: "in-progress",
-        message: "이전 분석 결과를 확인하는 중...",
+        message: isAdHoc
+          ? "임시 분석 - 캐시 미사용"
+          : "이전 분석 결과를 확인하는 중...",
       });
 
       // 캐시 키 생성: 약품 ID 정렬 + 연령대(10세 단위) + 성별
@@ -1642,22 +1695,26 @@ JSON 형식으로만 응답:
       const genderStr = userProfile?.gender || "none";
       const cacheKey = `${medicineIds}_${ageGroup}_${genderStr}`;
 
-      console.log(
-        `[약물 분석 캐시] 캐시 키: ${cacheKey} (연령대: ${ageGroup})`,
-      );
+      // 임시 분석(ad-hoc)은 캐시 조회/저장 스킵
+      let cachedAnalysis: any = null;
+      if (!isAdHoc) {
+        console.log(
+          `[약물 분석 캐시] 캐시 키: ${cacheKey} (연령대: ${ageGroup})`,
+        );
 
-      // 캐시된 분석 결과 조회
-      const { data: cachedAnalysis } = await client
-        .from("medicine_analysis_cache")
-        .select("*")
-        .eq("cache_key", cacheKey)
-        .gte(
-          "created_at",
-          new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
-        ) // 90일 이내
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .single();
+        const { data } = await client
+          .from("medicine_analysis_cache")
+          .select("*")
+          .eq("cache_key", cacheKey)
+          .gte(
+            "created_at",
+            new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
+          ) // 90일 이내
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .single();
+        cachedAnalysis = data;
+      }
 
       if (cachedAnalysis) {
         console.log(`[약물 분석 캐시] 캐시 적중! 저장된 결과 반환`);
@@ -1698,45 +1755,80 @@ JSON 형식으로만 응답:
       const drugDetails = medicines.map((medicine: any) => {
         let qrData: any = {};
         try {
-          qrData = medicine.qr_code_data ? JSON.parse(medicine.qr_code_data) : {};
+          qrData = medicine.qr_code_data
+            ? JSON.parse(medicine.qr_code_data)
+            : {};
         } catch (e) {
           // 무시
         }
 
-        const aiInfo = qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
+        const aiInfo =
+          qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
 
         return {
           name: medicine.name,
           dosage: medicine.dosage || "1회 분량",
           frequency: medicine.frequency || "1일 권장 횟수",
           summary: {
-            efficacy: aiInfo.efficacy || qrData.efcyQesitm?.substring(0, 150) || "정보 없음",
-            precautions: aiInfo.precautions || qrData.atpnWarnQesitm?.substring(0, 150) || qrData.atpnQesitm?.substring(0, 150) || "주의사항 확인 필요",
-            interactions: aiInfo.interactions || qrData.intrcQesitm?.substring(0, 150) || "병용 상호작용 정보 부족",
-          }
+            efficacy:
+              aiInfo.efficacy ||
+              qrData.efcyQesitm?.substring(0, 150) ||
+              "정보 없음",
+            precautions:
+              aiInfo.precautions ||
+              qrData.atpnWarnQesitm?.substring(0, 150) ||
+              qrData.atpnQesitm?.substring(0, 150) ||
+              "주의사항 확인 필요",
+            interactions:
+              aiInfo.interactions ||
+              qrData.intrcQesitm?.substring(0, 150) ||
+              "병용 상호작용 정보 부족",
+          },
         };
       });
 
       const analyzedMedicineInfo = medicines.map((medicine: any) => {
         let qrData: any = {};
         try {
-          qrData = medicine.qr_code_data ? JSON.parse(medicine.qr_code_data) : {};
+          qrData = medicine.qr_code_data
+            ? JSON.parse(medicine.qr_code_data)
+            : {};
         } catch (e) {
           // 무시
         }
 
-        const aiInfo = qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
+        const aiInfo =
+          qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
 
         return {
           name: medicine.name,
-          efficacy: aiInfo.efficacy || qrData.efcyQesitm?.substring(0, 200) || "정보 없음",
-          usage: aiInfo.usage || qrData.useMethodQesitm?.substring(0, 100) || "정보 없음",
-          sideEffects: aiInfo.sideEffects || qrData.seQesitm?.substring(0, 100) || "정보 없음",
-          precautions: aiInfo.precautions || qrData.atpnWarnQesitm?.substring(0, 100) || qrData.atpnQesitm?.substring(0, 100) || "정보 없음",
-          interactions: aiInfo.interactions || qrData.intrcQesitm?.substring(0, 100) || "정보 없음",
-          storageMethod: aiInfo.storageMethod || qrData.depositMethodQesitm?.substring(0, 50) || "보관법 정보 없음",
+          efficacy:
+            aiInfo.efficacy ||
+            qrData.efcyQesitm?.substring(0, 200) ||
+            "정보 없음",
+          usage:
+            aiInfo.usage ||
+            qrData.useMethodQesitm?.substring(0, 100) ||
+            "정보 없음",
+          sideEffects:
+            aiInfo.sideEffects ||
+            qrData.seQesitm?.substring(0, 100) ||
+            "정보 없음",
+          precautions:
+            aiInfo.precautions ||
+            qrData.atpnWarnQesitm?.substring(0, 100) ||
+            qrData.atpnQesitm?.substring(0, 100) ||
+            "정보 없음",
+          interactions:
+            aiInfo.interactions ||
+            qrData.intrcQesitm?.substring(0, 100) ||
+            "정보 없음",
+          storageMethod:
+            aiInfo.storageMethod ||
+            qrData.depositMethodQesitm?.substring(0, 50) ||
+            "보관법 정보 없음",
           components: qrData.components || [],
-          dataCompleteness: "ai_enhanced" as const
+          dataCompleteness: "ai_enhanced" as const,
         };
       });
 
@@ -1841,114 +1933,118 @@ JSON 형식으로만 응답:
         ],
       };
 
-      // 🆕 섹션별 글로벌 캐시 저장 (비동기)
+      // 🆕 섹션별 글로벌 캐시 저장 (비동기) - 임시 분석은 스킵
       const medicineNames = medicines.map((m) => m.name);
       const sectionConditions = { ageGroup, gender: genderStr };
       const dataSources = ["식품의약품안전처 e약은요 API", "Gemini AI 분석"];
 
-      // 1. 안전도 (약물 조합만)
-      this.supabaseService
-        .saveMedicineSectionCache(
-          "safety",
-          medicineNames,
-          {},
-          {
-            overallSafety: analysisResult.overallSafety,
-            overallScore: analysisResult.overallScore,
-            scoreReason: analysisResult.scoreReason,
-          },
-          dataSources,
-        )
-        .catch((e) =>
-          console.warn("[MedicineSectionCache] safety 저장 실패:", e.message),
-        );
+      if (!isAdHoc) {
+        // 1. 안전도 (약물 조합만)
+        this.supabaseService
+          .saveMedicineSectionCache(
+            "safety",
+            medicineNames,
+            {},
+            {
+              overallSafety: analysisResult.overallSafety,
+              overallScore: analysisResult.overallScore,
+              scoreReason: analysisResult.scoreReason,
+            },
+            dataSources,
+          )
+          .catch((e) =>
+            console.warn("[MedicineSectionCache] safety 저장 실패:", e.message),
+          );
 
-      // 2. 상호작용 (약물 조합만)
-      this.supabaseService
-        .saveMedicineSectionCache(
-          "interactions",
-          medicineNames,
-          {},
-          {
-            keyInteractions: analysisResult.keyInteractions || [],
-            dangerousCombinations: analysisResult.dangerousCombinations || [],
-            cautionCombinations: analysisResult.cautionCombinations || [],
-            synergisticEffects: analysisResult.synergisticEffects || [],
-          },
-          dataSources,
-        )
-        .catch((e) =>
-          console.warn(
-            "[MedicineSectionCache] interactions 저장 실패:",
-            e.message,
-          ),
-        );
+        // 2. 상호작용 (약물 조합만)
+        this.supabaseService
+          .saveMedicineSectionCache(
+            "interactions",
+            medicineNames,
+            {},
+            {
+              keyInteractions: analysisResult.keyInteractions || [],
+              dangerousCombinations: analysisResult.dangerousCombinations || [],
+              cautionCombinations: analysisResult.cautionCombinations || [],
+              synergisticEffects: analysisResult.synergisticEffects || [],
+            },
+            dataSources,
+          )
+          .catch((e) =>
+            console.warn(
+              "[MedicineSectionCache] interactions 저장 실패:",
+              e.message,
+            ),
+          );
 
-      // 3. 복용 가이드 (약물 + 연령대)
-      this.supabaseService
-        .saveMedicineSectionCache(
-          "guide",
-          medicineNames,
-          { ageGroup },
-          {
-            actionGuide: analysisResult.actionGuide || [],
-          },
-          dataSources,
-        )
-        .catch((e) =>
-          console.warn("[MedicineSectionCache] guide 저장 실패:", e.message),
-        );
+        // 3. 복용 가이드 (약물 + 연령대)
+        this.supabaseService
+          .saveMedicineSectionCache(
+            "guide",
+            medicineNames,
+            { ageGroup },
+            {
+              actionGuide: analysisResult.actionGuide || [],
+            },
+            dataSources,
+          )
+          .catch((e) =>
+            console.warn("[MedicineSectionCache] guide 저장 실패:", e.message),
+          );
 
-      // 4. 대안 추천 (약물 + 연령대)
-      this.supabaseService
-        .saveMedicineSectionCache(
-          "alternatives",
-          medicineNames,
-          { ageGroup },
-          {
-            alternatives: analysisResult.alternatives || [],
-          },
-          dataSources,
-        )
-        .catch((e) =>
-          console.warn(
-            "[MedicineSectionCache] alternatives 저장 실패:",
-            e.message,
-          ),
-        );
+        // 4. 대안 추천 (약물 + 연령대)
+        this.supabaseService
+          .saveMedicineSectionCache(
+            "alternatives",
+            medicineNames,
+            { ageGroup },
+            {
+              alternatives: analysisResult.alternatives || [],
+            },
+            dataSources,
+          )
+          .catch((e) =>
+            console.warn(
+              "[MedicineSectionCache] alternatives 저장 실패:",
+              e.message,
+            ),
+          );
 
-      // 5. 한줄 요약 (약물 + 연령대 + 성별)
-      this.supabaseService
-        .saveMedicineSectionCache(
-          "summary",
-          medicineNames,
-          sectionConditions,
-          {
-            actionSummary: analysisResult.actionSummary,
-            summary: analysisResult.summary,
-          },
-          dataSources,
-        )
-        .catch((e) =>
-          console.warn("[MedicineSectionCache] summary 저장 실패:", e.message),
-        );
+        // 5. 한줄 요약 (약물 + 연령대 + 성별)
+        this.supabaseService
+          .saveMedicineSectionCache(
+            "summary",
+            medicineNames,
+            sectionConditions,
+            {
+              actionSummary: analysisResult.actionSummary,
+              summary: analysisResult.summary,
+            },
+            dataSources,
+          )
+          .catch((e) =>
+            console.warn(
+              "[MedicineSectionCache] summary 저장 실패:",
+              e.message,
+            ),
+          );
 
-      // 기존 전체 분석 결과 캐시 저장 (연령대로 저장) - 호환성 유지
-      try {
-        await client.from("medicine_analysis_cache").insert({
-          cache_key: cacheKey,
-          user_id: userId,
-          medicine_ids: medicineIds,
-          age: userProfile?.age, // 원래 나이도 참고용으로 저장
-          gender: userProfile?.gender,
-          analysis_result: finalResult,
-          created_at: new Date().toISOString(),
-        });
-        console.log(`[약물 분석 캐시] 결과 저장 완료 (연령대: ${ageGroup})`);
-      } catch (cacheError) {
-        console.error(`[약물 분석 캐시] 저장 실패:`, cacheError);
-        // 캐시 저장 실패해도 결과는 반환
-      }
+        // 기존 전체 분석 결과 캐시 저장 (연령대로 저장) - 호환성 유지
+        try {
+          await client.from("medicine_analysis_cache").insert({
+            cache_key: cacheKey,
+            user_id: userId,
+            medicine_ids: medicineIds,
+            age: userProfile?.age,
+            gender: userProfile?.gender,
+            analysis_result: finalResult,
+            created_at: new Date().toISOString(),
+          });
+          console.log(`[약물 분석 캐시] 결과 저장 완료 (연령대: ${ageGroup})`);
+        } catch (cacheError) {
+          console.error(`[약물 분석 캐시] 저장 실패:`, cacheError);
+        }
+      } // end if (!isAdHoc)
 
       // 최종 결과 전송
       sendEvent("result", {

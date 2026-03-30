@@ -16,26 +16,35 @@ const MOCK_MED_DATA = {
   analysis: {
     overallSafety: "caution",
     overallScore: 72,
-    scoreReason: "두 약물 혼합 시 혈당 저하 위험이 평소보다 약간 상승할 수 있습니다.",
+    scoreReason:
+      "두 약물 혼합 시 혈당 저하 위험이 평소보다 약간 상승할 수 있습니다.",
     keyInteractions: [
       {
         type: "caution",
         icon: "⚠️",
         drugs: ["메트포르민", "아스피린"],
-        description: "공복 섭취 시 위장 점막 자극을 유발할 수 있으니 신경써주세요.",
+        description:
+          "공복 섭취 시 위장 점막 자극을 유발할 수 있으니 신경써주세요.",
         riskLevel: "주의",
-      }
+      },
     ],
     actionGuide: [
-      { time: "아침 (식사 직후)", desc: "위장 장애 최소화를 위해 식후 바로 드세요." },
-      { time: "저녁 (식사 후)", desc: "심혈관 보호 효과를 위해 꾸준히 복용 제안" }
+      {
+        time: "아침 (식사 직후)",
+        desc: "위장 장애 최소화를 위해 식후 바로 드세요.",
+      },
+      {
+        time: "저녁 (식사 후)",
+        desc: "심혈관 보호 효과를 위해 꾸준히 복용 제안",
+      },
     ],
-    summary: "현재 복용 용량은 안전 범위 내에 있으나, 임의로 용량을 조절하지 마시고 이상 증상시 의사와 상담하세요.",
+    summary:
+      "현재 복용 용량은 안전 범위 내에 있으나, 임의로 용량을 조절하지 마시고 이상 증상시 의사와 상담하세요.",
     foodGuide: {
       recommend: "충분한 수분",
-      caution: "알코올, 과도한 당분"
-    }
-  }
+      caution: "알코올, 과도한 당분",
+    },
+  },
 };
 
 const MedicineAnalysis = () => {
@@ -49,7 +58,7 @@ const MedicineAnalysis = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [sharePreviewUrl, setSharePreviewUrl] = useState(null);
   const [shareBlob, setShareBlob] = useState(null);
-  
+
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamProgress, setStreamProgress] = useState(0);
   const [streamError, setStreamError] = useState(null);
@@ -60,63 +69,71 @@ const MedicineAnalysis = () => {
     { stage: 4, name: "결과 종합", status: "pending" },
   ]);
 
-  const startStreamingAnalysis = async () => {
+  const startStreamingAnalysis = async (overrideNames) => {
     setIsStreaming(true);
     setStreamError(null);
 
-    const { abort } = analyzeAllMedicinesStream({
-      onStart: () => setStreamProgress(10),
-      onStage: (data) => {
-        setStreamingStages((prev) =>
-          prev.map((s) =>
-            s.stage === data.stage
-              ? { ...s, status: data.status, message: data.message }
-              : s.stage < data.stage
-                ? { ...s, status: "complete" }
-                : s
-          )
-        );
-        const progress = Math.min(20 + data.stage * 15, 90);
-        setStreamProgress(progress);
-      },
-      onPartial: (data) => {
-        setAnalysisResult((prev) => {
-          const updated = { ...prev };
-          const analysis = { ...(prev.analysis || {}) };
+    const { abort } = analyzeAllMedicinesStream(
+      {
+        onStart: () => setStreamProgress(10),
+        onStage: (data) => {
+          setStreamingStages((prev) =>
+            prev.map((s) =>
+              s.stage === data.stage
+                ? { ...s, status: data.status, message: data.message }
+                : s.stage < data.stage
+                  ? { ...s, status: "complete" }
+                  : s,
+            ),
+          );
+          const progress = Math.min(20 + data.stage * 15, 90);
+          setStreamProgress(progress);
+        },
+        onPartial: (data) => {
+          setAnalysisResult((prev) => {
+            const updated = { ...prev };
+            const analysis = { ...(prev.analysis || {}) };
 
-          switch (data.type) {
-            case "safety":
-              analysis.overallSafety = data.data.overallSafety || analysis.overallSafety;
-              analysis.overallScore = data.data.overallScore || analysis.overallScore;
-              analysis.scoreReason = data.data.scoreReason || analysis.scoreReason;
-              break;
-            case "interactions":
-              analysis.keyInteractions = data.data.keyInteractions || analysis.keyInteractions;
-              break;
-            case "guide":
-              analysis.actionGuide = data.data.actionGuide || analysis.actionGuide;
-              break;
-            case "summary":
-              analysis.summary = data.data.summary || analysis.summary;
-              break;
+            switch (data.type) {
+              case "safety":
+                analysis.overallSafety =
+                  data.data.overallSafety || analysis.overallSafety;
+                analysis.overallScore =
+                  data.data.overallScore || analysis.overallScore;
+                analysis.scoreReason =
+                  data.data.scoreReason || analysis.scoreReason;
+                break;
+              case "interactions":
+                analysis.keyInteractions =
+                  data.data.keyInteractions || analysis.keyInteractions;
+                break;
+              case "guide":
+                analysis.actionGuide =
+                  data.data.actionGuide || analysis.actionGuide;
+                break;
+              case "summary":
+                analysis.summary = data.data.summary || analysis.summary;
+                break;
+            }
+            updated.analysis = analysis;
+            return updated;
+          });
+        },
+        onResult: (data) => {
+          if (data.success && data.data) {
+            setAnalysisResult(data.data);
           }
-          updated.analysis = analysis;
-          return updated;
-        });
+          setStreamProgress(100);
+          setIsStreaming(false);
+        },
+        onError: (error) => {
+          setStreamError(error.message);
+          setIsStreaming(false);
+        },
+        onComplete: () => setIsStreaming(false),
       },
-      onResult: (data) => {
-        if (data.success && data.data) {
-          setAnalysisResult(data.data);
-        }
-        setStreamProgress(100);
-        setIsStreaming(false);
-      },
-      onError: (error) => {
-        setStreamError(error.message);
-        setIsStreaming(false);
-      },
-      onComplete: () => setIsStreaming(false),
-    });
+      overrideNames,
+    );
 
     abortRef.current = abort;
   };
@@ -132,19 +149,28 @@ const MedicineAnalysis = () => {
     }
 
     if (location.state?.analysisResult) {
-       setAnalysisResult(location.state.analysisResult);
-       setMedicines(location.state.medicines || []);
-       return;
+      setAnalysisResult(location.state.analysisResult);
+      setMedicines(location.state.medicines || []);
+      return;
     }
 
     const savedMedicines = location.state?.medicines;
     if (savedMedicines && savedMedicines.length > 0) {
       setMedicines(savedMedicines);
-      startStreamingAnalysis();
+      // 텍스트 입력 약물인 경우 이름을 overrideMedicineNames로 전달
+      const overrideNames = savedMedicines
+        .map(
+          (m) =>
+            m.apiMatch?.itemName || m.detectedName || m.name || m.item_name,
+        )
+        .filter(Boolean);
+      startStreamingAnalysis(
+        overrideNames.length > 0 ? overrideNames : undefined,
+      );
     } else {
       navigate(-1);
     }
-    
+
     return () => {
       if (abortRef.current) abortRef.current();
     };
@@ -153,22 +179,41 @@ const MedicineAnalysis = () => {
   const handleShare = async () => {
     if (!resultRef.current) return;
     try {
-      const canvas = await html2canvas(resultRef.current, { scale: 2, useCORS: true, backgroundColor: "#f6f3f2" });
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      const canvas = await html2canvas(resultRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#f6f3f2",
+      });
+      const blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, "image/png"),
+      );
       setShareBlob(blob);
       setSharePreviewUrl(URL.createObjectURL(blob));
       setShowShareModal(true);
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const handleShareOther = async () => {
     if (!shareBlob) return;
-    const file = new File([shareBlob], 'medicine_detail.png', { type: 'image/png' });
+    const file = new File([shareBlob], "medicine_detail.png", {
+      type: "image/png",
+    });
     try {
-      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ title: `[체체크] 약 상세 분석`, files: [file] });
+      if (
+        navigator.share &&
+        navigator.canShare &&
+        navigator.canShare({ files: [file] })
+      ) {
+        await navigator.share({
+          title: `[체체크] 약 상세 분석`,
+          files: [file],
+        });
       } else handleSaveImage();
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      console.error(e);
+    }
     setShowShareModal(false);
   };
 
@@ -176,29 +221,44 @@ const MedicineAnalysis = () => {
     if (!shareBlob) return;
     const url = URL.createObjectURL(shareBlob);
     const a = document.createElement("a");
-    a.href = url; a.download = `체체크_약상세분석.png`;
-    document.body.appendChild(a); a.click();
-    document.body.removeChild(a); URL.revokeObjectURL(url);
+    a.href = url;
+    a.download = `체체크_약상세분석.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
     setShowShareModal(false);
   };
 
   const aData = analysisResult.analysis || {};
   const isDanger = aData.overallSafety === "danger";
   const isCaution = aData.overallSafety === "caution";
-  const radarColor = isDanger ? "#ba1a1a" : (isCaution ? "#FF8F00" : "#22c55e");
-  
+  const radarColor = isDanger ? "#ba1a1a" : isCaution ? "#FF8F00" : "#22c55e";
+
   const interactionList = aData.keyInteractions || [];
-  
+
   return (
     <div className="bg-surface-container-low text-on-surface min-h-screen pb-12 font-body">
       {/* Header */}
       <header className="bg-surface/70 backdrop-blur-md sticky top-0 z-50 flex justify-between items-center px-6 py-4 w-full h-[72px]">
-        <button onClick={() => navigate(-1)} className="hover:bg-surface-variant transition-colors active:scale-95 duration-200 p-2 rounded-full flex items-center justify-center">
-          <span className="material-symbols-outlined text-primary text-[28px]">arrow_back</span>
+        <button
+          onClick={() => navigate(-1)}
+          className="hover:bg-surface-variant transition-colors active:scale-95 duration-200 p-2 rounded-full flex items-center justify-center"
+        >
+          <span className="material-symbols-outlined text-primary text-[28px]">
+            arrow_back
+          </span>
         </button>
-        <h1 className="font-headline text-[24px] font-bold text-on-surface">상세 분석</h1>
-        <button onClick={handleShare} className="hover:bg-surface-variant transition-colors active:scale-95 duration-200 p-2 rounded-full flex items-center justify-center">
-          <span className="material-symbols-outlined text-primary text-[28px]">share</span>
+        <h1 className="font-headline text-[24px] font-bold text-on-surface">
+          상세 분석
+        </h1>
+        <button
+          onClick={handleShare}
+          className="hover:bg-surface-variant transition-colors active:scale-95 duration-200 p-2 rounded-full flex items-center justify-center"
+        >
+          <span className="material-symbols-outlined text-primary text-[28px]">
+            share
+          </span>
         </button>
       </header>
 
@@ -214,25 +274,45 @@ const MedicineAnalysis = () => {
       {/* Error State */}
       {streamError && (
         <div className="p-6 m-4 bg-error-container text-on-error-container rounded-2xl flex flex-col items-center gap-4">
-          <p className="font-bold whitespace-pre-line text-center">{streamError}</p>
-          <button onClick={() => startStreamingAnalysis()} className="px-6 py-2 bg-error text-on-error rounded-full font-bold">다시 시도</button>
+          <p className="font-bold whitespace-pre-line text-center">
+            {streamError}
+          </p>
+          <button
+            onClick={() => startStreamingAnalysis()}
+            className="px-6 py-2 bg-error text-on-error rounded-full font-bold"
+          >
+            다시 시도
+          </button>
         </div>
       )}
 
       {/* Main Content */}
       {!isStreaming && aData && (
         <main className="max-w-md mx-auto px-5 pt-4 space-y-6">
-          
           {/* Medicine Pills Chips */}
           <section className="flex flex-wrap gap-2 mb-2">
             {medicines.map((med, idx) => {
-               const name = med.apiMatch?.itemName || med.itemName || med.item_name || med.detectedName;
-               return (
-                  <div key={idx} className="flex items-center gap-2 bg-surface-container-lowest px-4 py-3 rounded-full shadow-sm border border-outline-variant/30">
-                    <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>pill</span>
-                    <span className="font-bold text-on-surface text-[16px] max-w-[120px] truncate">{name}</span>
-                  </div>
-               )
+              const name =
+                med.apiMatch?.itemName ||
+                med.itemName ||
+                med.item_name ||
+                med.detectedName;
+              return (
+                <div
+                  key={idx}
+                  className="flex items-center gap-2 bg-surface-container-lowest px-4 py-3 rounded-full shadow-sm border border-outline-variant/30"
+                >
+                  <span
+                    className="material-symbols-outlined text-secondary"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                  >
+                    pill
+                  </span>
+                  <span className="font-bold text-on-surface text-[16px] max-w-[120px] truncate">
+                    {name}
+                  </span>
+                </div>
+              );
             })}
           </section>
 
@@ -240,35 +320,89 @@ const MedicineAnalysis = () => {
           <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30 overflow-hidden">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-2xl">💊</span>
-              <h2 className="text-[20px] font-extrabold text-on-surface font-headline">약물 상호작용 레이더</h2>
+              <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
+                약물 상호작용 레이더
+              </h2>
             </div>
-            
+
             <div className="relative flex justify-center items-center py-6">
               <svg className="w-full max-w-[220px]" viewBox="0 0 200 200">
-                <circle cx="100" cy="100" fill="none" r="80" stroke="#EAE7E7" strokeWidth="1"></circle>
-                <circle cx="100" cy="100" fill="none" r="55" stroke="#EAE7E7" strokeWidth="1"></circle>
-                <circle cx="100" cy="100" fill="none" r="30" stroke="#EAE7E7" strokeWidth="1"></circle>
-                <path d="M100 20 L100 180 M20 100 L180 100 M45 45 L155 155 M45 155 L155 45" stroke="#EAE7E7" strokeWidth="1"></path>
+                <circle
+                  cx="100"
+                  cy="100"
+                  fill="none"
+                  r="80"
+                  stroke="#EAE7E7"
+                  strokeWidth="1"
+                ></circle>
+                <circle
+                  cx="100"
+                  cy="100"
+                  fill="none"
+                  r="55"
+                  stroke="#EAE7E7"
+                  strokeWidth="1"
+                ></circle>
+                <circle
+                  cx="100"
+                  cy="100"
+                  fill="none"
+                  r="30"
+                  stroke="#EAE7E7"
+                  strokeWidth="1"
+                ></circle>
+                <path
+                  d="M100 20 L100 180 M20 100 L180 100 M45 45 L155 155 M45 155 L155 45"
+                  stroke="#EAE7E7"
+                  strokeWidth="1"
+                ></path>
                 {/* Dynamic Polygon based on safety */}
                 {isDanger ? (
-                   <path d="M100 20 L180 80 L140 160 L60 160 L20 80 Z" fill={radarColor} fillOpacity="0.3" stroke={radarColor} strokeWidth="3"></path>
+                  <path
+                    d="M100 20 L180 80 L140 160 L60 160 L20 80 Z"
+                    fill={radarColor}
+                    fillOpacity="0.3"
+                    stroke={radarColor}
+                    strokeWidth="3"
+                  ></path>
                 ) : isCaution ? (
-                   <path d="M100 40 L160 85 L140 150 L60 145 L40 90 Z" fill={radarColor} fillOpacity="0.2" stroke={radarColor} strokeWidth="3"></path>
+                  <path
+                    d="M100 40 L160 85 L140 150 L60 145 L40 90 Z"
+                    fill={radarColor}
+                    fillOpacity="0.2"
+                    stroke={radarColor}
+                    strokeWidth="3"
+                  ></path>
                 ) : (
-                   <path d="M100 60 L140 95 L120 140 L80 135 L60 95 Z" fill={radarColor} fillOpacity="0.2" stroke={radarColor} strokeWidth="3"></path>
+                  <path
+                    d="M100 60 L140 95 L120 140 L80 135 L60 95 Z"
+                    fill={radarColor}
+                    fillOpacity="0.2"
+                    stroke={radarColor}
+                    strokeWidth="3"
+                  ></path>
                 )}
               </svg>
               <div className="absolute inset-0 flex flex-col justify-between p-1 pointer-events-none">
-                <span className="text-center text-[11px] font-bold text-on-surface-variant">독성</span>
+                <span className="text-center text-[11px] font-bold text-on-surface-variant">
+                  독성
+                </span>
                 <div className="flex justify-between w-full px-2">
-                  <span className="text-[11px] font-bold text-on-surface-variant">대사율</span>
-                  <span className="text-[11px] font-bold text-on-surface-variant">흡수속도</span>
+                  <span className="text-[11px] font-bold text-on-surface-variant">
+                    대사율
+                  </span>
+                  <span className="text-[11px] font-bold text-on-surface-variant">
+                    흡수속도
+                  </span>
                 </div>
-                <span className="text-center text-[11px] font-bold text-on-surface-variant">부작용</span>
+                <span className="text-center text-[11px] font-bold text-on-surface-variant">
+                  부작용
+                </span>
               </div>
             </div>
             <p className="text-[16px] text-on-surface-variant mt-2 text-center font-medium leading-relaxed">
-              {aData.scoreReason || "특별한 위험 상호작용이 감지되지 않았습니다."}
+              {aData.scoreReason ||
+                "특별한 위험 상호작용이 감지되지 않았습니다."}
             </p>
           </section>
 
@@ -277,18 +411,31 @@ const MedicineAnalysis = () => {
             <section className="space-y-4">
               <div className="flex items-center gap-2 px-1">
                 <span className="text-2xl">⚠️</span>
-                <h2 className="text-[20px] font-extrabold text-on-surface font-headline">성분 조합 분석</h2>
+                <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
+                  성분 조합 분석
+                </h2>
               </div>
               <div className="grid grid-cols-1 gap-3">
                 {interactionList.map((interaction, idx) => (
-                  <div key={idx} className={`bg-surface-container-lowest p-5 rounded-[20px] shadow-sm border border-outline-variant/30 border-l-8 ${interaction.type === "danger" ? "border-l-error" : "border-l-[#FF8F00]"}`}>
+                  <div
+                    key={idx}
+                    className={`bg-surface-container-lowest p-5 rounded-[20px] shadow-sm border border-outline-variant/30 border-l-8 ${interaction.type === "danger" ? "border-l-error" : "border-l-[#FF8F00]"}`}
+                  >
                     <div className="flex justify-between items-start mb-3">
-                      <h3 className="text-[17px] font-bold text-on-surface max-w-[70%] break-keep">{interaction.drugs?.join(" + ") || "조합 주의"}</h3>
-                      <span className={`px-3 py-1 rounded-full text-[13px] font-bold ${interaction.type === "danger" ? "bg-error-container text-on-error-container" : "bg-[#FFF8E1] text-[#F57F17]"}`}>
-                        위험도: {interaction.riskLevel || (interaction.type === "danger" ? "높음" : "보통")}
+                      <h3 className="text-[17px] font-bold text-on-surface max-w-[70%] break-keep">
+                        {interaction.drugs?.join(" + ") || "조합 주의"}
+                      </h3>
+                      <span
+                        className={`px-3 py-1 rounded-full text-[13px] font-bold ${interaction.type === "danger" ? "bg-error-container text-on-error-container" : "bg-[#FFF8E1] text-[#F57F17]"}`}
+                      >
+                        위험도:{" "}
+                        {interaction.riskLevel ||
+                          (interaction.type === "danger" ? "높음" : "보통")}
                       </span>
                     </div>
-                    <p className="text-[15px] text-on-surface-variant font-medium leading-relaxed">{interaction.description}</p>
+                    <p className="text-[15px] text-on-surface-variant font-medium leading-relaxed">
+                      {interaction.description}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -297,51 +444,73 @@ const MedicineAnalysis = () => {
 
           {/* 3. Interaction Network (Simplified visual if needed, skip if empty) */}
           {interactionList.length > 0 && (
-             <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
-               <div className="flex items-center gap-2 mb-6">
-                 <span className="text-2xl">🕸️</span>
-                 <h2 className="text-[20px] font-extrabold text-on-surface font-headline">주의 구간</h2>
-               </div>
-               <div className="flex justify-around items-center py-4 relative">
-                 <div className="w-16 h-16 rounded-full bg-secondary-fixed flex items-center justify-center z-10 shadow-sm border border-outline-variant/50">
-                   <span className="material-symbols-outlined text-secondary text-[28px]">medical_services</span>
-                 </div>
-                 <div className="absolute h-1.5 w-1/2 bg-gradient-to-r from-[#FF8F00] to-error rounded-full opacity-60"></div>
-                 <div className="w-16 h-16 rounded-full bg-error-container flex items-center justify-center z-10 shadow-sm border border-error/20">
-                   <span className="material-symbols-outlined text-error text-[28px]">warning</span>
-                 </div>
-               </div>
-               <div className="text-center space-y-1 mt-4">
-                 <div className="text-[16px] font-bold text-on-surface">의약품 간 병용 주의</div>
-                 <div className="text-[14px] font-medium text-on-surface-variant text-balance">전문가 상담 없이 임의로 혼합 복용하지 마세요</div>
-               </div>
-             </section>
+            <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
+              <div className="flex items-center gap-2 mb-6">
+                <span className="text-2xl">🕸️</span>
+                <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
+                  주의 구간
+                </h2>
+              </div>
+              <div className="flex justify-around items-center py-4 relative">
+                <div className="w-16 h-16 rounded-full bg-secondary-fixed flex items-center justify-center z-10 shadow-sm border border-outline-variant/50">
+                  <span className="material-symbols-outlined text-secondary text-[28px]">
+                    medical_services
+                  </span>
+                </div>
+                <div className="absolute h-1.5 w-1/2 bg-gradient-to-r from-[#FF8F00] to-error rounded-full opacity-60"></div>
+                <div className="w-16 h-16 rounded-full bg-error-container flex items-center justify-center z-10 shadow-sm border border-error/20">
+                  <span className="material-symbols-outlined text-error text-[28px]">
+                    warning
+                  </span>
+                </div>
+              </div>
+              <div className="text-center space-y-1 mt-4">
+                <div className="text-[16px] font-bold text-on-surface">
+                  의약품 간 병용 주의
+                </div>
+                <div className="text-[14px] font-medium text-on-surface-variant text-balance">
+                  전문가 상담 없이 임의로 혼합 복용하지 마세요
+                </div>
+              </div>
+            </section>
           )}
 
           {/* 4. Dosage Timing Guide */}
           <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
             <div className="flex items-center gap-2 mb-6">
               <span className="text-2xl">⏰</span>
-              <h2 className="text-[20px] font-extrabold text-on-surface font-headline">복용 타이밍 건의</h2>
+              <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
+                복용 타이밍 건의
+              </h2>
             </div>
             <div className="space-y-6">
               {aData.actionGuide && aData.actionGuide.length > 0 ? (
-                 aData.actionGuide.map((guide, idx) => (
-                    <div key={idx} className="flex gap-4">
-                      <div className="flex flex-col items-center">
-                        <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-1">
-                          <span className="material-symbols-outlined text-primary text-[24px]">schedule</span>
-                        </div>
-                        {idx !== aData.actionGuide.length -1 && <div className="h-full w-1 bg-surface-container rounded-full min-h-[40px]"></div>}
+                aData.actionGuide.map((guide, idx) => (
+                  <div key={idx} className="flex gap-4">
+                    <div className="flex flex-col items-center">
+                      <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-1">
+                        <span className="material-symbols-outlined text-primary text-[24px]">
+                          schedule
+                        </span>
                       </div>
-                      <div className="pt-2 pb-4">
-                        <div className="text-[16px] font-bold text-on-surface mb-1">{guide.type === 'timing' ? '시간 가이드' : '복용 팁'}</div>
-                        <div className="text-[15px] font-medium text-on-surface-variant leading-relaxed">{guide.action || guide.desc}</div>
+                      {idx !== aData.actionGuide.length - 1 && (
+                        <div className="h-full w-1 bg-surface-container rounded-full min-h-[40px]"></div>
+                      )}
+                    </div>
+                    <div className="pt-2 pb-4">
+                      <div className="text-[16px] font-bold text-on-surface mb-1">
+                        {guide.type === "timing" ? "시간 가이드" : "복용 팁"}
+                      </div>
+                      <div className="text-[15px] font-medium text-on-surface-variant leading-relaxed">
+                        {guide.action || guide.desc}
                       </div>
                     </div>
-                 ))
+                  </div>
+                ))
               ) : (
-                <p className="text-center text-on-surface-variant text-sm py-2">특별한 복용 가이드가 제공되지 않았습니다.</p>
+                <p className="text-center text-on-surface-variant text-sm py-2">
+                  특별한 복용 가이드가 제공되지 않았습니다.
+                </p>
               )}
             </div>
           </section>
@@ -350,7 +519,9 @@ const MedicineAnalysis = () => {
           <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-2xl">⚖️</span>
-              <h2 className="text-[20px] font-extrabold text-on-surface font-headline">최종 요약 판단</h2>
+              <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
+                최종 요약 판단
+              </h2>
             </div>
             <p className="text-[16px] text-on-surface font-medium leading-relaxed break-keep">
               {aData.summary || "분석 결과를 참고하여 안전하게 복용하세요."}
@@ -361,19 +532,35 @@ const MedicineAnalysis = () => {
           <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-2xl">🥗</span>
-              <h2 className="text-[20px] font-extrabold text-on-surface font-headline">권장 / 주의 사항</h2>
+              <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
+                권장 / 주의 사항
+              </h2>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-tertiary-fixed/30 p-4 rounded-2xl text-center border-2 border-tertiary-fixed flex flex-col items-center justify-center">
-                <span className="material-symbols-outlined text-tertiary text-[32px] mb-2" style={{ fontVariationSettings: "'FILL' 1" }}>recommend</span>
-                <div className="font-bold text-on-surface text-[16px] mb-1">권장</div>
+                <span
+                  className="material-symbols-outlined text-tertiary text-[32px] mb-2"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  recommend
+                </span>
+                <div className="font-bold text-on-surface text-[16px] mb-1">
+                  권장
+                </div>
                 <div className="text-[14px] font-medium text-on-surface-variant leading-tight">
                   {aData.foodGuide?.recommend || "충분한 수분 섭취"}
                 </div>
               </div>
               <div className="bg-error-container p-4 rounded-2xl text-center border-2 border-[#FFc9c9] flex flex-col items-center justify-center">
-                <span className="material-symbols-outlined text-error text-[32px] mb-2" style={{ fontVariationSettings: "'FILL' 1" }}>block</span>
-                <div className="font-bold text-error text-[16px] mb-1">주의</div>
+                <span
+                  className="material-symbols-outlined text-error text-[32px] mb-2"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  block
+                </span>
+                <div className="font-bold text-error text-[16px] mb-1">
+                  주의
+                </div>
                 <div className="text-[14px] font-medium text-on-error-container leading-tight">
                   {aData.foodGuide?.caution || "알코올 및 고카페인 자제"}
                 </div>
@@ -383,7 +570,8 @@ const MedicineAnalysis = () => {
 
           <footer className="pt-2 pb-8 text-center">
             <p className="text-[13px] font-medium text-on-surface-variant opacity-80 px-4 leading-relaxed break-keep">
-              AI 분석 결과는 참고용이며 실제와 다를 수 있습니다. 정확한 진단은 반드시 전문의와 상담하세요.
+              AI 분석 결과는 참고용이며 실제와 다를 수 있습니다. 정확한 진단은
+              반드시 전문의와 상담하세요.
             </p>
           </footer>
         </main>

@@ -22,7 +22,7 @@ import { UsersService } from "../users/users.service";
 export class MedicineController {
   constructor(
     private readonly medicineService: MedicineService,
-    private readonly usersService: UsersService
+    private readonly usersService: UsersService,
   ) {}
 
   /**
@@ -51,7 +51,7 @@ export class MedicineController {
   async searchMedicine(@Body() searchDto: SearchMedicineDto) {
     return this.medicineService.searchMedicine(
       searchDto.keyword,
-      searchDto.limit || 1000
+      searchDto.limit || 1000,
     );
   }
 
@@ -63,7 +63,7 @@ export class MedicineController {
   async searchHealthFood(@Body() searchDto: SearchMedicineDto) {
     return this.medicineService.searchHealthFood(
       searchDto.keyword,
-      searchDto.limit || 1000
+      searchDto.limit || 1000,
     );
   }
 
@@ -76,7 +76,7 @@ export class MedicineController {
   async searchUnified(@Body() searchDto: SearchMedicineDto) {
     return this.medicineService.searchUnified(
       searchDto.keyword,
-      searchDto.limit || 100
+      searchDto.limit || 100,
     );
   }
 
@@ -89,7 +89,7 @@ export class MedicineController {
   async analyzeImage(@Body() analyzeDto: AnalyzeMedicineImageDto) {
     return this.medicineService.analyzeMedicineImage(
       analyzeDto.imageBase64,
-      analyzeDto.mimeType || "image/jpeg"
+      analyzeDto.mimeType || "image/jpeg",
     );
   }
 
@@ -100,11 +100,11 @@ export class MedicineController {
   @Post("add")
   async addMedicine(
     @Headers("x-device-id") deviceId: string,
-    @Body() medicineData: any
+    @Body() medicineData: any,
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
     console.log(
-      `[Medicine] addMedicine - deviceId: ${deviceId}, userId: ${userId}`
+      `[Medicine] addMedicine - deviceId: ${deviceId}, userId: ${userId}`,
     );
     return this.medicineService.addMedicineFromSearch(userId, medicineData);
   }
@@ -116,11 +116,11 @@ export class MedicineController {
   @Get("my-list")
   async getMyMedicines(
     @Headers("x-device-id") deviceId: string,
-    @Query("active") active?: string
+    @Query("active") active?: string,
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
     console.log(
-      `[Medicine] getMyMedicines - deviceId: ${deviceId}, userId: ${userId}`
+      `[Medicine] getMyMedicines - deviceId: ${deviceId}, userId: ${userId}`,
     );
     const activeOnly = active !== "false";
     return this.medicineService.getMyMedicines(userId, activeOnly);
@@ -134,7 +134,7 @@ export class MedicineController {
   async analyzeInteraction(@Body() analyzeDto: AnalyzeInteractionDto) {
     return this.medicineService.analyzeInteraction(
       analyzeDto.medicineIds,
-      analyzeDto.foodName
+      analyzeDto.foodName,
     );
   }
 
@@ -146,11 +146,11 @@ export class MedicineController {
   async analyzeAllMedicines(
     @Headers("x-device-id") deviceId: string,
     @Body()
-    analyzeDto: AnalyzeAllMedicinesDto & { age?: number; gender?: string }
+    analyzeDto: AnalyzeAllMedicinesDto & { age?: number; gender?: string },
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
     console.log(
-      `[Medicine] analyzeAllMedicines - deviceId: ${deviceId}, userId: ${userId}`
+      `[Medicine] analyzeAllMedicines - deviceId: ${deviceId}, userId: ${userId}`,
     );
 
     const userProfile =
@@ -160,7 +160,7 @@ export class MedicineController {
 
     return this.medicineService.analyzeAllMedicineInteractions(
       userId,
-      userProfile
+      userProfile,
     );
   }
 
@@ -171,16 +171,20 @@ export class MedicineController {
   @Post("analyze-all-stream")
   async analyzeAllMedicinesStream(
     @Headers("x-device-id") deviceId: string,
-    @Body() body: { age?: number; gender?: string },
-    @Res() res: Response
+    @Body() body: { age?: number; gender?: string; medicineNames?: string[] },
+    @Res() res: Response,
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
     const userProfile =
       body.age && body.gender
         ? { age: body.age, gender: body.gender }
         : undefined;
+    const overrideMedicineNames =
+      Array.isArray(body.medicineNames) && body.medicineNames.length > 0
+        ? body.medicineNames
+        : undefined;
     console.log(
-      `[Medicine Stream] 스트리밍 분석 시작 - deviceId: ${deviceId}, userId: ${userId}`
+      `[Medicine Stream] 스트리밍 분석 시작 - deviceId: ${deviceId}, userId: ${userId}, override: ${overrideMedicineNames?.length ?? 0}개`,
     );
 
     // SSE 헤더 설정
@@ -200,7 +204,8 @@ export class MedicineController {
       await this.medicineService.analyzeAllMedicineInteractionsStream(
         userId,
         sendEvent,
-        userProfile
+        userProfile,
+        overrideMedicineNames,
       );
 
       // 완료 이벤트 전송
@@ -223,11 +228,11 @@ export class MedicineController {
   async updateMedicine(
     @Headers("x-device-id") deviceId: string,
     @Param("id") id: string,
-    @Body() updates: any
+    @Body() updates: any,
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
     console.log(
-      `[Medicine] updateMedicine - deviceId: ${deviceId}, userId: ${userId}`
+      `[Medicine] updateMedicine - deviceId: ${deviceId}, userId: ${userId}`,
     );
     return this.medicineService.updateMedicineRecord(userId, id, updates);
   }
@@ -239,11 +244,11 @@ export class MedicineController {
   @Delete(":id")
   async deleteMedicine(
     @Headers("x-device-id") deviceId: string,
-    @Param("id") id: string
+    @Param("id") id: string,
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
     console.log(
-      `[Medicine] deleteMedicine - deviceId: ${deviceId}, userId: ${userId}`
+      `[Medicine] deleteMedicine - deviceId: ${deviceId}, userId: ${userId}`,
     );
     return this.medicineService.deleteMedicineRecord(userId, id);
   }
