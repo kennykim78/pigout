@@ -30,6 +30,23 @@ const MOCK_ANALYSIS_DATA = {
     "삼겹살은 양질의 단백질을 제공하지만, 지방 함량이 매우 높아 쌈 채소를 많이 곁들이는 것이 좋습니다.",
 };
 
+const parseServingSize = (value) => {
+  if (!value) return null;
+  if (typeof value === "object" && value.amount && value.unit) {
+    return value;
+  }
+  if (typeof value === "string") {
+    const match = value.match(/(\d+(?:\.\d+)?)\s*([^\d\s]+)/);
+    if (match) {
+      return {
+        amount: Math.round(parseFloat(match[1])) || 1,
+        unit: match[2] || "인분",
+      };
+    }
+  }
+  return null;
+};
+
 const Result2 = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -98,8 +115,10 @@ const Result2 = () => {
               break;
             case "nutrition":
               updated.nutrition = data.data.nutrition || updated.nutrition;
-              if (data.data.servingSize)
-                updated.servingSize = data.data.servingSize;
+              updated.servingSize =
+                parseServingSize(data.data.servingSize) ||
+                parseServingSize(data.data.nutrition?.servingSize) ||
+                updated.servingSize;
               break;
             case "drug_interactions":
             case "interactions":
@@ -155,6 +174,12 @@ const Result2 = () => {
             if (!merged.cons?.length && merged.badPoints?.length) {
               merged.cons = merged.badPoints;
             }
+
+            merged.servingSize =
+              parseServingSize(merged.servingSize) ||
+              parseServingSize(analysisData?.nutrition?.servingSize) ||
+              parseServingSize(prevData?.nutrition?.servingSize) ||
+              merged.servingSize;
 
             return merged;
           });
@@ -699,8 +724,8 @@ const Result2 = () => {
             <p className="mt-4 text-[16px] font-semibold text-on-surface leading-relaxed">
               분석 결과,{" "}
               <span className="text-secondary font-extrabold bg-secondary-fixed/50 px-2 py-0.5 rounded-md">
-                약 {detailedAnalysis?.servingSize?.amount || 150}
-                {detailedAnalysis?.servingSize?.unit || "g"}
+                약 {detailedAnalysis?.servingSize?.amount || 1}
+                {detailedAnalysis?.servingSize?.unit || "인분"}
               </span>{" "}
               이내로 섭취하시는 것을 권장합니다.
             </p>

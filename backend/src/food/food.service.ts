@@ -172,6 +172,15 @@ function inferServingSize(foodName: string): string {
   return "1인분";
 }
 
+function parseServingSize(serving: string): { amount: number; unit: string } {
+  const match = serving.match(/(\d+(?:\.\d+)?)\s*([^\d\s]+)/);
+  if (!match) return { amount: 1, unit: "인분" };
+  return {
+    amount: Math.round(parseFloat(match[1])) || 1,
+    unit: match[2] || "인분",
+  };
+}
+
 @Injectable()
 export class FoodService {
   private geminiClient: any = null;
@@ -2132,10 +2141,7 @@ export class FoodService {
             personalAnalysis?.portion?.recommended ||
             foodRule.servingSize ||
             inferServingSize(foodName); // 🆕 음식 유형별 단위 적용
-          const match = servingStr.match(/(\d+)\s*(\w+)/);
-          const servingObj = match
-            ? { amount: parseInt(match[1]), unit: match[2] }
-            : { amount: 1, unit: "인분" }; // 🆕 기본값도 인분으로 변경
+          const servingObj = parseServingSize(servingStr);
 
           // 🆕 사용자 질병에 해당하는 disease_analysis 추출
           const userDiseaseAnalysis: Record<string, any> = {};
@@ -2574,10 +2580,15 @@ export class FoodService {
           };
         }
 
+        const servingStr =
+          (enrichedNutrition as any).servingSize || inferServingSize(foodName);
+        const servingObj = parseServingSize(servingStr);
+
         sendEvent("partial", {
           type: "nutrition",
           data: {
             nutrition: enrichedNutrition,
+            servingSize: servingObj,
             riskFactors:
               finalAnalysis.riskFactors || foodAnalysis.riskFactors || {},
           },
@@ -2624,6 +2635,10 @@ export class FoodService {
         pros: finalAnalysis.pros,
         cons: finalAnalysis.cons,
         nutrition: finalAnalysis.nutrition,
+        servingSize: parseServingSize(
+          ((finalAnalysis.nutrition as any)?.servingSize as string) ||
+            inferServingSize(foodName),
+        ),
         interactions: (interactionAnalysis.interactions || []).map(
           (i: any) => ({
             medicine_name: i.medicine_name,
@@ -2657,6 +2672,9 @@ export class FoodService {
           servingSize: pData.SERVING_WT || inferServingSize(foodName),
           dataSource: "식품영양성분DB",
         });
+        detailedAnalysis.servingSize = parseServingSize(
+          pData.SERVING_WT || inferServingSize(foodName),
+        );
       }
 
       sendEvent("result", {
