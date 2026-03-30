@@ -90,33 +90,43 @@ const MedicineQuickResult = () => {
     return merged;
   })();
 
-  useEffect(() => {
-    const newNames = verifiedList
-      .map((med) => med.apiMatch?.itemName || med.detectedName)
-      .filter(Boolean);
+  const quickCheckNames = verifiedList
+    .map((med) => med.apiMatch?.itemName || med.detectedName)
+    .filter(Boolean);
+  const quickCheckKey = quickCheckNames.join("|");
 
-    if (newNames.length === 0) return;
+  useEffect(() => {
+    if (quickCheckNames.length === 0) {
+      setQuickCheck({
+        loading: false,
+        status: null,
+        message: "분석된 신규 약이 없습니다.",
+      });
+      return;
+    }
 
     let cancelled = false;
 
     const runQuickCheck = async () => {
       try {
         setQuickCheck({ loading: true, status: null, message: "" });
-        const result = await analyzeQuickMedicineCompatibility(newNames);
+        const result = await analyzeQuickMedicineCompatibility(quickCheckNames);
         if (cancelled) return;
 
         setQuickCheck({
           loading: false,
-          status: result?.status || null,
-          message: result?.message || "",
+          status: result?.status || "good",
+          message:
+            result?.message ||
+            "현재 복용약과 신규 약 사이에서 확인된 병용주의 정보가 없습니다.",
         });
       } catch (error) {
         if (cancelled) return;
         setQuickCheck({
           loading: false,
-          status: null,
+          status: "unknown",
           message:
-            "간단 상호작용 분석에 실패했습니다. 상세 분석에서 다시 확인해주세요.",
+            "간단 분석에 실패했습니다. 자세히 보기에서 다시 확인해주세요.",
         });
       }
     };
@@ -126,14 +136,14 @@ const MedicineQuickResult = () => {
     return () => {
       cancelled = true;
     };
-  }, [verifiedList]);
+  }, [quickCheckKey]);
 
   const isWarning = quickCheck.status === "bad";
   const quickText =
     quickCheck.message ||
     (quickCheck.loading
-      ? "현재 복용약과 신규 약의 상호작용을 확인 중입니다..."
-      : "간단 상호작용 결과를 불러오지 못했습니다. 상세 분석을 이용해주세요.");
+      ? "현재 복용약과 신규 약을 빠르게 확인 중입니다..."
+      : "간단 상호작용 결과를 불러오지 못했습니다.");
 
   const handleDetailClick = () => {
     // MedicineAnalysis가 기대하는 형식으로 state 전달
@@ -277,9 +287,13 @@ const MedicineQuickResult = () => {
           ) : (
             <div className="bg-tertiary-fixed/30 rounded-3xl p-8 shadow-sm border-l-8 border-tertiary">
               <div className="flex items-center gap-2 mb-4">
-                <span className="text-3xl">✅</span>
+                <span className="text-3xl">
+                  {quickCheck.loading ? "⏳" : "✅"}
+                </span>
                 <h2 className="text-2xl font-extrabold text-on-surface font-headline tracking-tight">
-                  간단 진단: 이상 없음
+                  {quickCheck.loading
+                    ? "간단 진단: 확인 중"
+                    : "간단 진단: 이상 없음"}
                 </h2>
               </div>
               <p className="text-[18px] leading-[1.6] font-semibold text-on-surface whitespace-pre-line">

@@ -1610,96 +1610,214 @@ JSON 형식으로만 응답:
       .eq("is_active", true);
 
     const current = currentMedicines || [];
-    const mergedNames = Array.from(
-      new Set([
-        ...current.map((m: any) => String(m.name || "").trim()).filter(Boolean),
-        ...cleanNames,
-      ]),
-    );
 
-    if (mergedNames.length < 2) {
+    if (current.length === 0) {
       return {
         success: true,
         status: "good",
         overallSafety: "safe",
         message:
-          "비교할 약 조합이 부족하여 위험 상호작용이 확인되지 않았습니다.",
-        currentMedicineNames: current.map((m: any) => m.name).filter(Boolean),
+          "현재 복용 중인 약이 없어 신규 약 단독 기준으로는 이상이 없습니다.",
+        currentMedicineNames: [],
         newMedicineNames: cleanNames,
         dangerousCount: 0,
         cautionCount: 0,
+        topRisk: null,
       };
     }
 
-    const drugDetails = mergedNames.map((name) => {
-      const found = current.find(
-        (m: any) =>
-          String(m.name || "")
-            .trim()
-            .toLowerCase() === name.toLowerCase(),
-      );
+    const normalizeName = (value: string) =>
+      String(value || "")
+        .toLowerCase()
+        .replace(/\([^)]*\)/g, " ")
+        .replace(/\d+(?:\.\d+)?\s*(mg|g|mcg|ml|%)?/gi, " ")
+        .replace(/(정|캡슐|시럽|현탁액|서방정|장용정|연질캡슐|주사액)/g, " ")
+        .replace(/[^a-z0-9가-힣]/gi, "")
+        .trim();
 
+    const supplementKeywords = [
+      "비타민",
+      "유산균",
+      "오메가",
+      "루테인",
+      "마그네슘",
+      "프로바이오틱스",
+      "홍삼",
+      "밀크씨슬",
+      "칼슘",
+      "철분",
+      "아연",
+      "영양",
+    ];
+
+    const buildCandidates = (name: string) => {
+      const normalized = normalizeName(name);
+      const words = String(name || "")
+        .split(/[\s/,+-]+/)
+        .map((part) => normalizeName(part))
+        .filter((part) => part.length >= 2);
+
+      return Array.from(new Set([normalized, ...words].filter(Boolean)));
+    };
+
+    const findTextHit = (text: string, name: string) => {
+      const normalizedText = normalizeName(text);
+      return buildCandidates(name).some(
+        (candidate) =>
+          candidate.length >= 2 && normalizedText.includes(candidate),
+      );
+    };
+
+    const currentMedicineNames = current
+      .map((m: any) => m.name)
+      .filter(Boolean);
+    const risks = [];
+    let coveredCurrentCount = 0;
+    let hasSupplementLikeItem = cleanNames.some((name) =>
+      supplementKeywords.some((keyword) => String(name).includes(keyword)),
+    );
+
+    for (const currentMedicine of current) {
       let qrData: any = {};
       try {
-        qrData = found?.qr_code_data ? JSON.parse(found.qr_code_data) : {};
+        qrData = currentMedicine?.qr_code_data
+          ? JSON.parse(currentMedicine.qr_code_data)
+          : {};
       } catch (e) {
         qrData = {};
       }
 
-      const aiInfo =
-        qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
+      if (
+        qrData?._isHealthFunctionalFood === true ||
+        supplementKeywords.some((keyword) =>
+          String(currentMedicine?.name || "").includes(keyword),
+        )
+      ) {
+        hasSupplementLikeItem = true;
+      }
 
-      return {
-        name,
-        dosage: found?.dosage || "1회 분량",
-        frequency: found?.frequency || "1일 권장 횟수",
-        summary: {
-          efficacy:
-            aiInfo.efficacy ||
-            qrData.efcyQesitm?.substring(0, 120) ||
-            "정보 없음",
-          precautions:
-            aiInfo.precautions ||
-            qrData.atpnWarnQesitm?.substring(0, 120) ||
-            qrData.atpnQesitm?.substring(0, 120) ||
-            "주의사항 확인 필요",
-          interactions:
-            aiInfo.interactions ||
-            qrData.intrcQesitm?.substring(0, 120) ||
-            "병용 상호작용 정보 부족",
-        },
-      };
-    });
+      const interactionText = [
+        currentMedicine?.intrc_qesitm,
+        qrData?.intrcQesitm,
+        currentMedicine?.atpn_warn_qesitm,
+        qrData?.atpnWarnQesitm,
+        qrData?.aiAnalyzedInfo?.interactions,
+        qrData?.aiAnalyzedInfo?.precautions,
+      ]
+        .filter(Boolean)
+        .join(" ");
 
-    const { GeminiClient } = await import("../ai/utils/gemini.client");
-    const geminiApiKey = process.env.GEMINI_API_KEY;
-    if (!geminiApiKey) {
-      throw new Error("GEMINI_API_KEY가 설정되지 않았습니다.");
+      if (!interactionText) continue;
+      coveredCurrentCount += 1;
+
+      for (const newName of cleanNames) {
+        if (!findTextHit(interactionText, newName)) continue;
+
+        const dangerKeywords = [
+          "병용금기",
+          "금기",
+          "복용금지",
+          "투여하지",
+          "치명",
+        ];
+        const cautionKeywords = [
+          "주의",
+          "신중",
+          "모니터링",
+          "용량조절",
+          "이상반응",
+        ];
+        const level = dangerKeywords.some((keyword) =>
+          interactionText.includes(keyword),
+        )
+          ? "danger"
+          : cautionKeywords.some((keyword) => interactionText.includes(keyword))
+            ? "caution"
+            : "caution";
+
+        risks.push({
+          currentMedicine: currentMedicine.name,
+          newMedicine: newName,
+          level,
+          source: "public-data",
+        });
+      }
     }
 
-    const geminiClient = new GeminiClient(geminiApiKey);
-    const analysis = await geminiClient.analyzeAllDrugInteractions(
-      drugDetails,
-      userProfile,
+    const uniqueRisks = Array.from(
+      new Map(
+        risks.map((risk) => [
+          `${risk.currentMedicine}:${risk.newMedicine}:${risk.level}`,
+          risk,
+        ]),
+      ).values(),
     );
 
-    const dangerous = analysis.dangerousCombinations || [];
-    const caution = analysis.cautionCombinations || [];
-    const status = dangerous.length > 0 || caution.length > 0 ? "bad" : "good";
+    const dangerous = uniqueRisks.filter((risk) => risk.level === "danger");
+    const caution = uniqueRisks.filter((risk) => risk.level === "caution");
+    const topRisk = dangerous[0] || caution[0] || null;
+
+    if (!topRisk) {
+      const needsAiFallback =
+        coveredCurrentCount === 0 ||
+        coveredCurrentCount < current.length ||
+        hasSupplementLikeItem;
+
+      if (needsAiFallback) {
+        const { GeminiClient } = await import("../ai/utils/gemini.client");
+        const geminiApiKey = process.env.GEMINI_API_KEY;
+
+        if (geminiApiKey) {
+          const geminiClient = new GeminiClient(geminiApiKey);
+          const aiFallback =
+            await geminiClient.analyzeQuickMedicineCompatibilityByNames(
+              currentMedicineNames,
+              cleanNames,
+              userProfile,
+            );
+
+          return {
+            success: true,
+            status: aiFallback.status === "good" ? "good" : "bad",
+            overallSafety:
+              aiFallback.status === "bad"
+                ? "danger"
+                : aiFallback.status === "caution"
+                  ? "caution"
+                  : "safe",
+            message: aiFallback.message,
+            currentMedicineNames,
+            newMedicineNames: cleanNames,
+            dangerousCount: aiFallback.status === "bad" ? 1 : 0,
+            cautionCount: aiFallback.status === "caution" ? 1 : 0,
+            topRisk:
+              aiFallback.status === "good"
+                ? null
+                : {
+                    currentMedicine: currentMedicineNames[0] || "현재 복용약",
+                    newMedicine: cleanNames[0],
+                    level: aiFallback.status === "bad" ? "danger" : "caution",
+                    source: "gemini-fallback",
+                    reason: aiFallback.reason || "",
+                  },
+          };
+        }
+      }
+    }
 
     return {
       success: true,
-      status,
-      overallSafety: analysis.overallSafety,
-      message:
-        status === "bad"
-          ? "현재 복용약과 신규 약 사이에 주의/금기 가능성이 있습니다."
-          : "현재 복용약과 신규 약 사이에서 위험 상호작용이 뚜렷하게 확인되지 않았습니다.",
-      currentMedicineNames: current.map((m: any) => m.name).filter(Boolean),
+      status: topRisk ? "bad" : "good",
+      overallSafety:
+        dangerous.length > 0 ? "danger" : topRisk ? "caution" : "safe",
+      message: topRisk
+        ? `${topRisk.currentMedicine} 복용 중에는 ${topRisk.newMedicine} ${topRisk.level === "danger" ? "복용 비권장" : "주의 필요"}`
+        : "현재 복용약과 신규 약 사이에서 확인된 병용주의 정보가 없습니다.",
+      currentMedicineNames,
       newMedicineNames: cleanNames,
       dangerousCount: dangerous.length,
       cautionCount: caution.length,
-      topRisk: dangerous[0] || caution[0] || null,
+      topRisk,
     };
   }
 

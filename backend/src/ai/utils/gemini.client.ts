@@ -147,6 +147,61 @@ export class GeminiClient {
     }
   }
 
+  async analyzeQuickMedicineCompatibilityByNames(
+    currentMedicineNames: string[],
+    newMedicineNames: string[],
+    userProfile?: { age?: number; gender?: string },
+  ): Promise<{
+    status: "good" | "bad" | "caution";
+    message: string;
+    reason?: string;
+  }> {
+    const currentList = currentMedicineNames.filter(Boolean).join(", ");
+    const newList = newMedicineNames.filter(Boolean).join(", ");
+
+    let patientInfo = "";
+    if (userProfile?.age && userProfile?.gender) {
+      patientInfo = `\n환자 정보: ${userProfile.age}세, ${userProfile.gender === "male" ? "남성" : "여성"}`;
+    }
+
+    const prompt = `당신은 약물/건강기능식품 병용 주의 여부를 아주 간단히 판단하는 의료 정보 AI입니다.
+
+현재 복용 중: ${currentList}
+신규 추가 예정: ${newList}${patientInfo}
+
+규칙:
+1. 제품명만 보고 일반적으로 알려진 병용 금기/주의 여부를 간결히 판단합니다.
+2. 확실한 금기/중요 주의가 보이면 status는 bad.
+3. 가벼운 주의 정도면 status는 caution.
+4. 특별한 문제를 찾기 어렵다면 status는 good.
+5. message는 반드시 한국어 1문장, 35자 이내로 작성합니다.
+6. 불필요한 설명, 면책문구, 장문 금지.
+
+JSON 형식으로만 응답:
+{
+  "status": "good" | "bad" | "caution",
+  "message": "짧은 결과 문장",
+  "reason": "판단 근거 핵심 키워드"
+}`;
+
+    try {
+      const rawText = await this.generateText(prompt);
+      const parsed = this.extractJsonObject(rawText);
+      return {
+        status: parsed.status || "caution",
+        message: parsed.message || "병용 주의 여부 확인이 필요합니다.",
+        reason: parsed.reason || "",
+      };
+    } catch (error) {
+      console.error("[AI] 간단 병용 판정 실패:", (error as Error).message);
+      return {
+        status: "caution",
+        message: "병용 주의 여부를 다시 확인해주세요.",
+        reason: "AI fallback failed",
+      };
+    }
+  }
+
   async analyzeImageForFood(
     imageBase64: string,
     retries = 2,
