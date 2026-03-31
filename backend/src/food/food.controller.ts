@@ -25,10 +25,7 @@ export class FoodController {
     return this.foodService.analyzeFood(foodName, image, diseasesArray);
   }
 
-  @Get(':id')
-  async getFoodAnalysis(@Param('id') id: string) {
-    return this.foodService.getFoodAnalysis(id);
-  }
+
 
   // 전체 텍스트 분석 (공공데이터 포함) - 자세히 보기용
   @Post('text-analyze')
@@ -134,5 +131,10 @@ export class FoodController {
     @Query('limit') limit?: string,
   ) {
     return this.foodService.getMyFoodHistory(deviceId, parseInt(limit || '10', 10));
+  }
+
+  @Get(':id')
+  async getFoodAnalysis(@Param('id') id: string) {
+    return this.foodService.getFoodAnalysis(id);
   }
 }
