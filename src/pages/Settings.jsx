@@ -24,8 +24,8 @@ const Settings = () => {
         localProfile?.gender === "male"
           ? "남성"
           : localProfile?.gender === "female"
-          ? "여성"
-          : localProfile?.gender || "-";
+            ? "여성"
+            : localProfile?.gender || "-";
 
       setProfile({
         age: localProfile?.age,
@@ -60,14 +60,18 @@ const Settings = () => {
       onClick={onClick}
       className="flex items-center justify-between w-full min-h-[72px] px-4 hover:bg-surface-container transition-colors cursor-pointer group border-b border-outline-variant/10 last:border-b-0"
     >
-      <span className="text-on-surface text-[18px] font-medium text-left">{label}</span>
+      <span className="text-on-surface text-[18px] font-medium text-left">
+        {label}
+      </span>
       <div className="flex items-center gap-2 shrink-0 ml-2">
         {value && (
           <span className="text-secondary font-semibold text-[16px] text-right max-w-[140px] truncate">
             {value}
           </span>
         )}
-        <span className="material-symbols-outlined text-outline text-[20px]">chevron_right</span>
+        <span className="material-symbols-outlined text-outline text-[20px]">
+          chevron_right
+        </span>
       </div>
     </button>
   );
@@ -82,15 +86,21 @@ const Settings = () => {
             aria-label="뒤로가기"
             className="hover:bg-surface-container transition-colors p-2 rounded-full active:scale-95 duration-200"
           >
-            <span className="material-symbols-outlined text-primary text-[24px]">arrow_back</span>
+            <span className="material-symbols-outlined text-primary text-[24px]">
+              arrow_back
+            </span>
           </button>
-          <h1 className="font-headline text-[24px] font-bold text-on-surface">내 정보</h1>
+          <h1 className="font-headline text-[24px] font-bold text-on-surface">
+            내 정보
+          </h1>
         </div>
       </header>
 
       <main className="flex-1 max-w-lg mx-auto w-full px-6 py-8 space-y-10">
         {loading ? (
-          <div className="text-center py-16 text-on-surface-variant">불러오는 중...</div>
+          <div className="text-center py-16 text-on-surface-variant">
+            불러오는 중...
+          </div>
         ) : (
           <>
             {/* Profile Section */}
@@ -112,7 +122,7 @@ const Settings = () => {
                 <MenuItem
                   label="내 복용약"
                   value={`${medicineCount}개 등록`}
-                  onClick={() => navigate("/medicine")}
+                  onClick={() => navigate("/medicine/add")}
                 />
               </div>
             </section>
