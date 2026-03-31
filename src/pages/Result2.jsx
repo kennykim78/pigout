@@ -242,9 +242,27 @@ const Result2 = () => {
         setFoodImage(location.state.imageUrl);
       }
 
-      // foodName이 있으면 항상 스트리밍 AI 상세분석 실행
-      // (FoodQuickResult에서 넘어온 간이 detailedAnalysis는 무시)
-      if (stateFoodName) {
+      const shouldUseStreaming = location.state.useStreaming !== false;
+      const stateDetailed = location.state.detailedAnalysis;
+
+      if (!shouldUseStreaming) {
+        if (stateDetailed) {
+          setDetailedAnalysis(stateDetailed);
+        } else if (location.state.analysisId) {
+          getFoodAnalysis(location.state.analysisId)
+            .then((data) => {
+              if (data?.detailedAnalysis) {
+                setDetailedAnalysis(data.detailedAnalysis);
+                if (data.foodName) setFoodName(data.foodName);
+              }
+            })
+            .catch(() => {
+              setStreamError("분석 결과를 불러올 수 없습니다.");
+            });
+        } else if (stateFoodName) {
+          startStreamingAnalysis(stateFoodName);
+        }
+      } else if (stateFoodName) {
         startStreamingAnalysis(stateFoodName);
       } else if (location.state.analysisId) {
         // foodName 없이 analysisId만 있는 공유 링크 케이스

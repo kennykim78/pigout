@@ -46,10 +46,20 @@ const MedicineQuickResult = () => {
         .filter(Boolean);
 
       if (medicineNames.length > 0) {
+        const currentMedicineSnapshot = (currentMedicines || []).map((med) => ({
+          id: med?.id,
+          name: med?.name || med?.itemName || med?.detectedName,
+          itemName: med?.itemName || med?.name || med?.detectedName,
+        }));
+
         const newEntry = {
           id: Date.now().toString(),
           medicines: medicineNames,
           analysis: analysisData.analysis || "",
+          verifiedMedicines: analysisData.verifiedMedicines || [],
+          detailedAnalysis: analysisData.detailedAnalysis || null,
+          inputImage: inputImage || null,
+          currentMedicines: currentMedicineSnapshot,
           createdAt: new Date().toISOString(),
         };
         // 중복 제거 후 최근 10개 유지

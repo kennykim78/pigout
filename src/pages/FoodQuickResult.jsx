@@ -17,6 +17,7 @@ const FoodQuickResult = () => {
     detailedAnalysis,
     analysisId,
     category,
+    useStreaming,
   } = viewState || {};
 
   const [isSharing, setIsSharing] = useState(false);
@@ -59,7 +60,8 @@ const FoodQuickResult = () => {
         analysis,
         detailedAnalysis,
         analysisId,
-        useStreaming: true,
+        useStreaming:
+          typeof useStreaming === "boolean" ? useStreaming : !detailedAnalysis,
       },
     });
   };

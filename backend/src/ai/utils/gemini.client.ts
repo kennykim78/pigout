@@ -1967,7 +1967,7 @@ JSON 출력:
    */
   async analyzeAllDrugInteractions(
     drugDetails: any[],
-    userProfile?: { age?: number; gender?: string },
+    userProfile?: { age?: number; gender?: string; diseases?: string[] },
   ): Promise<{
     overallSafety: "safe" | "caution" | "danger";
     overallScore: number;
@@ -1999,6 +1999,9 @@ JSON 출력:
       if (userProfile && userProfile.age && userProfile.gender) {
         const genderKo = userProfile.gender === "male" ? "남성" : "여성";
         patientInfo = `\n\n**환자 정보:**\n- 나이: ${userProfile.age}세\n- 성별: ${genderKo}\n`;
+      }
+      if (userProfile?.diseases && userProfile.diseases.length > 0) {
+        patientInfo += `- 기저질환: ${userProfile.diseases.join(", ")}\n`;
       }
 
       const prompt = `# Role Definition

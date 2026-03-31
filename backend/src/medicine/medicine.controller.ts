@@ -173,7 +173,11 @@ export class MedicineController {
   async analyzeAllMedicines(
     @Headers("x-device-id") deviceId: string,
     @Body()
-    analyzeDto: AnalyzeAllMedicinesDto & { age?: number; gender?: string },
+    analyzeDto: AnalyzeAllMedicinesDto & {
+      age?: number;
+      gender?: string;
+      diseases?: string[];
+    },
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
     console.log(
@@ -181,8 +185,14 @@ export class MedicineController {
     );
 
     const userProfile =
-      analyzeDto.age && analyzeDto.gender
-        ? { age: analyzeDto.age, gender: analyzeDto.gender }
+      analyzeDto.age ||
+      analyzeDto.gender ||
+      (Array.isArray(analyzeDto.diseases) && analyzeDto.diseases.length > 0)
+        ? {
+            age: analyzeDto.age,
+            gender: analyzeDto.gender,
+            diseases: analyzeDto.diseases,
+          }
         : undefined;
 
     return this.medicineService.analyzeAllMedicineInteractions(
@@ -198,13 +208,21 @@ export class MedicineController {
   @Post("analyze-all-stream")
   async analyzeAllMedicinesStream(
     @Headers("x-device-id") deviceId: string,
-    @Body() body: { age?: number; gender?: string; medicineNames?: string[] },
+    @Body()
+    body: {
+      age?: number;
+      gender?: string;
+      diseases?: string[];
+      medicineNames?: string[];
+    },
     @Res() res: Response,
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
     const userProfile =
-      body.age && body.gender
-        ? { age: body.age, gender: body.gender }
+      body.age ||
+      body.gender ||
+      (Array.isArray(body.diseases) && body.diseases.length > 0)
+        ? { age: body.age, gender: body.gender, diseases: body.diseases }
         : undefined;
     const overrideMedicineNames =
       Array.isArray(body.medicineNames) && body.medicineNames.length > 0

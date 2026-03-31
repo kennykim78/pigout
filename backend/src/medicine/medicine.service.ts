@@ -1374,7 +1374,7 @@ JSON 형식으로만 응답:
    */
   async analyzeAllMedicineInteractions(
     userId: string,
-    userProfile?: { age?: number; gender?: string },
+    userProfile?: { age?: number; gender?: string; diseases?: string[] },
   ) {
     const client = this.supabaseService.getClient();
 
@@ -1827,7 +1827,7 @@ JSON 형식으로만 응답:
   async analyzeAllMedicineInteractionsStream(
     userId: string,
     sendEvent: (event: string, data: any) => void,
-    userProfile?: { age?: number; gender?: string },
+    userProfile?: { age?: number; gender?: string; diseases?: string[] },
     overrideMedicineNames?: string[],
   ) {
     const isAdHoc = overrideMedicineNames && overrideMedicineNames.length > 0;
@@ -1929,13 +1929,20 @@ JSON 형식으로만 응답:
 
       const ageGroup = getAgeGroup(userProfile?.age);
       const genderStr = userProfile?.gender || "none";
-      const cacheKey = `${medicineIds}_${ageGroup}_${genderStr}`;
+      const diseasesStr = Array.isArray(userProfile?.diseases)
+        ? userProfile.diseases
+            .map((d) => String(d || "").trim())
+            .filter(Boolean)
+            .sort()
+            .join("|") || "none"
+        : "none";
+      const cacheKey = `${medicineIds}_${ageGroup}_${genderStr}_${diseasesStr}`;
 
       // 임시 분석(ad-hoc)은 캐시 조회/저장 스킵
       let cachedAnalysis: any = null;
       if (!isAdHoc) {
         console.log(
-          `[약물 분석 캐시] 캐시 키: ${cacheKey} (연령대: ${ageGroup})`,
+          `[약물 분석 캐시] 캐시 키: ${cacheKey} (연령대: ${ageGroup}, 질병: ${diseasesStr})`,
         );
 
         const { data } = await client

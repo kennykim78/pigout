@@ -417,6 +417,16 @@ export const analyzeAllMedicinesStream = (
     requestBody.age = userProfile.age;
     requestBody.gender = userProfile.gender;
   }
+  try {
+    const diseases = JSON.parse(
+      localStorage.getItem("selectedDiseases") || "[]",
+    );
+    if (Array.isArray(diseases) && diseases.length > 0) {
+      requestBody.diseases = diseases;
+    }
+  } catch (e) {
+    // ignore parse failure
+  }
   if (overrideMedicineNames && overrideMedicineNames.length > 0) {
     requestBody.medicineNames = overrideMedicineNames;
   }

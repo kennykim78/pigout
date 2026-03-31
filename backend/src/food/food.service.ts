@@ -2915,7 +2915,7 @@ export class FoodService {
       const { data, error } = await supabase
         .from("food_analysis")
         .select(
-          "id, food_name, score, analysis, image_url, created_at, analysis_mode",
+          "id, food_name, score, analysis, image_url, detailed_analysis, created_at, analysis_mode",
         )
         .eq("user_id", userId)
         .order("created_at", { ascending: false })

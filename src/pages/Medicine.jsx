@@ -539,8 +539,31 @@ const Medicine = () => {
             </h2>
             <div className="flex flex-col gap-2">
               {recentMedHistory.map((item) => (
-                <div
+                <button
                   key={item.id}
+                  onClick={() =>
+                    navigate("/medicine/quick-result", {
+                      state: {
+                        analysisData: {
+                          success: true,
+                          verifiedMedicines:
+                            item.verifiedMedicines ||
+                            (item.medicines || []).map((name) => ({
+                              detectedName: name,
+                              apiMatch: {
+                                itemName: name,
+                                entpName: "",
+                                itemSeq: "",
+                              },
+                            })),
+                          analysis: item.analysis || "",
+                          detailedAnalysis: item.detailedAnalysis || null,
+                        },
+                        inputImage: item.inputImage || null,
+                        medicines: item.currentMedicines || medicines || [],
+                      },
+                    })
+                  }
                   className="bg-surface-container-lowest rounded-2xl px-4 py-3 border border-outline-variant/20 flex flex-col gap-1"
                 >
                   <div className="flex items-center justify-between">
@@ -566,7 +589,7 @@ const Medicine = () => {
                       {item.analysis}
                     </p>
                   )}
-                </div>
+                </button>
               ))}
             </div>
           </section>

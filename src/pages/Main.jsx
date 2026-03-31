@@ -50,6 +50,7 @@ const Main = () => {
   const stageIntervalRef = useRef(null);
   const navigate = useNavigate();
   const [recentHistory, setRecentHistory] = useState([]);
+  const [recentMedHistory, setRecentMedHistory] = useState([]);
 
   const startMessageCycling = useCallback((isImage) => {
     const messages = isImage ? IMAGE_ANALYSIS_MESSAGES : TEXT_ANALYSIS_MESSAGES;
@@ -58,7 +59,9 @@ const Main = () => {
     setAnalysisProgress(10);
     stageIntervalRef.current = setInterval(() => {
       currentIndex = (currentIndex + 1) % messages.length;
-      setAnalysisStages([{ key: currentIndex, ...messages[currentIndex], status: "loading" }]);
+      setAnalysisStages([
+        { key: currentIndex, ...messages[currentIndex], status: "loading" },
+      ]);
       setAnalysisProgress((prev) => Math.min(prev + 10, 95));
     }, 2000);
   }, []);
@@ -89,11 +92,22 @@ const Main = () => {
     checkMedicines();
 
     // 최근 음식 분석 이력 로드
-    getMyFoodHistory(5).then(res => {
-      if (res?.data && Array.isArray(res.data)) {
-        setRecentHistory(res.data);
-      }
-    }).catch(() => {});
+    getMyFoodHistory(5)
+      .then((res) => {
+        if (res?.data && Array.isArray(res.data)) {
+          setRecentHistory(res.data);
+        }
+      })
+      .catch(() => {});
+
+    try {
+      const stored = JSON.parse(
+        localStorage.getItem("checkyak-medicine-history") || "[]",
+      );
+      setRecentMedHistory(stored.slice(0, 5));
+    } catch (e) {
+      setRecentMedHistory([]);
+    }
   }, [setMedicines]);
 
   const handleCameraClick = () => {
@@ -149,14 +163,19 @@ const Main = () => {
             canvas.toBlob(
               (blob) => {
                 if (blob.size <= maxSizeInBytes || quality <= 0.1) {
-                  resolve(new File([blob], file.name, { type: "image/jpeg", lastModified: Date.now() }));
+                  resolve(
+                    new File([blob], file.name, {
+                      type: "image/jpeg",
+                      lastModified: Date.now(),
+                    }),
+                  );
                 } else {
                   quality -= 0.1;
                   tryCompress();
                 }
               },
               "image/jpeg",
-              quality
+              quality,
             );
           };
           tryCompress();
@@ -197,11 +216,11 @@ const Main = () => {
               state: {
                 imageBase64: base64Image.split(",")[1],
                 initialFoodName: data.foodName,
-              }
+              },
             });
           } else if (!data.success) {
             alert(data.message || "유효한 음식 이미지가 아닙니다.");
-            handleClearImage({stopPropagation: () => {}});
+            handleClearImage({ stopPropagation: () => {} });
             return;
           }
         } else {
@@ -210,7 +229,7 @@ const Main = () => {
             state: {
               imageBase64: base64Image.split(",")[1],
               initialFoodName: "",
-            }
+            },
           });
         }
       } catch (error) {
@@ -218,7 +237,7 @@ const Main = () => {
           state: {
             imageBase64: base64Image?.split(",")[1] || null, // Ensure safety if failed earlier
             initialFoodName: "",
-          }
+          },
         });
       } finally {
         setIsLoading(false);
@@ -227,12 +246,16 @@ const Main = () => {
   };
 
   const handleVoiceClick = () => {
-    if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) {
+    if (
+      !("webkitSpeechRecognition" in window) &&
+      !("SpeechRecognition" in window)
+    ) {
       alert("음성 인식이 지원되지 않는 브라우저입니다.");
       return;
     }
 
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
     recognition.lang = "ko-KR";
     recognition.continuous = false;
@@ -290,7 +313,9 @@ const Main = () => {
         medicines: currentMedicines,
       };
 
-      const match = useAnalysisStore.getState().findAnalysis(foodNameKey, currentContext);
+      const match = useAnalysisStore
+        .getState()
+        .findAnalysis(foodNameKey, currentContext);
       const cached = match.exact;
 
       if (cached) {
@@ -315,7 +340,8 @@ const Main = () => {
         imageUrl: result.data?.imageUrl || result.imageUrl,
         score: result.data?.score || result.score,
         analysis: result.data?.analysis || result.analysis,
-        detailedAnalysis: result.data?.detailedAnalysis || result.detailedAnalysis,
+        detailedAnalysis:
+          result.data?.detailedAnalysis || result.detailedAnalysis,
         analysisId: result.data?.id || result.id,
         category: result.data?.category || result.category,
       };
@@ -326,12 +352,20 @@ const Main = () => {
       }
       navigate("/food/quick-result", { state: navigationData });
     } catch (error) {
-      const errorMessage = error.response?.data?.message || error.message || "음식 분석 중 오류가 발생했습니다.";
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "음식 분석 중 오류가 발생했습니다.";
       if (error.code === "ERR_NETWORK") {
-        alert("서버에 연결할 수 없습니다. 백엔드 서버가 실행 중인지 확인해주세요.");
-      } else if (error.response?.status === 400 && errorMessage.includes("음식이나")) {
+        alert(
+          "서버에 연결할 수 없습니다. 백엔드 서버가 실행 중인지 확인해주세요.",
+        );
+      } else if (
+        error.response?.status === 400 &&
+        errorMessage.includes("음식이나")
+      ) {
         alert(errorMessage);
-        handleClearImage({stopPropagation: () => {}});
+        handleClearImage({ stopPropagation: () => {} });
       } else {
         alert(`분석 오류: ${errorMessage}\n\n다시 시도해주세요.`);
       }
@@ -383,15 +417,20 @@ const Main = () => {
       `}</style>
       {/* Header */}
       <header className="flex justify-end p-4 h-16 items-center sticky top-0 z-30 bg-surface/70 backdrop-blur-[12px] border-b border-surface-container/30">
-        <button 
+        <button
           onClick={() => navigate("/settings")}
           className="text-on-surface-variant p-2 rounded-full hover:bg-surface-container/50 transition-colors"
           aria-label="Settings"
         >
-          <span className="material-symbols-outlined" style={{ fontSize: "28px" }}>settings</span>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: "28px" }}
+          >
+            settings
+          </span>
         </button>
       </header>
-      
+
       {/* Main Content */}
       <main className="flex-1 flex flex-col px-8 pt-12 pb-10 relative z-10 w-full h-full min-h-[calc(100vh-140px)]">
         {/* Section Greeting */}
@@ -401,7 +440,10 @@ const Main = () => {
 
         {/* Camera Lens Area */}
         <div className="flex flex-col items-center mb-12">
-          <div className="relative group cursor-pointer" onClick={handleCameraClick}>
+          <div
+            className="relative group cursor-pointer"
+            onClick={handleCameraClick}
+          >
             <div className="rotating-shadow"></div>
             <button
               aria-label="Open Camera"
@@ -411,14 +453,26 @@ const Main = () => {
 
               {previewUrl ? (
                 <>
-                  <img src={previewUrl} alt="Preview" className="w-full h-full object-cover z-10 relative rounded-full" />
+                  <img
+                    src={previewUrl}
+                    alt="Preview"
+                    className="w-full h-full object-cover z-10 relative rounded-full"
+                  />
                   {/* Delete Badge Overlay */}
-                  <div 
+                  <div
                     className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity z-30"
                     onClick={handleClearImage}
                   >
                     <div className="bg-error text-on-error p-3 rounded-full flex shadow-lg hover:bg-error/90 active:scale-95 transition-transform">
-                      <span className="material-symbols-outlined" style={{ fontSize: "32px", fontVariationSettings: "'FILL' 1" }}>delete</span>
+                      <span
+                        className="material-symbols-outlined"
+                        style={{
+                          fontSize: "32px",
+                          fontVariationSettings: "'FILL' 1",
+                        }}
+                      >
+                        delete
+                      </span>
                     </div>
                   </div>
                 </>
@@ -427,16 +481,21 @@ const Main = () => {
                   src={checkyakCamera}
                   alt="Camera"
                   className="w-[84px] h-[84px] relative z-10 opacity-90"
-                  style={{ filter: "drop-shadow(0 4px 6px rgba(173, 29, 125, 0.15))" }}
+                  style={{
+                    filter: "drop-shadow(0 4px 6px rgba(173, 29, 125, 0.15))",
+                  }}
                 />
               )}
             </button>
           </div>
-          
-          <p className="mt-5 text-[16px] font-bold text-secondary text-center drop-shadow-sm">음식이나, 약을 촬영해주세요!</p>
+
+          <p className="mt-5 text-[16px] font-bold text-secondary text-center drop-shadow-sm">
+            음식이나, 약을 촬영해주세요!
+          </p>
 
           <p className="mt-8 text-[13px] text-on-surface-variant font-medium bg-surface-container-low/50 px-5 py-2.5 rounded-full border border-surface-container">
-            <span className="text-caution mr-1.5">⚠️</span> AI 분석 결과는 다를 수 있습니다
+            <span className="text-caution mr-1.5">⚠️</span> AI 분석 결과는 다를
+            수 있습니다
           </p>
 
           <input
@@ -481,7 +540,10 @@ const Main = () => {
                 isListening ? "text-secondary scale-110" : "text-secondary/80"
               } p-2 -mr-1 hover:text-secondary transition-all`}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}>
+              <span
+                className="material-symbols-outlined"
+                style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}
+              >
                 {isListening ? "graphic_eq" : "mic"}
               </span>
             </button>
@@ -504,31 +566,130 @@ const Main = () => {
       {recentHistory.length > 0 && (
         <section className="px-6 pb-6 w-full">
           <h2 className="text-[14px] font-bold text-on-surface-variant uppercase tracking-wider mb-3 flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px] text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>history</span>
+            <span
+              className="material-symbols-outlined text-[18px] text-secondary"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+            >
+              history
+            </span>
             최근 분석 이력
           </h2>
           <div className="flex flex-col gap-2">
             {recentHistory.map((item) => {
               const score = item.score || 0;
-              const color = score >= 70 ? "text-[#22c55e]" : score >= 40 ? "text-caution" : "text-error";
-              const bg = score >= 70 ? "bg-[#f0fdf4]" : score >= 40 ? "bg-[#FFFBEB]" : "bg-[#FEF2F2]";
+              const color =
+                score >= 70
+                  ? "text-[#22c55e]"
+                  : score >= 40
+                    ? "text-caution"
+                    : "text-error";
+              const bg =
+                score >= 70
+                  ? "bg-[#f0fdf4]"
+                  : score >= 40
+                    ? "bg-[#FFFBEB]"
+                    : "bg-[#FEF2F2]";
               return (
                 <button
                   key={item.id}
-                  onClick={() => navigate("/food/quick-result", { state: { foodName: item.food_name, score: item.score, analysis: item.analysis, imageUrl: item.image_url } })}
+                  onClick={() =>
+                    navigate("/food/quick-result", {
+                      state: {
+                        foodName: item.food_name,
+                        score: item.score,
+                        analysis: item.analysis,
+                        imageUrl: item.image_url,
+                        analysisId: item.id,
+                        detailedAnalysis: item.detailed_analysis || null,
+                        useStreaming: false,
+                      },
+                    })
+                  }
                   className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl ${bg} border border-surface-container/50 active:scale-[0.98] transition-transform`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-on-surface-variant text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>restaurant</span>
-                    <span className="text-[16px] font-semibold text-on-surface">{item.food_name}</span>
+                    <span
+                      className="material-symbols-outlined text-on-surface-variant text-[20px]"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      restaurant
+                    </span>
+                    <span className="text-[16px] font-semibold text-on-surface">
+                      {item.food_name}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`text-[15px] font-bold ${color}`}>{score}점</span>
-                    <span className="material-symbols-outlined text-outline text-[18px]">chevron_right</span>
+                    <span className={`text-[15px] font-bold ${color}`}>
+                      {score}점
+                    </span>
+                    <span className="material-symbols-outlined text-outline text-[18px]">
+                      chevron_right
+                    </span>
                   </div>
                 </button>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {/* 최근 약 분석 이력 섹션 */}
+      {recentMedHistory.length > 0 && (
+        <section className="px-6 pb-6 w-full">
+          <h2 className="text-[14px] font-bold text-on-surface-variant uppercase tracking-wider mb-3 flex items-center gap-2">
+            <span
+              className="material-symbols-outlined text-[18px] text-secondary"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+            >
+              history
+            </span>
+            최근 약 분석 이력
+          </h2>
+          <div className="flex flex-col gap-2">
+            {recentMedHistory.map((item) => (
+              <button
+                key={item.id}
+                onClick={() =>
+                  navigate("/medicine/quick-result", {
+                    state: {
+                      analysisData: {
+                        success: true,
+                        verifiedMedicines:
+                          item.verifiedMedicines ||
+                          (item.medicines || []).map((name) => ({
+                            detectedName: name,
+                            apiMatch: {
+                              itemName: name,
+                              entpName: "",
+                              itemSeq: "",
+                            },
+                          })),
+                        analysis: item.analysis || "",
+                        detailedAnalysis: item.detailedAnalysis || null,
+                      },
+                      inputImage: item.inputImage || null,
+                      medicines: item.currentMedicines || [],
+                    },
+                  })
+                }
+                className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-surface-container-lowest border border-surface-container/50 active:scale-[0.98] transition-transform"
+              >
+                <div className="flex items-center gap-3 overflow-hidden">
+                  <span
+                    className="material-symbols-outlined text-on-surface-variant text-[20px]"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                  >
+                    medication
+                  </span>
+                  <span className="text-[14px] font-semibold text-on-surface truncate">
+                    {(item.medicines || []).join(", ")}
+                  </span>
+                </div>
+                <span className="material-symbols-outlined text-outline text-[18px]">
+                  chevron_right
+                </span>
+              </button>
+            ))}
           </div>
         </section>
       )}
