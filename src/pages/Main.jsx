@@ -50,7 +50,6 @@ const Main = () => {
   const stageIntervalRef = useRef(null);
   const navigate = useNavigate();
   const [recentHistory, setRecentHistory] = useState([]);
-  const [recentMedHistory, setRecentMedHistory] = useState([]);
 
   const startMessageCycling = useCallback((isImage) => {
     const messages = isImage ? IMAGE_ANALYSIS_MESSAGES : TEXT_ANALYSIS_MESSAGES;
@@ -99,15 +98,6 @@ const Main = () => {
         }
       })
       .catch(() => {});
-
-    try {
-      const stored = JSON.parse(
-        localStorage.getItem("checkyak-medicine-history") || "[]",
-      );
-      setRecentMedHistory(stored.slice(0, 5));
-    } catch (e) {
-      setRecentMedHistory([]);
-    }
   }, [setMedicines]);
 
   const handleCameraClick = () => {
@@ -516,7 +506,7 @@ const Main = () => {
         </div>
 
         {/* Text Input */}
-        <div className="mt-auto mb-8 w-full">
+        <div className="mb-8 w-full">
           {isAiDetected && (
             <p className="text-secondary text-sm font-semibold mb-2 ml-1 animate-pulse">
               * AI 인식명: 수정 가능합니다
@@ -549,6 +539,73 @@ const Main = () => {
             </button>
           </div>
         </div>
+        {/* 최근 분석 이력 섹션 */}
+        {recentHistory.length > 0 && (
+          <section className="px-6 pb-6 w-full">
+            <h2 className="text-[14px] font-bold text-on-surface-variant uppercase tracking-wider mb-3 flex items-center gap-2">
+              <span
+                className="material-symbols-outlined text-[18px] text-secondary"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+              >
+                history
+              </span>
+              최근 분석 이력
+            </h2>
+            <div className="flex flex-col gap-2">
+              {recentHistory.map((item) => {
+                const score = item.score || 0;
+                const color =
+                  score >= 70
+                    ? "text-[#22c55e]"
+                    : score >= 40
+                      ? "text-caution"
+                      : "text-error";
+                const bg =
+                  score >= 70
+                    ? "bg-[#f0fdf4]"
+                    : score >= 40
+                      ? "bg-[#FFFBEB]"
+                      : "bg-[#FEF2F2]";
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() =>
+                      navigate("/food/quick-result", {
+                        state: {
+                          foodName: item.food_name,
+                          score: item.score,
+                          analysis: item.analysis,
+                          imageUrl: item.image_url,
+                        },
+                      })
+                    }
+                    className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl ${bg} border border-surface-container/50 active:scale-[0.98] transition-transform`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="material-symbols-outlined text-on-surface-variant text-[20px]"
+                        style={{ fontVariationSettings: "'FILL' 1" }}
+                      >
+                        restaurant
+                      </span>
+                      <span className="text-[16px] font-semibold text-on-surface">
+                        {item.food_name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-[15px] font-bold ${color}`}>
+                        {score}점
+                      </span>
+                      <span className="material-symbols-outlined text-outline text-[18px]">
+                        chevron_right
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* CTA Button */}
         {canAnalyze && (
@@ -561,138 +618,6 @@ const Main = () => {
           </button>
         )}
       </main>
-
-      {/* 최근 분석 이력 섹션 */}
-      {recentHistory.length > 0 && (
-        <section className="px-6 pb-6 w-full">
-          <h2 className="text-[14px] font-bold text-on-surface-variant uppercase tracking-wider mb-3 flex items-center gap-2">
-            <span
-              className="material-symbols-outlined text-[18px] text-secondary"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-            >
-              history
-            </span>
-            최근 분석 이력
-          </h2>
-          <div className="flex flex-col gap-2">
-            {recentHistory.map((item) => {
-              const score = item.score || 0;
-              const color =
-                score >= 70
-                  ? "text-[#22c55e]"
-                  : score >= 40
-                    ? "text-caution"
-                    : "text-error";
-              const bg =
-                score >= 70
-                  ? "bg-[#f0fdf4]"
-                  : score >= 40
-                    ? "bg-[#FFFBEB]"
-                    : "bg-[#FEF2F2]";
-              return (
-                <button
-                  key={item.id}
-                  onClick={() =>
-                    navigate("/food/quick-result", {
-                      state: {
-                        foodName: item.food_name,
-                        score: item.score,
-                        analysis: item.analysis,
-                        imageUrl: item.image_url,
-                        analysisId: item.id,
-                        detailedAnalysis: item.detailed_analysis || null,
-                        useStreaming: false,
-                      },
-                    })
-                  }
-                  className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl ${bg} border border-surface-container/50 active:scale-[0.98] transition-transform`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="material-symbols-outlined text-on-surface-variant text-[20px]"
-                      style={{ fontVariationSettings: "'FILL' 1" }}
-                    >
-                      restaurant
-                    </span>
-                    <span className="text-[16px] font-semibold text-on-surface">
-                      {item.food_name}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`text-[15px] font-bold ${color}`}>
-                      {score}점
-                    </span>
-                    <span className="material-symbols-outlined text-outline text-[18px]">
-                      chevron_right
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* 최근 약 분석 이력 섹션 */}
-      {recentMedHistory.length > 0 && (
-        <section className="px-6 pb-6 w-full">
-          <h2 className="text-[14px] font-bold text-on-surface-variant uppercase tracking-wider mb-3 flex items-center gap-2">
-            <span
-              className="material-symbols-outlined text-[18px] text-secondary"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-            >
-              history
-            </span>
-            최근 약 분석 이력
-          </h2>
-          <div className="flex flex-col gap-2">
-            {recentMedHistory.map((item) => (
-              <button
-                key={item.id}
-                onClick={() =>
-                  navigate("/medicine/quick-result", {
-                    state: {
-                      analysisData: {
-                        success: true,
-                        verifiedMedicines:
-                          item.verifiedMedicines ||
-                          (item.medicines || []).map((name) => ({
-                            detectedName: name,
-                            apiMatch: {
-                              itemName: name,
-                              entpName: "",
-                              itemSeq: "",
-                            },
-                          })),
-                        analysis: item.analysis || "",
-                        detailedAnalysis: item.detailedAnalysis || null,
-                      },
-                      inputImage: item.inputImage || null,
-                      medicines: item.currentMedicines || [],
-                    },
-                  })
-                }
-                className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-surface-container-lowest border border-surface-container/50 active:scale-[0.98] transition-transform"
-              >
-                <div className="flex items-center gap-3 overflow-hidden">
-                  <span
-                    className="material-symbols-outlined text-on-surface-variant text-[20px]"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                  >
-                    medication
-                  </span>
-                  <span className="text-[14px] font-semibold text-on-surface truncate">
-                    {(item.medicines || []).join(", ")}
-                  </span>
-                </div>
-                <span className="material-symbols-outlined text-outline text-[18px]">
-                  chevron_right
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* Analysis Loading Overlay */}
       <AnalysisLoadingOverlay
