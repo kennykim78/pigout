@@ -2313,7 +2313,51 @@ export class FoodService {
           message: "✅ 분석 완료!",
         });
 
-        sendEvent("result", { success: true, data: finalResult });
+        // 🆕 [데이터 보정] food_rules는 nutrition 정보가 이미 있으므로 detailedAnalysis 보완
+        const ruleDetailedAnalysis = {
+          nutrition: {
+            ...foodRule.nutrients,
+            servingSize: foodRule.servingSize || inferServingSize(foodName),
+            dataSource: "food_rules DB",
+          },
+          pros: finalResult.pros,
+          cons: finalResult.cons,
+          interactions: interactions,
+          summary: finalResult.summary,
+        };
+
+        const finalPayload = {
+          success: true,
+          data: {
+            id: "rule-" + Date.now(),
+            ...finalResult,
+            createdAt: new Date().toISOString(),
+            detailedAnalysis: ruleDetailedAnalysis,
+          },
+        };
+
+        // 🆕 분석 결과 DB에 최종 저장 (히스토리에 남김)
+        try {
+          const savedResult = await this.supabaseService.saveFoodAnalysis({
+            foodName,
+            score: finalResult.score,
+            analysis: finalResult.summary || "",
+            diseases,
+            userId,
+            imageUrl: finalResult.imageUrl,
+            detailedAnalysis: JSON.stringify(ruleDetailedAnalysis),
+          });
+          if (savedResult && savedResult.length > 0) {
+            finalPayload.data.id = savedResult[0].id;
+          }
+        } catch (saveErr) {
+          console.warn(
+            "[Stream-Rule] 최종 결과 DB 저장 실패:",
+            saveErr.message,
+          );
+        }
+
+        sendEvent("result", finalPayload);
 
         console.log(
           "[Stream] food_rules + 맞춤형 조리법 완료 (토큰 절약 + 사용자 맞춤)",
@@ -2677,7 +2721,7 @@ export class FoodService {
         );
       }
 
-      sendEvent("result", {
+      const finalPayload = {
         success: true,
         data: {
           id: "stream-" + Date.now(),
@@ -2687,7 +2731,26 @@ export class FoodService {
           detailedAnalysis,
           createdAt: new Date().toISOString(),
         },
-      });
+      };
+
+      // 🆕 분석 결과 DB에 최종 저장 (히스토리에 남김)
+      try {
+        const savedResult = await this.supabaseService.saveFoodAnalysis({
+          foodName,
+          score,
+          analysis: finalAnalysis.summary || "",
+          diseases,
+          userId,
+          detailedAnalysis: JSON.stringify(detailedAnalysis),
+        });
+        if (savedResult && savedResult.length > 0) {
+          finalPayload.data.id = savedResult[0].id; // 생성된 실제 DB ID로 교체
+        }
+      } catch (saveErr) {
+        console.warn("[Stream] 최종 결과 DB 저장 실패:", saveErr.message);
+      }
+
+      sendEvent("result", finalPayload);
 
       // 🆕 섹션별 글로벌 캐시 저장 (비동기)
       // 연령대 계산
