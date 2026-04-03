@@ -895,6 +895,11 @@ JSON 형식으로만 응답:
       },
     );
 
+    // 🆕 약물 추가 시 관련 캐시 무효화 (비동기)
+    this.supabaseService.invalidateMedicineRelatedCache(userId).then((r) =>
+      console.log(`[CacheInvalidation] 약 추가 후 캐시 무효화: ${JSON.stringify(r)}`),
+    ).catch(() => {});
+
     console.log(`[약 등록(Fast Track) 완료] ID: ${data.id} - 응답 반환`);
     return {
       success: true,
@@ -1366,11 +1371,17 @@ JSON 형식으로만 응답:
 
     if (error) throw error;
 
+    // 🆕 약물 삭제 시 관련 캐시 무효화 (비동기)
+    this.supabaseService.invalidateMedicineRelatedCache(userId).then((r) =>
+      console.log(`[CacheInvalidation] 약 삭제 후 캐시 무효화: ${JSON.stringify(r)}`),
+    ).catch(() => {});
+
     return { success: true };
   }
 
   /**
    * 복용 중인 모든 약물의 상관관계 종합 분석
+   * 🆕 캐시 레이어 추가: 동일 약물 조합 시 180일간 캐시 재사용
    */
   async analyzeAllMedicineInteractions(
     userId: string,
@@ -1396,6 +1407,57 @@ JSON 형식으로만 응답:
           userProfile.gender === "male" ? "남성" : "여성"
         }`,
       );
+    }
+
+    // 🆕 1.5단계: 캐시 확인
+    const getAgeGroup = (age?: number): string => {
+      if (!age) return "unknown";
+      if (age < 20) return "10대";
+      if (age < 30) return "20대";
+      if (age < 40) return "30대";
+      if (age < 50) return "40대";
+      if (age < 60) return "50대";
+      if (age < 70) return "60대";
+      return "70대+";
+    };
+
+    const medicineIds = medicines.map((m) => m.id).sort().join(",");
+    const ageGroup = getAgeGroup(userProfile?.age);
+    const genderStr = userProfile?.gender || "none";
+    const diseasesStr = Array.isArray(userProfile?.diseases)
+      ? userProfile.diseases
+          .map((d) => String(d || "").trim())
+          .filter(Boolean)
+          .sort()
+          .join("|") || "none"
+      : "none";
+    const cacheKey = `${medicineIds}_${ageGroup}_${genderStr}_${diseasesStr}`;
+
+    console.log(`[약물 분석 캐시] 캐시 키: ${cacheKey}`);
+
+    try {
+      const { data: cachedAnalysis } = await client
+        .from("medicine_analysis_cache")
+        .select("*")
+        .eq("cache_key", cacheKey)
+        .gte(
+          "created_at",
+          new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
+        ) // 180일 이내
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .single();
+
+      if (cachedAnalysis?.analysis_result) {
+        console.log(`[약물 분석 캐시] ✅ 캐시 적중! AI 호출 생략`);
+        return {
+          success: true,
+          fromCache: true,
+          ...cachedAnalysis.analysis_result,
+        };
+      }
+    } catch (e) {
+      console.log(`[약물 분석 캐시] 캐시 미스 - 새로 분석 시작`);
     }
 
     // 2단계: 각 약물의 요약 정보 추출 (DB 데이터 즉시 재사용)
@@ -1561,7 +1623,7 @@ JSON 형식으로만 응답:
       `[약물 상관관계 분석] 네트워크 도표용 interactions 생성: ${interactions.length}개`,
     );
 
-    return {
+    const finalResult = {
       success: true,
       totalMedicines: medicines.length,
       medicines: medicines.map((m, idx) => ({
@@ -1583,6 +1645,24 @@ JSON 형식으로만 응답:
         "Gemini AI 분석",
       ],
     };
+
+    // 🆕 캐시 저장 (비동기, 실패해도 결과 반환에 영향 없음)
+    try {
+      await client.from("medicine_analysis_cache").insert({
+        cache_key: cacheKey,
+        user_id: userId,
+        medicine_ids: medicineIds,
+        age: userProfile?.age,
+        gender: userProfile?.gender,
+        analysis_result: finalResult,
+        created_at: new Date().toISOString(),
+      });
+      console.log(`[약물 분석 캐시] 결과 저장 완료 (연령대: ${ageGroup})`);
+    } catch (cacheError) {
+      console.warn(`[약물 분석 캐시] 저장 실패 (무시):`, cacheError);
+    }
+
+    return finalResult;
   }
 
   async analyzeQuickCompatibility(
@@ -1951,8 +2031,8 @@ JSON 형식으로만 응답:
           .eq("cache_key", cacheKey)
           .gte(
             "created_at",
-            new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
-          ) // 90일 이내
+            new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
+          ) // 180일(6개월) 이내
           .order("created_at", { ascending: false })
           .limit(1)
           .single();

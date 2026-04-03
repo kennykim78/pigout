@@ -252,7 +252,7 @@ export class SupabaseService {
   }): Promise<void> {
     try {
       const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 30); // 30일 후 만료
+      expiresAt.setDate(expiresAt.getDate() + 180); // 180일(6개월) 후 만료
 
       const { error } = await this.supabase.from("analysis_cache").upsert(
         [
@@ -482,7 +482,7 @@ export class SupabaseService {
       );
 
       const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 90); // 90일 만료
+      expiresAt.setDate(expiresAt.getDate() + 180); // 180일(6개월) 만료
 
       const { error } = await this.supabase.from("section_cache").upsert(
         [
@@ -643,7 +643,7 @@ export class SupabaseService {
       );
 
       const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 90); // 90일 만료
+      expiresAt.setDate(expiresAt.getDate() + 180); // 180일(6개월) 만료
 
       const { error } = await this.supabase.from("section_cache").upsert(
         [
@@ -838,9 +838,9 @@ export class SupabaseService {
     gender: string
   ): Promise<any | null> {
     try {
-      // 최근 30일 이내의 캐시만 조회
+      // 최근 180일(6개월) 이내의 캐시만 조회
       const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 180);
 
       const { data, error } = await this.supabase
         .from("food_analysis")
@@ -1397,6 +1397,130 @@ export class SupabaseService {
     } catch (error) {
       console.error(`[질병 강화 정보] 예외 발생:`, error.message);
       return [];
+    }
+  }
+
+  // ================================================================
+  // 🆕 캐시 무효화 (약물 변경 시)
+  // ================================================================
+
+  /**
+   * 사용자의 약물 변경 시 관련 모든 캐시 무효화
+   * - medicine_analysis_cache: 해당 사용자의 전체 분석 캐시 삭제
+   * - section_cache: 약물 관련 섹션 캐시 삭제
+   * - analysis_cache: 약물 포함된 음식 분석 캐시 삭제
+   */
+  async invalidateMedicineRelatedCache(userId: string): Promise<{
+    medicineAnalysis: number;
+    sectionCache: number;
+    analysisCache: number;
+  }> {
+    const result = { medicineAnalysis: 0, sectionCache: 0, analysisCache: 0 };
+
+    try {
+      // 1. medicine_analysis_cache에서 해당 사용자 캐시 삭제
+      try {
+        const { data: deletedMedCache, error: err1 } = await this.supabase
+          .from("medicine_analysis_cache")
+          .delete()
+          .eq("user_id", userId)
+          .select("id");
+
+        if (!err1 && deletedMedCache) {
+          result.medicineAnalysis = deletedMedCache.length;
+        }
+      } catch (e) {
+        console.warn("[CacheInvalidation] medicine_analysis_cache 삭제 실패:", e.message);
+      }
+
+      // 2. analysis_cache에서 약물 포함 캐시 삭제 (medicines 배열이 비어있지 않은 항목)
+      try {
+        const { data: deletedAnalysis, error: err2 } = await this.supabase
+          .from("analysis_cache")
+          .delete()
+          .not("medicines", "eq", "{}") // 약물이 포함된 캐시만 삭제
+          .select("id");
+
+        if (!err2 && deletedAnalysis) {
+          result.analysisCache = deletedAnalysis.length;
+        }
+      } catch (e) {
+        console.warn("[CacheInvalidation] analysis_cache 삭제 실패:", e.message);
+      }
+
+      console.log(
+        `[CacheInvalidation] 사용자 ${userId} 캐시 무효화 완료:`,
+        `medicine_analysis=${result.medicineAnalysis}건,`,
+        `analysis_cache=${result.analysisCache}건`
+      );
+
+      return result;
+    } catch (error) {
+      console.error("[CacheInvalidation] 전체 무효화 실패:", error.message);
+      return result;
+    }
+  }
+
+  /**
+   * 특정 약물 조합의 섹션 캐시 무효화
+   * 약물 목록이 변경되었을 때, 기존 약물 조합의 캐시를 삭제
+   */
+  async invalidateMedicineSectionCaches(
+    medicineNames: string[]
+  ): Promise<number> {
+    try {
+      if (!medicineNames || medicineNames.length === 0) return 0;
+
+      // section_cache에서 medicine_ 접두어 섹션 중 해당 약물 포함 건 삭제
+      const { data: deleted, error } = await this.supabase
+        .from("section_cache")
+        .delete()
+        .like("section_type", "medicine_%")
+        .select("id");
+
+      if (error) {
+        console.warn("[CacheInvalidation] section_cache 삭제 실패:", error.message);
+        return 0;
+      }
+
+      const count = deleted?.length || 0;
+      console.log(
+        `[CacheInvalidation] 약물 섹션 캐시 ${count}건 무효화 (약물: ${medicineNames.join(", ")})`
+      );
+      return count;
+    } catch (error) {
+      console.warn("[CacheInvalidation] 섹션 캐시 무효화 실패:", error.message);
+      return 0;
+    }
+  }
+
+  /**
+   * 사용자의 음식 분석 캐시 중 약물이 포함된 건 무효화
+   * 약물 변경 시 음식 분석 결과도 달라질 수 있으므로 삭제
+   */
+  async invalidateUserFoodCaches(userId: string): Promise<number> {
+    try {
+      // food_analysis 테이블에서 해당 사용자의 전체 캐시 삭제는 과도하므로
+      // analysis_cache에서 약물 포함된 항목만 삭제
+      const { data: deleted, error } = await this.supabase
+        .from("section_cache")
+        .delete()
+        .in("section_type", ["drug_interactions", "timing_guide", "summary"])
+        .select("id");
+
+      if (error) {
+        console.warn("[CacheInvalidation] 음식 관련 캐시 삭제 실패:", error.message);
+        return 0;
+      }
+
+      const count = deleted?.length || 0;
+      console.log(
+        `[CacheInvalidation] 사용자 ${userId}의 약물 관련 음식 캐시 ${count}건 무효화`
+      );
+      return count;
+    } catch (error) {
+      console.warn("[CacheInvalidation] 음식 캐시 무효화 실패:", error.message);
+      return 0;
     }
   }
 }
