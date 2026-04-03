@@ -53,6 +53,18 @@ const Result2 = () => {
   const abortRef = useRef(null);
   const resultRef = useRef(null);
 
+  const stopStreaming = () => {
+    if (!abortRef.current) return;
+
+    if (typeof abortRef.current === "function") {
+      abortRef.current();
+    } else if (typeof abortRef.current.abort === "function") {
+      abortRef.current.abort();
+    }
+
+    abortRef.current = null;
+  };
+
   const [foodName, setFoodName] = useState("");
   const [foodImage, setFoodImage] = useState(null);
   const [detailedAnalysis, setDetailedAnalysis] = useState(null);
@@ -71,10 +83,18 @@ const Result2 = () => {
   ]);
 
   const handleBackToQuickResult = () => {
+    const resolvedFoodName =
+      foodName || location.state?.foodName || detailedAnalysis?.foodName || "";
+
+    if (!resolvedFoodName) {
+      navigate(-1);
+      return;
+    }
+
     navigate("/food/quick-result", {
       state: {
-        foodName: foodName || location.state?.foodName,
-        imageUrl: location.state?.imageUrl || foodImage || null,
+        foodName: resolvedFoodName,
+        imageUrl: location.state?.imageUrl || null,
         score:
           location.state?.score ??
           detailedAnalysis?.score ??
@@ -88,6 +108,7 @@ const Result2 = () => {
         detailedAnalysis: detailedAnalysis || location.state?.detailedAnalysis,
         analysisId: location.state?.analysisId,
         category: location.state?.category,
+        useStreaming: false,
       },
       replace: true,
     });
@@ -97,7 +118,7 @@ const Result2 = () => {
   // 스트리밍 데이터 패칭 로직
   // ============================================
   const startStreamingAnalysis = (foodNameParam) => {
-    if (abortRef.current) abortRef.current();
+    stopStreaming();
 
     setIsStreaming(true);
     setStreamError(null);
@@ -280,7 +301,7 @@ const Result2 = () => {
 
       return () => {
         if (blobUrl) URL.revokeObjectURL(blobUrl);
-        if (abortRef.current) abortRef.current();
+        stopStreaming();
       };
     }
   }, [location.state, location.search]);
