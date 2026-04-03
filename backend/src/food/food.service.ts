@@ -568,12 +568,8 @@ export class FoodService {
       }
       // ================================================================
 
-      // 1단계: 사용자 약물 정보 조회
-      const { data: medicines } = await supabase
-        .from("medicine_records")
-        .select("*")
-        .eq("user_id", userId)
-        .eq("is_active", true);
+      // 1단계: 사용자 약물 정보 조회 (인메모리 캐시 적용)
+      const medicines = await this.supabaseService.getUserMedicines(userId);
 
       console.log(`\n[1단계] 복용 약물: ${medicines?.length || 0}개`);
 
@@ -869,27 +865,22 @@ export class FoodService {
 
       const detailedAnalysis: any = {
         // 새로운 형식: 좋은점, 주의점, 종합분석
-        summary: finalAnalysis.summary || analysis, // 🔬 최종 종합 분석
+        summary: finalAnalysis.summary || analysis, // 미화 종합 분석
 
         // 기존 호환성 유지 (UI 렌더링용)
         pros: finalAnalysis.goodPoints || [],
         cons: finalAnalysis.badPoints || [],
 
-        // 🆕 Result2 스크롤 섹션 필수 필드 추가
-        // 🆕 공공데이터 세부 영양소를 nutrition.details에 병합
+        // Result2 스크롤 섹션 필수 필드 추가
+        // 공공데이터 세부 영양소를 nutrition.details에 병합
         nutrition: (() => {
           const baseNutrition = finalAnalysis.nutrition || {};
-
-          // 공공데이터에서 세부 영양소 추출
           const nutritionItem = nutritionRows?.[0];
           if (nutritionItem) {
             return {
               ...baseNutrition,
               details: {
-                calories:
-                  parseFloat(nutritionItem.AMT_NUM1) ||
-                  baseNutrition.calories ||
-                  0,
+                calories: parseFloat(nutritionItem.AMT_NUM1) || baseNutrition.calories || 0,
                 protein: parseFloat(nutritionItem.AMT_NUM3) || 0,
                 fat: parseFloat(nutritionItem.AMT_NUM4) || 0,
                 carbs: parseFloat(nutritionItem.AMT_NUM5) || 0,
@@ -898,7 +889,6 @@ export class FoodService {
                 sodium: parseFloat(nutritionItem.AMT_NUM13) || 0,
                 potassium: parseFloat(nutritionItem.AMT_NUM17) || 0,
               },
-              // 공공데이터 기준 정보
               servingSize: nutritionItem.SERVING_WT || "100g",
               dataSource: "식품영양성분DB",
             };
@@ -913,24 +903,27 @@ export class FoodService {
         foodComponents: foodAnalysis.components || [],
         riskFactors: foodAnalysis.riskFactors || {},
         riskFactorNotes: foodAnalysis.riskFactorNotes || {},
-        publicDatasets: supplementalPublicData,
+
+        // ❌ publicDatasets 제거 — API 원시 데이터 응답 불포함 (네트워크 낙비 축소)
         dataSources: Array.from(dataSourceSet),
-        // API 사용 현황 추가
-        apiUsage: {
-          eDrugApi: { used: apiSuccessCount, aiReplaced: aiNeededCount },
-          nutritionApi: { used: nutritionRows?.length > 0 ? 1 : 0 },
-          healthFoodApi: { used: healthFoodRows?.length > 0 ? 1 : 0 },
-          recipeApi: { used: recipeData?.length > 0 ? 1 : 0 },
-        },
+
+        // 페이지 로드 시간 측정용 (운영환경에서는 응답에서 제외)
+        ...(process.env.NODE_ENV !== "production" && {
+          apiUsage: {
+            eDrugApi: { used: apiSuccessCount, aiReplaced: aiNeededCount },
+            nutritionApi: { used: nutritionRows?.length > 0 ? 1 : 0 },
+            healthFoodApi: { used: healthFoodRows?.length > 0 ? 1 : 0 },
+          },
+        }),
       };
 
       console.log("\n[6단계] 최종 결과 정리 완료");
       console.log("점수:", score);
-      console.log(
-        "약물 상호작용:",
-        detailedAnalysis.medicalAnalysis.drug_food_interactions.length,
-        "개",
-      );
+      // medicalAnalysis 필드 안전 참조
+      const drugInteractionCount =
+        detailedAnalysis.interactions?.length ||
+        0;
+      console.log("약물 상호작용:", drugInteractionCount, "개");
       console.log("=== 음식 분석 완료 ===\n");
 
       // Result02는 히스토리에 저장하지 않음 (캐시만 저장)
@@ -1026,11 +1019,7 @@ export class FoodService {
 
       // 🆕 사용자 복용 약물 목록 조회 (강화 정보 포함)
       const supabase = this.supabaseService.getClient();
-      const { data: medicines } = await supabase
-        .from("medicine_records")
-        .select("name, qr_code_data")
-        .eq("user_id", userId)
-        .eq("is_active", true);
+      const medicines = await this.supabaseService.getUserMedicines(userId);
 
       const medicineNames = (medicines || []).map((m: any) => m.name);
 
@@ -1525,11 +1514,7 @@ export class FoodService {
         }
       }
       const supabase = this.supabaseService.getClient();
-      const { data: medicines } = await supabase
-        .from("medicine_records")
-        .select("name, qr_code_data")
-        .eq("user_id", userId)
-        .eq("is_active", true);
+      const medicines = await this.supabaseService.getUserMedicines(userId);
 
       const medicineNames = (medicines || []).map((m: any) => m.name);
 
@@ -1870,15 +1855,8 @@ export class FoodService {
       }
 
       console.log("[Stream] 약물 조회 시작 - User ID:", userId);
-      const { data: medicines, error: medicineError } = await supabase
-        .from("medicine_records")
-        .select("id, name, drug_class, qr_code_data")
-        .eq("user_id", userId)
-        .eq("is_active", true);
-
-      if (medicineError) {
-        console.error("[Stream] 약물 조회 오류:", medicineError);
-      }
+      const medicines = await this.supabaseService.getUserMedicines(userId);
+      const medicineError = null; // 호환성 유지
       console.log("[Stream] 조회된 약물:", medicines?.length || 0, "개");
       if (medicines && medicines.length > 0) {
         console.log(

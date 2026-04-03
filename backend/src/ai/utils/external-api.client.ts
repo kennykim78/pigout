@@ -85,6 +85,10 @@ export class ExternalApiClient {
 
   // SupabaseService 인스턴스 (캐싱용)
   private supabaseService: SupabaseService | null = null;
+  
+  // 메모리 캐시 (e약은요 등 잦은 API 호출 비용 절감용)
+  private readonly inMemoryCache = new Map<string, { data: any[]; expires: number }>();
+  private readonly CACHE_TTL_MS = 1000 * 60 * 60 * 24; // 24시간
 
   /**
    * SupabaseService 설정 (캐싱 활성화)
@@ -244,6 +248,13 @@ export class ExternalApiClient {
     numOfRows: number = 20
   ): Promise<any> {
     try {
+      const memCacheKey = `med_info_${medicineName}_${numOfRows}`;
+      const memCache = this.inMemoryCache.get(memCacheKey);
+      if (memCache && memCache.expires > Date.now()) {
+        console.log(`[0단계-메모리캐시] ✅ 인메모리 캐시 히트: ${medicineName} - DB/API 호출 생략`);
+        return memCache.data;
+      }
+
       // ================================================================
       // 0단계: DB 캐시 확인 (API 호출 없이 바로 반환)
       // ================================================================
@@ -455,8 +466,18 @@ export class ExternalApiClient {
     results: any[],
     source: string
   ): Promise<void> {
-    if (this.supabaseService && results && results.length > 0) {
-      await this.supabaseService.saveMedicineCache(keyword, results, source);
+    if (results && results.length > 0) {
+      // 1. 메모리 캐시 저장
+      const memCacheKey = `med_info_${keyword}_20`; // 기본 numOfRows가 20이므로 통일
+      this.inMemoryCache.set(memCacheKey, {
+        data: results,
+        expires: Date.now() + this.CACHE_TTL_MS,
+      });
+
+      // 2. DB 캐시 저장
+      if (this.supabaseService) {
+        await this.supabaseService.saveMedicineCache(keyword, results, source);
+      }
     }
   }
 

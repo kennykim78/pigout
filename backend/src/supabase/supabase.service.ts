@@ -201,6 +201,21 @@ export class SupabaseService {
   }
 
   /**
+   * 약물 무관 캐시 키 생성: 음식명 + 질병목록 + 섹션이름의 MD5 해시
+   * 약물에 영향을 받지 않는 영양분석 등의 섹션용
+   */
+  generateCacheKeyWithoutMedicine(
+    foodName: string,
+    diseases: string[],
+    sectionName: string
+  ): string {
+    const normalizedFood = foodName.trim().toLowerCase();
+    const sortedDiseases = [...diseases].sort().join(",").toLowerCase();
+    const raw = `${normalizedFood}|${sortedDiseases}|${sectionName}`;
+    return crypto.createHash("md5").update(raw).digest("hex");
+  }
+
+  /**
    * 캐시 조회: 동일한 음식+질병+약물 조합이 있으면 반환
    */
   async getCachedAnalysis(cacheKey: string): Promise<any | null> {
@@ -1522,5 +1537,39 @@ export class SupabaseService {
       console.warn("[CacheInvalidation] 음식 캐시 무효화 실패:", error.message);
       return 0;
     }
+  }
+
+  // ================================================================
+  // 사용자 약물 인메모리 캐시 (잦은 조회 최적화)
+  // ================================================================
+  private userMedicinesCache = new Map<string, { data: any[]; expires: number }>();
+  
+  /**
+   * 사용자의 복용 중인 약물을 조회합니다. (1분 인메모리 캐싱 적용)
+   */
+  async getUserMedicines(userId: string): Promise<any[]> {
+    if (!userId || userId === "00000000-0000-0000-0000-000000000000") return [];
+
+    const now = Date.now();
+    const cached = this.userMedicinesCache.get(userId);
+    if (cached && cached.expires > now) {
+      return cached.data;
+    }
+
+    const { data: medicines } = await this.supabase
+      .from("medicine_records")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("is_active", true);
+
+    if (medicines) {
+      // 1분(60000ms) 동안 캐시 유지
+      this.userMedicinesCache.set(userId, {
+        data: medicines,
+        expires: now + 60000,
+      });
+    }
+
+    return medicines || [];
   }
 }
