@@ -249,8 +249,17 @@ export class ExternalApiClient {
   ): Promise<any> {
     try {
       const memCacheKey = `med_info_${medicineName}_${numOfRows}`;
+      
+      const now = Date.now();
+      // 지연된 GC (1% 확률)
+      if (Math.random() < 0.01) {
+        for (const [key, value] of this.inMemoryCache.entries()) {
+          if (value.expires <= now) this.inMemoryCache.delete(key);
+        }
+      }
+
       const memCache = this.inMemoryCache.get(memCacheKey);
-      if (memCache && memCache.expires > Date.now()) {
+      if (memCache && memCache.expires > now) {
         console.log(`[0단계-메모리캐시] ✅ 인메모리 캐시 히트: ${medicineName} - DB/API 호출 생략`);
         return memCache.data;
       }

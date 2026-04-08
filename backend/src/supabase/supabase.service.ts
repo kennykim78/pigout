@@ -201,21 +201,6 @@ export class SupabaseService {
   }
 
   /**
-   * 약물 무관 캐시 키 생성: 음식명 + 질병목록 + 섹션이름의 MD5 해시
-   * 약물에 영향을 받지 않는 영양분석 등의 섹션용
-   */
-  generateCacheKeyWithoutMedicine(
-    foodName: string,
-    diseases: string[],
-    sectionName: string
-  ): string {
-    const normalizedFood = foodName.trim().toLowerCase();
-    const sortedDiseases = [...diseases].sort().join(",").toLowerCase();
-    const raw = `${normalizedFood}|${sortedDiseases}|${sectionName}`;
-    return crypto.createHash("md5").update(raw).digest("hex");
-  }
-
-  /**
    * 캐시 조회: 동일한 음식+질병+약물 조합이 있으면 반환
    */
   async getCachedAnalysis(cacheKey: string): Promise<any | null> {
@@ -1420,10 +1405,9 @@ export class SupabaseService {
   // ================================================================
 
   /**
-   * 사용자의 약물 변경 시 관련 모든 캐시 무효화
-   * - medicine_analysis_cache: 해당 사용자의 전체 분석 캐시 삭제
-   * - section_cache: 약물 관련 섹션 캐시 삭제
-   * - analysis_cache: 약물 포함된 음식 분석 캐시 삭제
+   * 사용자의 약물 변경 시 개인 약물 캐시만 무효화
+   * - medicine_analysis_cache: 사용자 전용 약물 분석 히스토리 삭제
+   * - analysis_cache나 section_cache는 약물 조합 기반(글로벌 공유)이므로, 약물 변경 시 자연스레 새 조합의 키를 생성하므로 굳이 지울 필요가 없음 (다른 사용자가 쓸 수 있음)
    */
   async invalidateMedicineRelatedCache(userId: string): Promise<{
     medicineAnalysis: number;
@@ -1433,7 +1417,7 @@ export class SupabaseService {
     const result = { medicineAnalysis: 0, sectionCache: 0, analysisCache: 0 };
 
     try {
-      // 1. medicine_analysis_cache에서 해당 사용자 캐시 삭제
+      // 1. medicine_analysis_cache에서 해당 사용자 캐시 삭제 (개인화된 분석 결과)
       try {
         const { data: deletedMedCache, error: err1 } = await this.supabase
           .from("medicine_analysis_cache")
@@ -1448,25 +1432,10 @@ export class SupabaseService {
         console.warn("[CacheInvalidation] medicine_analysis_cache 삭제 실패:", e.message);
       }
 
-      // 2. analysis_cache에서 약물 포함 캐시 삭제 (medicines 배열이 비어있지 않은 항목)
-      try {
-        const { data: deletedAnalysis, error: err2 } = await this.supabase
-          .from("analysis_cache")
-          .delete()
-          .not("medicines", "eq", "{}") // 약물이 포함된 캐시만 삭제
-          .select("id");
-
-        if (!err2 && deletedAnalysis) {
-          result.analysisCache = deletedAnalysis.length;
-        }
-      } catch (e) {
-        console.warn("[CacheInvalidation] analysis_cache 삭제 실패:", e.message);
-      }
-
+      // 2. 다른 글로벌 캐시는 삭제하지 않도록 변경 (과도한 무효화 방어)
       console.log(
-        `[CacheInvalidation] 사용자 ${userId} 캐시 무효화 완료:`,
-        `medicine_analysis=${result.medicineAnalysis}건,`,
-        `analysis_cache=${result.analysisCache}건`
+        `[CacheInvalidation] 사용자 ${userId} 캐시 정리 완료 (안전 모드):`,
+        `medicine_analysis=${result.medicineAnalysis}건 삭제됨.`
       );
 
       return result;
@@ -1551,6 +1520,15 @@ export class SupabaseService {
     if (!userId || userId === "00000000-0000-0000-0000-000000000000") return [];
 
     const now = Date.now();
+
+    // 지연된 GC (1% 확률로 실행하여 만료된 캐시 청소 - 메모리 릭 방지)
+    if (Math.random() < 0.01) {
+      for (const [key, value] of this.userMedicinesCache.entries()) {
+        if (value.expires <= now) {
+          this.userMedicinesCache.delete(key);
+        }
+      }
+    }
     const cached = this.userMedicinesCache.get(userId);
     if (cached && cached.expires > now) {
       return cached.data;

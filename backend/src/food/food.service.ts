@@ -747,7 +747,6 @@ export class FoodService {
 
       // 공공데이터 없을 경우 플래그 설정 (AI가 상세 분석 시 대체 데이터 생성하도록)
       const needAINutritionData = !nutritionRows || nutritionRows.length === 0;
-      const needAIRecipeData = false; // 레시피는 별도 처리
 
       const supplementalPublicData = {
         nutrition: {
@@ -823,11 +822,6 @@ export class FoodService {
         riskFactorNotes: {},
       };
 
-      // 레시피 등 미사용 로직 무력화
-      const recipeData = [];
-      const healthyRecipes = [];
-      const recipeApiSuccess = false;
-
       // 🆕 점수 통일: Result01 점수가 있으면 사용, 없으면 AI 점수 사용
       const score =
         baseScoreFromResult01 || finalAnalysis.suitabilityScore || 50;
@@ -858,10 +852,6 @@ export class FoodService {
         dataSourceSet.add("식품의약품안전처 건강기능식품정보");
       }
 
-      // 레시피 데이터 사용한 경우
-      if (healthyRecipes && healthyRecipes.length > 0) {
-        dataSourceSet.add("식품안전나라 조리식품 레시피DB");
-      }
 
       const detailedAnalysis: any = {
         // 새로운 형식: 좋은점, 주의점, 종합분석

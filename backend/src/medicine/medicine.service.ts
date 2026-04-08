@@ -462,6 +462,14 @@ export class MedicineService {
     }
   }
 
+  // ================================================================
+  // 인메모리 캐시 (키워드 분류)
+  // ================================================================
+  private keywordClassificationCache = new Map<
+    string,
+    { result: any; expires: number }
+  >();
+
   /**
    * AI 키워드 분류기
    * 키워드가 의약품인지, 건강기능식품인지, 비관련인지 분류
@@ -473,12 +481,43 @@ export class MedicineService {
     searchIntent?: "productName" | "manufacturer" | "symptom" | "unknown";
     suggestedQuery?: string;
   }> {
+    const normalizedKeyword = keyword.trim().toLowerCase();
+    const now = Date.now();
+
+    // 지연된 GC (1% 확률)
+    if (Math.random() < 0.01) {
+      for (const [key, value] of this.keywordClassificationCache.entries()) {
+        if (value.expires <= now) {
+          this.keywordClassificationCache.delete(key);
+        }
+      }
+    }
+
+    // 1. 인메모리 캐시 확인
+    const cached = this.keywordClassificationCache.get(normalizedKeyword);
+    if (cached && cached.expires > now) {
+      console.log(`[키워드 분류-캐시] ✅ 히트: "${keyword}"`);
+      return cached.result;
+    }
+
     try {
+      // 2. Fallback(규칙 기반) 먼저 시도 - confidence >= 0.7 이면 AI 호출 스킵!
+      const fallbackResult = this.classifyKeywordFallback(keyword);
+      if (fallbackResult.confidence >= 0.7) {
+        console.log(`[키워드 분류-폴백] ✅ AI 스킵 (신뢰도 ${fallbackResult.confidence}): "${keyword}"`);
+        this.keywordClassificationCache.set(normalizedKeyword, {
+          result: fallbackResult,
+          expires: now + 86400000, // 24시간
+        });
+        return fallbackResult;
+      }
+
+      // 3. 신뢰도가 낮으면 AI 호출
       const { GeminiClient } = await import("../ai/utils/gemini.client");
       const geminiApiKey = process.env.GEMINI_API_KEY;
       if (!geminiApiKey) {
-        // API 키 없으면 기본 분류 로직 사용
-        return this.classifyKeywordFallback(keyword);
+        // API 키 없으면 무조건 폴백
+        return fallbackResult;
       }
 
       const geminiClient = new GeminiClient(geminiApiKey);
@@ -515,12 +554,23 @@ JSON 형식으로만 응답:
       const parsed = geminiClient.extractJsonObject(rawText);
 
       console.log(
-        `[키워드 분류] "${keyword}" → type: ${parsed.type}, intent: ${parsed.searchIntent}, suggested: ${parsed.suggestedQuery} (confidence: ${parsed.confidence})`,
+        `[키워드 분류-AI] "${keyword}" → type: ${parsed.type}, intent: ${parsed.searchIntent}, suggested: ${parsed.suggestedQuery} (confidence: ${parsed.confidence})`,
       );
+
+      this.keywordClassificationCache.set(normalizedKeyword, {
+        result: parsed,
+        expires: now + 86400000,
+      });
+
       return parsed;
     } catch (error) {
       console.warn("[키워드 분류] AI 분류 실패, 폴백 사용:", error.message);
-      return this.classifyKeywordFallback(keyword);
+      const fallback = this.classifyKeywordFallback(keyword);
+      this.keywordClassificationCache.set(normalizedKeyword, {
+        result: fallback,
+        expires: now + 86400000, // 24시간
+      });
+      return fallback;
     }
   }
 
@@ -1389,12 +1439,8 @@ JSON 형식으로만 응답:
   ) {
     const client = this.supabaseService.getClient();
 
-    // 1단계: 복용 중인 모든 약물 조회
-    const { data: medicines } = await client
-      .from("medicine_records")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("is_active", true);
+    // 1단계: 복용 중인 모든 약물 조회 (인메모리 캐싱된 메서드 사용)
+    const medicines = await this.supabaseService.getUserMedicines(userId);
 
     if (!medicines || medicines.length === 0) {
       throw new NotFoundException("복용 중인 약이 없습니다.");
@@ -1683,12 +1729,8 @@ JSON 형식으로만 응답:
     }
 
     const client = this.supabaseService.getClient();
-    const { data: currentMedicines } = await client
-      .from("medicine_records")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("is_active", true);
-
+    // 1단계: 복용 중인 모든 약물 조회 (인메모리 캐시 사용)
+    const currentMedicines = await this.supabaseService.getUserMedicines(userId);
     const current = currentMedicines || [];
 
     if (current.length === 0) {
@@ -1952,11 +1994,8 @@ JSON 형식으로만 응답:
           is_active: true,
         }));
       } else {
-        const { data } = await client
-          .from("medicine_records")
-          .select("*")
-          .eq("user_id", userId)
-          .eq("is_active", true);
+        // 인메모리 캐시를 통한 조회
+        const data = await this.supabaseService.getUserMedicines(userId);
         medicines = data ?? [];
       }
 
