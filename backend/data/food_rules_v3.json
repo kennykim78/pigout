@@ -1,0 +1,1983 @@
+[
+  {
+    "food_name": "밥",
+    "synonyms": [
+      "쌀밥",
+      "백미밥",
+      "흰쌀밥",
+      "공기밥"
+    ],
+    "base_score": 65,
+    "summary": "한국인의 주식으로 에너지 공급원이지만, 정제된 백미는 혈당을 빠르게 올릴 수 있습니다.",
+    "pros": "소화 용이, 즉각적인 에너지 공급, 비타민 B군 포함",
+    "cons": "높은 GI 지수, 식이섬유 부족",
+    "expert_advice": "잡곡을 섞어 드시면 혈당 조절에 훨씬 유리합니다. 식사 시 채소를 먼저 드세요.",
+    "timing_guide": {
+      "recommendedTime": "아침, 점심",
+      "avoidTime": "취침 전 3시간",
+      "reason": "풍부한 탄수화물이 에너지를 주지만, 밤늦게 섭취 시 체지방으로 축적되기 쉽습니다."
+    },
+    "nutrients": {
+      "calories": 143,
+      "protein": 2.5,
+      "carbs": 31.7,
+      "fat": 0.3,
+      "fiber": 0.5,
+      "sodium": 1,
+      "potassium": 29,
+      "sugar": 0
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -20,
+        "risk": "warning",
+        "reason": "혈당지수(GI)가 높아 인슐린 수치를 급격히 자극"
+      },
+      "고혈압": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "나트륨 함량이 낮아 혈압 자체에 영향 적음"
+      },
+      "고지혈증": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "과도한 탄수화물은 중성지방 상승의 원인"
+      },
+      "신장질환": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "칼륨과 인 함량이 낮아 신장 부담이 적음"
+      },
+      "통풍": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "퓨린 함량이 거의 없음"
+      },
+      "간질환": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "에너지 대사를 지원하는 부드러운 전분질"
+      },
+      "심장질환": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "정제 탄수화물 과다는 염증 지수에 영향"
+      },
+      "위장질환": {
+        "scoreModifier": 10,
+        "risk": "recommend",
+        "reason": "위장에 부담이 적고 소화가 매우 잘 됨"
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "특이 영향 없음"
+      },
+      "빈혈": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "특이 영향 없음"
+      }
+    }
+  },
+  {
+    "food_name": "잡곡밥",
+    "synonyms": [
+      "혼합곡밥",
+      "오곡밥",
+      "현미잡곡밥",
+      "multigrain rice"
+    ],
+    "base_score": 88,
+    "summary": "현미, 콩, 보리 등 다양한 잡곡이 어우러져 식이섬유와 미네랄이 풍부한 건강식입니다.",
+    "pros": "풍부한 식이섬유, 낮은 GI 지수, 혈당 조절 도움",
+    "cons": "백미보다 소화가 더딤, 신장 질환자 칼륨 주의",
+    "expert_advice": "충분히 씹어서 드셔야 영양소 흡수가 잘 되고 소화가 편안합니다.",
+    "timing_guide": {
+      "recommendedTime": "모든 식사",
+      "avoidTime": "심한 소화불량 시",
+      "reason": "식이섬유가 많아 장시간 포만감을 유지하여 과식을 방지해줍니다."
+    },
+    "nutrients": {
+      "calories": 150,
+      "protein": 4.5,
+      "carbs": 31,
+      "fat": 1.5,
+      "fiber": 4,
+      "sodium": 2,
+      "potassium": 120,
+      "sugar": 0
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": 10,
+        "risk": "recommend",
+        "reason": "느린 흡수로 혈당 스파이크 예방에 탁월"
+      },
+      "고혈압": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "칼륨과 마그네슘이 혈압 안정에 기여"
+      },
+      "고지혈증": {
+        "scoreModifier": 10,
+        "risk": "recommend",
+        "reason": "식이섬유가 콜레스테롤 배출을 도움"
+      },
+      "신장질환": {
+        "scoreModifier": -20,
+        "risk": "warning",
+        "reason": "칼륨과 인이 백미보다 훨씬 많아 투석 환자 주의"
+      },
+      "통풍": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "퓨린 함량이 낮음"
+      },
+      "간질환": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "비타민 B군이 간 대사를 활발히 함"
+      },
+      "심장질환": {
+        "scoreModifier": 10,
+        "risk": "recommend",
+        "reason": "풍부한 섬유질이 혈관 건강을 보호"
+      },
+      "위장질환": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "거친 식감이 위염 환자에게는 자극적일 수 있음"
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "특이 영향 없음"
+      },
+      "빈혈": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "철분과 엽산이 백미보다 풍부함"
+      }
+    }
+  },
+  {
+    "food_name": "김밥",
+    "synonyms": [
+      "야채김밥",
+      "일반김밥",
+      "참치김밥",
+      "kimbap"
+    ],
+    "base_score": 60,
+    "summary": "다양한 재료가 들어가 영양 균형은 좋으나, 속재료의 염분이 높고 밥 양이 의외로 많아 주의가 필요합니다.",
+    "pros": "영양 균형(채소+단백질), 편리성",
+    "cons": "높은 나트륨, 탄수화물 밀도 높음, 변질 위험",
+    "expert_advice": "밥 양을 줄이고 채소 비중을 높인 '키토김밥' 스타일을 추천합니다.",
+    "timing_guide": {
+      "recommendedTime": "활동적인 점심",
+      "avoidTime": "저녁 늦게",
+      "reason": "차가운 성질의 밥과 기름진 재료가 섞여 밤에는 소화가 느려질 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 480,
+      "protein": 12,
+      "carbs": 70,
+      "fat": 15,
+      "fiber": 3,
+      "sodium": 800,
+      "potassium": 250,
+      "sugar": 5
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "단축된 밥 알이 혈당을 빠르게 높이고 단무지 등 당분 함유"
+      },
+      "고혈압": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "단무지, 햄, 우엉 조림 등 가공 부재료의 나트륨이 높음"
+      },
+      "고지혈증": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "참기름과 볶은 재료의 지방 함량"
+      },
+      "신장질환": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "김의 인 성분과 속재료의 나트륨 주의"
+      },
+      "통풍": {
+        "scoreModifier": -5,
+        "risk": "safe",
+        "reason": "단백질 종류에 따라 차이가 있음"
+      },
+      "간질환": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "채소가 포함되어 비교적 무난함"
+      },
+      "심장질환": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "나트륨이 혈압에 미치는 영향 고려"
+      },
+      "위장질환": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "차가운 상태로 빨리 먹기 쉬워 체할 위험이 있음"
+      },
+      "갑상선질환": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "김(해조류)의 요오드 함량이 영향 줄 수 있음"
+      },
+      "빈혈": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "시금치, 계란 등 철분 공급원 포함"
+      }
+    }
+  },
+  {
+    "food_name": "된장찌개",
+    "synonyms": [
+      "된장국",
+      "토종된장찌개",
+      "doenjang jjigae"
+    ],
+    "base_score": 70,
+    "summary": "발효 식품의 효능을 담은 한국의 대표 건강 찌개지만, 염도가 높아 나트륨 섭취 조절이 핵심입니다.",
+    "pros": "항암 효과, 풍부한 이소플라본, 소화 보조",
+    "cons": "높은 염분(나트륨), 장시간 가열 시 유익균 감소",
+    "expert_advice": "건더기를 위주로 드시고, 국물 섭취는 최소화하세요. 두부와 배추를 많이 넣으세요.",
+    "timing_guide": {
+      "recommendedTime": "아침, 점심",
+      "avoidTime": "자기 전",
+      "reason": "발효 식품 특성상 장 운동을 자극하고 나트륨이 부종을 유발할 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 150,
+      "protein": 10,
+      "carbs": 15,
+      "fat": 5,
+      "fiber": 2,
+      "sodium": 1200,
+      "potassium": 300,
+      "sugar": 2
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "식이섬유와 발효산물이 혈당 상승을 억제하는 효과"
+      },
+      "고혈압": {
+        "scoreModifier": -25,
+        "risk": "warning",
+        "reason": "염도가 매우 높아 혈압 상승의 주범이 될 수 있음"
+      },
+      "고지혈증": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "콩 단백질이 혈중 콜레스테롤 저하에 도움"
+      },
+      "신장질환": {
+        "scoreModifier": -30,
+        "risk": "warning",
+        "reason": "고나트륨과 단백질/인의 함량이 신장에 큰 무리"
+      },
+      "통풍": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "된장의 콩 성분은 괜찮으나 멸치 육수의 퓨린 주의"
+      },
+      "간질환": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "해독 작용을 돕는 유익한 효소 포함"
+      },
+      "심장질환": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "나트륨으로 인한 체액 과부하 우려"
+      },
+      "위장질환": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "발효되어 소화를 돕지만 매운 양념은 자제할 것"
+      },
+      "갑상선질환": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "콩의 제니스테인 성분이 요오드 흡수를 방해할 수 있음"
+      },
+      "빈혈": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "특이 영향 없음"
+      }
+    }
+  },
+  {
+    "food_name": "비빔밥",
+    "synonyms": [
+      "나물비빔밥",
+      "돌솥비빔밥",
+      "bibimbap"
+    ],
+    "base_score": 85,
+    "summary": "다양한 나물과 채소, 단백질이 어우러진 완벽한 영양 밸런스 식품입니다.",
+    "pros": "풍부한 식이섬유, 항산화 작용, 저지방 고영양",
+    "cons": "고추장의 높은 당분과 염분",
+    "expert_advice": "고추장은 반으로 줄이고 들기름을 활용해 건강한 지방을 섭취하세요.",
+    "timing_guide": {
+      "recommendedTime": "점심 식사",
+      "avoidTime": "소화기 장애가 심한 아침",
+      "reason": "많은 식이섬유가 낮 동안의 포만감을 유지해주어 다이어트에 좋습니다."
+    },
+    "nutrients": {
+      "calories": 550,
+      "protein": 15,
+      "carbs": 85,
+      "fat": 12,
+      "fiber": 8,
+      "sodium": 950,
+      "potassium": 500,
+      "sugar": 8
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": 10,
+        "risk": "recommend",
+        "reason": "풍부한 채소 식이섬유가 당 흡수 속도를 늦춤"
+      },
+      "고혈압": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "고추장과 나물 간의 나트륨 배합 주의"
+      },
+      "고지혈증": {
+        "scoreModifier": 10,
+        "risk": "recommend",
+        "reason": "나물 위주의 구성이 콜레스테롤 수치를 안정시킴"
+      },
+      "신장질환": {
+        "scoreModifier": -20,
+        "risk": "warning",
+        "reason": "다양한 채소에서 나오는 높은 칼륨이 신장에 부담"
+      },
+      "통풍": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "채소 비중이 높아 퓨린 걱정이 적음"
+      },
+      "간질환": {
+        "scoreModifier": 10,
+        "risk": "recommend",
+        "reason": "비타민과 식이섬유가 간 대사를 돕고 지방간 예방"
+      },
+      "심장질환": {
+        "scoreModifier": 5,
+        "risk": "safe",
+        "reason": "혈관 건강에 이로운 불포화 지방 포함"
+      },
+      "위장질환": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "매운 고추장이 위벽을 자극할 수 있음"
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "특이 영향 없음"
+      },
+      "빈혈": {
+        "scoreModifier": 10,
+        "risk": "recommend",
+        "reason": "시금치, 애호박, 계란 등 철분이 풍부한 재료들"
+      }
+    }
+  },
+  {
+    "synonyms": [
+      "중국식 볶음밥",
+      "야채 볶음밥",
+      "새우 볶음밥"
+    ],
+    "base_score": 65,
+    "summary": "밥과 다양한 채소, 단백질 재료를 기름에 볶아 만든 요리로, 조리법에 따라 영양 균형이 크게 달라질 수 있습니다.",
+    "pros": "다양한 채소 섭취 가능, 단백질 보충 용이, 간편한 한 끼 식사, 재료 활용도가 높음",
+    "cons": "기름과 나트륨 함량이 높을 수 있음, 탄수화물 위주 식단이 되기 쉬움, 과도한 섭취 시 칼로리 부담",
+    "expert_advice": "쌀밥 대신 잡곡밥을 사용하고, 채소를 듬뿍 넣어 섬유질을 보충하세요. 기름 사용을 줄이고 저염 간장으로 간을 맞춰 나트륨 섭취를 조절하는 것이 중요합니다.",
+    "timing_guide": {
+      "recommendedTime": "점심 식사",
+      "avoidTime": "늦은 저녁, 야식",
+      "reason": "늦은 시간에 섭취 시 높은 칼로리와 지방 함량으로 소화 부담 및 체중 증가의 위험이 있습니다."
+    },
+    "nutrients": {
+      "calories": 650,
+      "protein": 22,
+      "carbs": 75,
+      "fat": 30,
+      "fiber": 4,
+      "sodium": 1100,
+      "potassium": 400,
+      "sugar": 5
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -20,
+        "risk": "caution",
+        "reason": "정제 탄수화물(흰쌀밥) 위주로 혈당을 빠르게 올릴 수 있으며, 조리법에 따라 설탕 함량이 높아질 수 있습니다."
+      },
+      "고혈압": {
+        "scoreModifier": -25,
+        "risk": "moderate",
+        "reason": "간장, 굴소스 등 조미료 사용으로 나트륨 함량이 높아 혈압 관리에 부정적일 수 있습니다."
+      },
+      "고지혈증": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "조리 시 사용되는 기름의 양과 종류(포화지방)에 따라 총지방 및 포화지방 함량이 높아질 수 있습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -25,
+        "risk": "moderate",
+        "reason": "높은 나트륨 함량은 신장에 부담을 줄 수 있으며, 단백질과 칼륨 함량도 주의해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "일반적으로 큰 문제는 없지만, 고기나 해산물 등 퓨린 함량이 높은 재료를 많이 사용하거나 고지방 조리 시 주의가 필요합니다."
+      },
+      "간질환": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "기름진 음식은 간에 부담을 줄 수 있으며, 과도한 탄수화물 섭취는 지방간 악화의 요인이 될 수 있습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -20,
+        "risk": "moderate",
+        "reason": "높은 나트륨과 포화지방 함량은 심혈관 질환 위험을 증가시킬 수 있습니다."
+      },
+      "위장질환": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "기름진 음식과 자극적인 양념은 위장 점막을 자극하여 소화 불량이나 속 쓰림을 유발할 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "특정 재료에 대한 특별한 제한이 없다면 일반적으로 섭취에 문제가 없습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 10,
+        "risk": "safe",
+        "reason": "닭고기, 소고기, 계란 등 철분과 비타민 B12가 풍부한 재료를 활용하면 빈혈 개선에 도움이 될 수 있습니다."
+      }
+    },
+    "food_name": "볶음밥"
+  },
+  {
+    "synonyms": [
+      "김볶",
+      "참치 김치볶음밥"
+    ],
+    "base_score": 55,
+    "summary": "밥과 김치를 주재료로 하여 볶아 만든 한국의 대표적인 볶음밥으로, 특유의 매콤하고 감칠맛 나는 맛이 특징입니다.",
+    "pros": "김치의 유산균 섭취 가능, 매콤한 맛으로 식욕 증진, 다양한 재료 추가 가능",
+    "cons": "나트륨 함량이 매우 높음, 기름 사용량에 따라 지방과 칼로리가 높음, 맵고 자극적일 수 있음",
+    "expert_advice": "김치를 볶기 전에 물에 헹구거나 볶는 양념을 최소화하여 나트륨 섭취를 줄이세요. 채소를 더 추가하고, 돼지고기 대신 닭가슴살이나 두부 등 저지방 단백질을 활용하는 것이 좋습니다.",
+    "timing_guide": {
+      "recommendedTime": "점심 식사",
+      "avoidTime": "늦은 저녁, 야식, 아침 식사",
+      "reason": "높은 나트륨과 자극적인 맛은 숙면을 방해하고, 소화 부담을 줄 수 있으며, 공복에 매운 음식은 위장에 자극을 줍니다."
+    },
+    "nutrients": {
+      "calories": 700,
+      "protein": 25,
+      "carbs": 80,
+      "fat": 35,
+      "fiber": 5,
+      "sodium": 1500,
+      "potassium": 500,
+      "sugar": 8
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -20,
+        "risk": "caution",
+        "reason": "흰쌀밥 위주로 혈당을 빠르게 올릴 수 있으며, 볶음 과정에서 설탕 등 당류가 추가될 수 있습니다."
+      },
+      "고혈압": {
+        "scoreModifier": -35,
+        "risk": "high",
+        "reason": "김치와 추가 양념으로 인해 나트륨 함량이 매우 높아 고혈압 환자에게는 매우 위험합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": -20,
+        "risk": "caution",
+        "reason": "돼지고기 등 고지방 재료와 조리 시 사용되는 기름으로 인해 총지방 및 포화지방 함량이 높아질 수 있습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -40,
+        "risk": "high",
+        "reason": "매우 높은 나트륨 함량은 신장에 심각한 부담을 주며, 김치에 포함된 칼륨도 주의해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "고기(특히 돼지고기)를 많이 넣거나 기름지게 조리할 경우 퓨린과 지방 함량이 높아져 통풍 발작 위험을 높일 수 있습니다."
+      },
+      "간질환": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "기름진 조리 방식은 간에 부담을 줄 수 있으며, 과도한 나트륨 섭취는 간성 부종을 악화시킬 수 있습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -35,
+        "risk": "high",
+        "reason": "과도한 나트륨과 포화지방 함량은 심혈관 질환 환자에게 매우 위험할 수 있습니다."
+      },
+      "위장질환": {
+        "scoreModifier": -20,
+        "risk": "moderate",
+        "reason": "김치의 매운맛과 신맛, 기름진 조리법은 위장 점막을 자극하고 속 쓰림, 소화 불량을 유발할 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "김치에는 고이트로겐 성분이 있지만, 일반적인 섭취량으로는 갑상선 기능에 큰 영향을 주지 않습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 10,
+        "risk": "safe",
+        "reason": "돼지고기나 참치 등 철분 함량이 높은 재료와 비타민 C가 풍부한 김치가 철분 흡수에 도움을 줄 수 있습니다."
+      }
+    },
+    "food_name": "김치볶음밥"
+  },
+  {
+    "synonyms": [
+      "단호박죽",
+      "늙은 호박죽",
+      "Sweet Pumpkin Porridge"
+    ],
+    "base_score": 80,
+    "summary": "달콤한 호박을 주재료로 하여 만든 부드러운 죽으로, 소화가 잘 되고 영양가가 풍부하여 건강식으로 인기가 많습니다.",
+    "pros": "소화 용이, 풍부한 비타민 A 및 섬유질, 항산화 성분 함유, 면역력 강화, 부종 완화에 도움",
+    "cons": "설탕 함량이 높을 수 있음, 단백질과 지방 함량이 낮아 주식으로는 부족할 수 있음",
+    "expert_advice": "설탕 대신 천연 감미료를 소량 사용하거나 호박 자체의 단맛을 활용하세요. 부족한 단백질 보충을 위해 우유나 콩가루, 견과류를 곁들이면 좋습니다.",
+    "timing_guide": {
+      "recommendedTime": "아침 식사, 간식, 가벼운 저녁 식사",
+      "avoidTime": "늦은 밤 (과도한 당분 섭취 시)",
+      "reason": "소화가 잘 되고 에너지를 공급하지만, 당 함량이 높은 경우 늦은 밤 섭취는 혈당 관리에 좋지 않을 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 280,
+      "protein": 7,
+      "carbs": 55,
+      "fat": 3,
+      "fiber": 6,
+      "sodium": 200,
+      "potassium": 450,
+      "sugar": 15
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -25,
+        "risk": "moderate",
+        "reason": "첨가되는 설탕의 양에 따라 혈당을 급격히 올릴 수 있으며, 쌀가루 위주 조리 시 탄수화물 함량이 높습니다."
+      },
+      "고혈압": {
+        "scoreModifier": 10,
+        "risk": "safe",
+        "reason": "나트륨 함량이 낮고 칼륨이 풍부하여 혈압 관리에 긍정적입니다."
+      },
+      "고지혈증": {
+        "scoreModifier": 10,
+        "risk": "safe",
+        "reason": "지방 함량이 매우 낮고 섬유질이 풍부하여 콜레스테롤 관리에 도움이 됩니다."
+      },
+      "신장질환": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "호박은 칼륨 함량이 비교적 높으므로, 신장 기능이 저하된 환자는 섭취량을 조절해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": 10,
+        "risk": "safe",
+        "reason": "퓨린과 지방 함량이 매우 낮아 통풍 환자에게 안전한 식품입니다."
+      },
+      "간질환": {
+        "scoreModifier": 10,
+        "risk": "safe",
+        "reason": "소화가 잘 되고 지방 함량이 낮아 간에 부담을 주지 않으며, 비타민 섭취에 도움이 됩니다."
+      },
+      "심장질환": {
+        "scoreModifier": 10,
+        "risk": "safe",
+        "reason": "낮은 나트륨과 지방 함량, 풍부한 섬유질은 심혈관 건강에 이롭습니다."
+      },
+      "위장질환": {
+        "scoreModifier": 20,
+        "risk": "safe",
+        "reason": "부드러운 식감과 낮은 자극성으로 위장 점막을 보호하고 소화 부담이 적어 위장 질환 환자에게 매우 좋습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "특별한 금기 성분이 없어 일반적으로 섭취에 문제가 없습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "철분 함량이 높지는 않지만, 전반적인 영양 공급과 소화 개선에 기여합니다."
+      }
+    },
+    "food_name": "호박죽"
+  },
+  {
+    "synonyms": [
+      "Abalone Porridge",
+      "보양죽",
+      "해물죽"
+    ],
+    "base_score": 85,
+    "summary": "싱싱한 전복과 쌀로 끓여 만든 고급 보양식으로, 기력 회복과 원기 보충에 탁월한 효능이 있는 것으로 알려져 있습니다.",
+    "pros": "고단백 저지방, 풍부한 비타민 B12 및 미네랄 (요오드, 셀레늄), 소화 용이, 기력 회복 및 면역력 증진",
+    "cons": "가격이 비쌈, 과도한 간 시 나트륨 함량이 높아질 수 있음, 일부 해산물 알레르기 유발 가능",
+    "expert_advice": "전복의 내장까지 함께 사용하여 영양가를 높이고, 소금 간은 최소화하여 전복 본연의 맛을 즐기세요. 조개류 알레르기가 있다면 섭취에 주의해야 합니다.",
+    "timing_guide": {
+      "recommendedTime": "아침 식사, 점심 식사, 기력 회복이 필요한 저녁 식사",
+      "avoidTime": "특별히 피할 시간대는 없으나, 과식은 자제",
+      "reason": "소화 부담이 적고 영양소가 풍부하여 언제든 좋으나, 자기 전 과도한 양은 소화에 부담을 줄 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 350,
+      "protein": 20,
+      "carbs": 50,
+      "fat": 7,
+      "fiber": 2,
+      "sodium": 700,
+      "potassium": 400,
+      "sugar": 1
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "쌀 위주의 탄수화물로 혈당을 올릴 수 있지만, 전복의 단백질이 혈당 상승 속도를 완화할 수 있습니다. 적정량 섭취가 중요합니다."
+      },
+      "고혈압": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "간을 세게 할 경우 나트륨 함량이 높아질 수 있으므로, 저염 조리가 필수적입니다."
+      },
+      "고지혈증": {
+        "scoreModifier": 15,
+        "risk": "safe",
+        "reason": "저지방 고단백 식품으로 콜레스테롤 관리에 도움이 됩니다."
+      },
+      "신장질환": {
+        "scoreModifier": -25,
+        "risk": "moderate",
+        "reason": "나트륨 함량 조절이 중요하며, 전복은 인 함량도 있어 신장 기능이 많이 저하된 환자는 섭취량을 제한해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "전복은 퓨린 함량이 중간 정도이므로, 통풍 발작이 있는 환자는 섭취량을 조절하고 주의해야 합니다."
+      },
+      "간질환": {
+        "scoreModifier": 15,
+        "risk": "safe",
+        "reason": "저지방 고단백 식품으로 간에 부담을 주지 않으며, 소화가 용이하여 간 회복에 도움이 될 수 있습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "나트륨 함량 조절이 중요하며, 저지방 식품이지만 과도한 간은 심혈관 건강에 좋지 않습니다."
+      },
+      "위장질환": {
+        "scoreModifier": 20,
+        "risk": "safe",
+        "reason": "부드럽고 소화가 잘 되어 위장 점막을 자극하지 않고 영양분을 공급하여 회복식으로 매우 좋습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "전복은 요오드 함량이 높으므로, 갑상선 기능 항진증이나 일부 자가면역 갑상선 질환 환자는 섭취량을 조절해야 합니다."
+      },
+      "빈혈": {
+        "scoreModifier": 20,
+        "risk": "safe",
+        "reason": "비타민 B12와 철분 함량이 풍부하여 빈혈 개선 및 예방에 매우 효과적입니다."
+      }
+    },
+    "food_name": "전복죽"
+  },
+  {
+    "synonyms": [
+      "닭죽",
+      "인삼 닭죽",
+      "Chicken Ginseng Porridge"
+    ],
+    "base_score": 85,
+    "summary": "닭고기와 쌀, 인삼 등을 넣어 푹 끓인 한국의 대표적인 보양식으로, 원기 회복과 기력 보충에 좋습니다.",
+    "pros": "고단백 저지방 (껍질 제거 시), 소화 용이, 면역력 증진, 체력 보충, 따뜻한 성질로 몸을 보함",
+    "cons": "과도한 간 시 나트륨 함량이 높아질 수 있음, 닭껍질 포함 시 지방 함량 증가, 인삼 향이 강할 수 있음",
+    "expert_advice": "닭껍질을 제거하여 지방 섭취를 줄이고, 나트륨 섭취를 위해 소금 간은 최소화하세요. 채소나 버섯 등을 추가하여 영양 균형을 맞추는 것도 좋습니다.",
+    "timing_guide": {
+      "recommendedTime": "아침 식사, 점심 식사, 기력 회복이 필요한 저녁 식사",
+      "avoidTime": "특별히 피할 시간대는 없으나, 과식은 자제",
+      "reason": "소화 부담이 적고 영양소가 풍부하여 언제든 좋으나, 자기 전 과도한 양은 소화에 부담을 줄 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 400,
+      "protein": 28,
+      "carbs": 55,
+      "fat": 10,
+      "fiber": 2,
+      "sodium": 800,
+      "potassium": 450,
+      "sugar": 1
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "쌀 위주의 탄수화물로 혈당을 올릴 수 있지만, 닭고기의 단백질이 혈당 상승 속도를 완화할 수 있습니다. 적정량 섭취가 중요합니다."
+      },
+      "고혈압": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "간을 세게 할 경우 나트륨 함량이 높아질 수 있으므로, 저염 조리가 필수적입니다."
+      },
+      "고지혈증": {
+        "scoreModifier": 15,
+        "risk": "safe",
+        "reason": "닭껍질을 제거한 닭고기는 저지방 고단백 식품으로 콜레스테롤 관리에 도움이 됩니다."
+      },
+      "신장질환": {
+        "scoreModifier": -25,
+        "risk": "moderate",
+        "reason": "나트륨 함량 조절이 중요하며, 닭고기는 단백질과 인의 주요 공급원이므로 섭취량을 제한해야 할 수 있습니다."
+      },
+      "통풍": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "닭고기는 퓨린 함량이 중간 정도이므로, 통풍 발작이 있는 환자는 섭취량을 조절하고 주의해야 합니다."
+      },
+      "간질환": {
+        "scoreModifier": 15,
+        "risk": "safe",
+        "reason": "저지방 고단백 식품으로 간에 부담을 주지 않으며, 소화가 용이하여 간 회복에 도움이 될 수 있습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "나트륨 함량 조절이 중요하며, 닭껍질 제거를 통해 포화지방 섭취를 줄이는 것이 좋습니다."
+      },
+      "위장질환": {
+        "scoreModifier": 20,
+        "risk": "safe",
+        "reason": "부드럽고 소화가 잘 되어 위장 점막을 자극하지 않고 영양분을 공급하여 회복식으로 매우 좋습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "safe",
+        "reason": "인삼과 닭고기는 갑상선 기능에 특별한 영향을 미치지 않아 일반적으로 섭취에 문제가 없습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 15,
+        "risk": "safe",
+        "reason": "닭고기는 철분과 비타민 B군이 풍부하여 빈혈 개선 및 예방에 효과적입니다."
+      }
+    },
+    "food_name": "삼계죽"
+  },
+  {
+    "synonyms": [
+      "곤드레 나물밥"
+    ],
+    "base_score": 85,
+    "summary": "곤드레 나물과 쌀을 함께 지은 밥으로, 식이섬유가 풍부하고 영양가가 높은 건강식입니다. 담백하고 구수한 맛이 특징입니다.",
+    "pros": "고섬유질, 저지방, 다양한 미네랄 (칼슘, 철분), 소화 촉진, 혈당 조절 도움",
+    "cons": "과다 섭취 시 섬유질로 인한 소화 부담, 간혹 짠 양념장 사용",
+    "expert_advice": "양념장을 싱겁게 조절하고, 부족할 수 있는 단백질 섭취를 위해 두부, 계란찜 등과 함께 드세요. 충분한 채소 반찬과 곁들이면 더욱 좋습니다.",
+    "timing_guide": {
+      "recommendedTime": "점심, 저녁",
+      "avoidTime": "늦은 밤",
+      "reason": "식이섬유가 풍부하여 소화에 시간이 걸릴 수 있으므로, 늦은 밤 섭취는 피하는 것이 좋습니다."
+    },
+    "nutrients": {
+      "calories": 350,
+      "protein": 12,
+      "carbs": 65,
+      "fat": 7,
+      "fiber": 10,
+      "sodium": 350,
+      "potassium": 400,
+      "sugar": 3
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": 20,
+        "risk": "good",
+        "reason": "풍부한 식이섬유가 혈당의 급격한 상승을 완화하고, 전반적으로 건강한 탄수화물 공급원입니다."
+      },
+      "고혈압": {
+        "scoreModifier": 15,
+        "risk": "good",
+        "reason": "나물 자체는 나트륨 함량이 낮으며, 양념장을 싱겁게 조절하면 혈압 관리에 도움이 됩니다."
+      },
+      "고지혈증": {
+        "scoreModifier": 20,
+        "risk": "good",
+        "reason": "저지방 고섬유질 식품으로 콜레스테롤 수치 개선에 긍정적인 영향을 줄 수 있습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "나트륨 조절이 중요하며, 곤드레 나물은 칼륨을 함유하고 있어 중증 신장질환자는 섭취량에 주의가 필요합니다."
+      },
+      "통풍": {
+        "scoreModifier": 5,
+        "risk": "neutral",
+        "reason": "퓨린 함량이 낮아 통풍 환자에게 큰 부담이 없습니다."
+      },
+      "간질환": {
+        "scoreModifier": 15,
+        "risk": "good",
+        "reason": "담백하고 소화하기 쉬워 간에 부담을 주지 않으며, 비타민과 미네랄이 풍부하여 간 건강에 이롭습니다."
+      },
+      "심장질환": {
+        "scoreModifier": 15,
+        "risk": "good",
+        "reason": "저지방, 고섬유질 식단은 심장 건강에 유익하며, 나트륨 조절 시 긍정적입니다."
+      },
+      "위장질환": {
+        "scoreModifier": 10,
+        "risk": "moderate",
+        "reason": "풍부한 식이섬유는 장 건강에 좋으나, 과도한 섭취나 민감한 위장에는 다소 부담이 될 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 5,
+        "risk": "neutral",
+        "reason": "갑상선 기능에 특별한 영향을 미치지 않는다고 알려져 있습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "곤드레 나물에는 철분과 비타민 C가 함유되어 있어 철분 흡수 및 빈혈 예방에 도움을 줄 수 있습니다."
+      }
+    },
+    "food_name": "곤드레밥"
+  },
+  {
+    "synonyms": [
+      "김치찌게"
+    ],
+    "base_score": 65,
+    "summary": "한국인의 대표적인 찌개로, 잘 익은 김치와 돼지고기 또는 참치, 두부 등을 넣어 얼큰하게 끓인 요리입니다. 유산균이 풍부하고 따뜻한 국물이 특징입니다.",
+    "pros": "유산균 (김치), 비타민 C, 단백질 (고기/두부), 따뜻하고 포만감 제공, 소화 효소 함유",
+    "cons": "높은 나트륨 함량, 매운 맛, 포화지방 (삼겹살 사용 시), 높은 칼로리",
+    "expert_advice": "김치 양을 줄이거나 물에 헹궈 사용하고, 돼지고기 대신 지방이 적은 부위나 두부, 버섯, 채소를 더 많이 넣어 나트륨과 지방 섭취를 줄이세요. 국물보다는 건더기 위주로 드시는 것이 좋습니다.",
+    "timing_guide": {
+      "recommendedTime": "점심, 저녁",
+      "avoidTime": "늦은 밤, 이른 아침",
+      "reason": "높은 나트륨과 매운 맛은 늦은 밤 소화 불량, 속 쓰림 및 혈압 상승을 유발할 수 있으며, 이른 아침에는 위에 부담을 줄 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 420,
+      "protein": 25,
+      "carbs": 25,
+      "fat": 25,
+      "fiber": 7,
+      "sodium": 1500,
+      "potassium": 450,
+      "sugar": 7
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": 0,
+        "risk": "moderate",
+        "reason": "밥과 함께 섭취 시 탄수화물 함량이 높아질 수 있으며, 김치 양념에 당분이 포함될 수 있습니다."
+      },
+      "고혈압": {
+        "scoreModifier": -40,
+        "risk": "high_risk",
+        "reason": "매우 높은 나트륨 함량은 혈압을 상승시키므로 고혈압 환자에게는 매우 위험합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "돼지고기 삼겹살 등 지방이 많은 부위를 사용할 경우 포화지방 섭취가 늘어 콜레스테롤 수치에 부정적인 영향을 미칠 수 있습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -40,
+        "risk": "high_risk",
+        "reason": "높은 나트륨과 칼륨 함량은 신장 기능에 큰 부담을 주므로 섭취를 피하거나 극히 제한해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "돼지고기 등 육류에서 퓨린이 생성될 수 있어 섭취량 조절이 필요합니다."
+      },
+      "간질환": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "지방이 많고 자극적인 음식은 간에 부담을 줄 수 있습니다. 특히 지방간 환자는 주의해야 합니다."
+      },
+      "심장질환": {
+        "scoreModifier": -30,
+        "risk": "high_risk",
+        "reason": "높은 나트륨과 포화지방은 심혈관 질환의 위험을 증가시킬 수 있습니다."
+      },
+      "위장질환": {
+        "scoreModifier": -20,
+        "risk": "caution",
+        "reason": "매운 맛과 산성인 김치가 위 점막을 자극하여 속 쓰림, 위염 등을 악화시킬 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "갑상선 기능에 특별한 영향을 미치지 않는다고 알려져 있습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "돼지고기 등의 육류는 철분을 함유하고 있어 빈혈 개선에 도움이 될 수 있습니다."
+      }
+    },
+    "food_name": "김치찌개"
+  },
+  {
+    "synonyms": [
+      "순두부찌게",
+      "소프트 두부찌개"
+    ],
+    "base_score": 75,
+    "summary": "부드러운 순두부를 주재료로 하여 해산물, 고기, 채소 등을 넣고 얼큰하게 끓인 찌개입니다. 고단백 저칼로리 식품으로 건강에도 좋습니다.",
+    "pros": "고단백 (두부), 저칼로리, 이소플라본, 비타민, 미네랄, 포만감, 소화 용이 (순두부)",
+    "cons": "높은 나트륨 함량, 매운 맛, 해산물 알레르기 유발 가능성",
+    "expert_advice": "나트륨 섭취를 줄이기 위해 국물을 적게 드시고, 맵지 않게 조리하거나 순한 맛으로 즐기세요. 두부 외에 다양한 채소를 추가하면 더욱 건강하게 즐길 수 있습니다.",
+    "timing_guide": {
+      "recommendedTime": "점심, 저녁",
+      "avoidTime": "늦은 밤",
+      "reason": "높은 나트륨과 매운 맛이 늦은 밤 소화 불량, 속 쓰림 및 혈압 상승을 유발할 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 380,
+      "protein": 30,
+      "carbs": 20,
+      "fat": 15,
+      "fiber": 5,
+      "sodium": 1300,
+      "potassium": 350,
+      "sugar": 5
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": 15,
+        "risk": "good",
+        "reason": "고단백 저칼로리 식품인 두부가 혈당 관리에 도움이 되며, 탄수화물 함량이 비교적 낮습니다."
+      },
+      "고혈압": {
+        "scoreModifier": -35,
+        "risk": "high_risk",
+        "reason": "높은 나트륨 함량은 혈압을 상승시키므로 고혈압 환자에게는 주의가 필요합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "두부의 식물성 단백질과 이소플라본은 콜레스테롤 수치 개선에 긍정적인 영향을 줄 수 있습니다. 지방이 적은 재료 선택 시 더욱 좋습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -35,
+        "risk": "high_risk",
+        "reason": "높은 나트륨과 칼륨 함량은 신장 기능에 큰 부담을 주므로 섭취를 피하거나 극히 제한해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": -5,
+        "risk": "moderate",
+        "reason": "해산물이나 고기를 넣을 경우 퓨린 함량이 높아질 수 있으므로 과도한 섭취는 피하는 것이 좋습니다."
+      },
+      "간질환": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "고단백 저지방 식품으로 간에 부담을 주지 않으며, 소화가 용이합니다."
+      },
+      "심장질환": {
+        "scoreModifier": -30,
+        "risk": "high_risk",
+        "reason": "높은 나트륨 함량은 심혈관 질환의 위험을 증가시킬 수 있으므로 주의해야 합니다."
+      },
+      "위장질환": {
+        "scoreModifier": -20,
+        "risk": "caution",
+        "reason": "매운 맛은 위 점막을 자극하여 속 쓰림, 위염 등을 악화시킬 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "대부분의 경우 갑상선 기능에 특별한 영향을 미치지 않지만, 과도한 콩 섭취는 일부 갑상선 기능 저하증 환자에게 영향을 줄 수 있다는 보고도 있습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 5,
+        "risk": "neutral",
+        "reason": "단백질 공급원이며, 해산물 등을 추가할 경우 철분 섭취에 도움이 될 수 있습니다."
+      }
+    },
+    "food_name": "순두부찌개"
+  },
+  {
+    "synonyms": [
+      "부대찌게",
+      "햄찌개",
+      "소시지찌개"
+    ],
+    "base_score": 55,
+    "summary": "햄, 소시지 등 가공육과 라면 사리, 김치, 두부, 채소 등을 넣어 얼큰하게 끓인 퓨전 찌개입니다. 푸짐하고 강한 맛으로 인기가 많습니다.",
+    "pros": "푸짐한 양, 다양한 재료, 높은 포만감, 따뜻한 국물",
+    "cons": "매우 높은 나트륨 함량, 높은 포화지방, 높은 칼로리, 가공육 사용 (첨가물), 적은 채소",
+    "expert_advice": "가공육 대신 두부, 버섯, 순살코기 등 건강한 단백질을 추가하고, 라면 사리 대신 채소를 더 많이 넣어 섭취하세요. 국물 섭취는 최소화하는 것이 좋습니다.",
+    "timing_guide": {
+      "recommendedTime": "점심 (활동량이 많을 때)",
+      "avoidTime": "늦은 밤, 이른 아침",
+      "reason": "매우 높은 칼로리와 나트륨은 소화에 큰 부담을 주고 체중 증가, 혈압 상승 등을 유발할 수 있으므로 피하는 것이 좋습니다."
+    },
+    "nutrients": {
+      "calories": 650,
+      "protein": 40,
+      "carbs": 55,
+      "fat": 40,
+      "fiber": 8,
+      "sodium": 2000,
+      "potassium": 600,
+      "sugar": 10
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -20,
+        "risk": "caution",
+        "reason": "라면 사리와 기타 탄수화물, 가공육의 당분 함량으로 혈당 관리에 부정적일 수 있습니다."
+      },
+      "고혈압": {
+        "scoreModifier": -50,
+        "risk": "high_risk",
+        "reason": "매우 높은 나트륨 함량은 혈압을 급격히 상승시키므로 고혈압 환자에게는 절대적으로 피해야 할 음식입니다."
+      },
+      "고지혈증": {
+        "scoreModifier": -30,
+        "risk": "high_risk",
+        "reason": "가공육에 포함된 높은 포화지방과 콜레스테롤은 혈중 지방 수치를 악화시킬 수 있습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -50,
+        "risk": "high_risk",
+        "reason": "극도로 높은 나트륨과 칼륨 함량은 신장 기능에 치명적인 부담을 주므로 섭취를 엄격히 금해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": -30,
+        "risk": "high_risk",
+        "reason": "가공육에 함유된 높은 퓨린 성분은 통풍 발작을 유발하거나 악화시킬 수 있습니다."
+      },
+      "간질환": {
+        "scoreModifier": -25,
+        "risk": "high_risk",
+        "reason": "높은 지방, 나트륨, 첨가물은 간에 큰 부담을 주어 간 기능을 악화시킬 수 있습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -40,
+        "risk": "high_risk",
+        "reason": "극도로 높은 나트륨과 포화지방은 심혈관 질환의 위험을 크게 증가시키므로 매우 위험합니다."
+      },
+      "위장질환": {
+        "scoreModifier": -25,
+        "risk": "caution",
+        "reason": "매운 맛, 기름진 가공육, 자극적인 양념은 위 점막을 자극하고 소화 불량을 유발할 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": -5,
+        "risk": "neutral",
+        "reason": "직접적인 영향은 적지만, 전반적으로 건강하지 않은 식단이 갑상선 건강에 간접적인 부정적 영향을 줄 수 있습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "가공육에 철분이 함유되어 있어 단기적인 철분 섭취에는 도움이 될 수 있습니다."
+      }
+    },
+    "food_name": "부대찌개"
+  },
+  {
+    "synonyms": [
+      "청국장찌게",
+      "발효 콩찌개"
+    ],
+    "base_score": 80,
+    "summary": "발효된 콩을 주재료로 하는 한국 전통 찌개로, 독특한 구수한 향과 깊은 맛이 특징입니다. 유익균과 단백질이 풍부하여 건강에 매우 이롭습니다.",
+    "pros": "유익균 풍부 (발효식품), 고단백, 식이섬유, 비타민 K2, 이소플라본, 항암 효과, 면역력 증진",
+    "cons": "강한 냄새 (호불호), 높은 나트륨 함량, 과다 섭취 시 가스 생성",
+    "expert_advice": "찌개 국물보다는 건더기 위주로 드시고, 나트륨 함량을 줄인 청국장 제품을 선택하세요. 냄새가 부담스럽다면 끓이는 동안 환기를 충분히 하고, 김치 등 자극적인 재료는 줄이는 것이 좋습니다.",
+    "timing_guide": {
+      "recommendedTime": "점심, 저녁",
+      "avoidTime": "늦은 밤",
+      "reason": "발효 과정 중 가스가 생성될 수 있어 늦은 밤 섭취 시 복부 불편감을 유발할 수 있으며, 나트륨 함량 또한 부담이 될 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 420,
+      "protein": 30,
+      "carbs": 25,
+      "fat": 20,
+      "fiber": 12,
+      "sodium": 1300,
+      "potassium": 550,
+      "sugar": 5
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": 20,
+        "risk": "good",
+        "reason": "고단백, 고섬유질 식품으로 혈당 관리에 매우 효과적이며, 발효 과정을 통해 생성된 유익균도 도움을 줍니다."
+      },
+      "고혈압": {
+        "scoreModifier": -35,
+        "risk": "high_risk",
+        "reason": "높은 나트륨 함량은 혈압을 상승시키므로 고혈압 환자에게 주의가 필요합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": 15,
+        "risk": "good",
+        "reason": "콩의 이소플라본과 식이섬유가 콜레스테롤 수치 개선에 긍정적인 영향을 미칩니다."
+      },
+      "신장질환": {
+        "scoreModifier": -35,
+        "risk": "high_risk",
+        "reason": "높은 나트륨과 칼륨 함량은 신장 기능에 큰 부담을 주므로 섭취를 피하거나 극히 제한해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "콩류에 퓨린이 포함되어 있으므로 통풍 환자는 과도한 섭취에 주의가 필요합니다."
+      },
+      "간질환": {
+        "scoreModifier": 15,
+        "risk": "good",
+        "reason": "발효식품의 유익균과 콩의 단백질이 간 건강에 도움이 될 수 있으며, 소화에 큰 부담을 주지 않습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -20,
+        "risk": "caution",
+        "reason": "높은 나트륨 함량은 심혈관 질환의 위험을 증가시킬 수 있습니다."
+      },
+      "위장질환": {
+        "scoreModifier": 10,
+        "risk": "moderate",
+        "reason": "발효식품의 유익균은 장 건강에 좋지만, 과도한 섭취 시 가스 생성으로 인한 복부 불편감을 유발할 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": -5,
+        "risk": "neutral",
+        "reason": "콩류는 갑상선 기능에 영향을 줄 수 있는 고이트로겐을 함유하고 있으나, 보통 적정량 섭취 시 큰 문제는 없습니다. 갑상선 기능 저하증 환자는 전문가와 상담 후 섭취량을 조절하는 것이 좋습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "콩은 철분과 엽산을 함유하고 있어 빈혈 예방 및 개선에 도움을 줄 수 있습니다."
+      }
+    },
+    "food_name": "청국장찌개"
+  },
+  {
+    "synonyms": [
+      "계삼탕"
+    ],
+    "base_score": 75,
+    "summary": "영계에 인삼, 찹쌀, 대추 등을 넣어 끓인 보양식으로, 단백질이 풍부하고 소화가 비교적 용이합니다.",
+    "pros": "양질의 단백질 공급, 따뜻하고 부드러워 위장 부담 적음, 원기 회복 및 면역력 증진에 도움",
+    "cons": "닭껍질 및 국물 섭취 시 지방 및 콜레스테롤 높음, 나트륨 함량이 높을 수 있음",
+    "expert_advice": "닭껍질은 제거하고 섭취하며, 국물은 싱겁게 조리하거나 건더기 위주로 드세요. 과도한 양념은 피하는 것이 좋습니다.",
+    "timing_guide": {
+      "recommendedTime": "점심, 저녁 (가급적 이른 시간)",
+      "avoidTime": "늦은 밤",
+      "reason": "늦은 밤 고단백, 고지방 음식은 소화에 부담을 주어 수면 방해 및 다음 날 불편감을 유발할 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 750,
+      "protein": 60,
+      "carbs": 45,
+      "fat": 40,
+      "fiber": 7,
+      "sodium": 1200,
+      "potassium": 700,
+      "sugar": 8
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "찹쌀로 인한 탄수화물 섭취에 주의가 필요하지만, 단백질과 지방이 혈당 급상승을 완화할 수 있습니다."
+      },
+      "고혈압": {
+        "scoreModifier": -25,
+        "risk": "caution",
+        "reason": "높은 나트륨 함량으로 인해 혈압 상승 위험이 있으므로, 싱겁게 조리하여 섭취해야 합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": -20,
+        "risk": "caution",
+        "reason": "닭껍질과 국물에 지방과 콜레스테롤이 높아 혈중 지질 수치에 영향을 줄 수 있습니다. 껍질 제거가 필수입니다."
+      },
+      "신장질환": {
+        "scoreModifier": -30,
+        "risk": "caution",
+        "reason": "높은 단백질, 나트륨, 칼륨 함량은 신장 기능에 부담을 줄 수 있어 주의가 필요합니다. 전문의와 상담 후 섭취하세요."
+      },
+      "통풍": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "닭고기와 육수는 퓨린 함량이 중간 정도로, 과도한 섭취는 통풍 발작 위험을 높일 수 있습니다."
+      },
+      "간질환": {
+        "scoreModifier": 5,
+        "risk": "good",
+        "reason": "양질의 단백질 공급원이며 소화에 부담이 적어 간 회복에 도움이 될 수 있으나, 고지방 섭취는 피해야 합니다."
+      },
+      "심장질환": {
+        "scoreModifier": -25,
+        "risk": "caution",
+        "reason": "높은 나트륨과 지방 함량은 심혈관 질환 위험을 높일 수 있으므로 섭취량 조절과 조리법 개선이 중요합니다."
+      },
+      "위장질환": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "따뜻하고 부드러워 위 점막을 보호하고 소화를 돕는 데 유리하며, 자극이 적습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "특별히 갑상선 기능에 영향을 미치는 성분이 없어 일반적으로 안전합니다."
+      },
+      "빈혈": {
+        "scoreModifier": 5,
+        "risk": "good",
+        "reason": "닭고기는 철분과 비타민 B군을 함유하고 있어 빈혈 예방 및 개선에 도움을 줄 수 있습니다."
+      }
+    },
+    "food_name": "삼계탕"
+  },
+  {
+    "synonyms": [
+      "소갈비탕"
+    ],
+    "base_score": 65,
+    "summary": "소갈비와 무 등을 넣고 끓인 맑은 국으로, 풍부한 단백질과 영양을 제공하지만 나트륨과 지방 함량이 높을 수 있습니다.",
+    "pros": "양질의 단백질 공급, 원기 회복에 좋음, 칼슘 및 인 등 미네랄 함유",
+    "cons": "지방 함량이 높을 수 있음, 국물 섭취 시 높은 나트륨 섭취",
+    "expert_advice": "갈비의 지방 부위를 제거하고, 국물은 가급적 적게 섭취하여 나트륨과 지방 섭취를 줄이세요. 과도한 간은 피하세요.",
+    "timing_guide": {
+      "recommendedTime": "점심",
+      "avoidTime": "늦은 밤",
+      "reason": "늦은 밤 고지방, 고단백 음식은 소화에 부담을 주고, 높은 나트륨은 다음 날 부종을 유발할 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 650,
+      "protein": 50,
+      "carbs": 30,
+      "fat": 35,
+      "fiber": 5,
+      "sodium": 1500,
+      "potassium": 500,
+      "sugar": 7
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "고기 위주라 혈당에는 직접적인 영향이 적으나, 밥과 함께 섭취 시 탄수화물 조절이 필요합니다."
+      },
+      "고혈압": {
+        "scoreModifier": -30,
+        "risk": "caution",
+        "reason": "높은 나트륨 함량은 혈압 상승의 주요 원인이 됩니다. 국물 섭취를 최소화하고 싱겁게 드셔야 합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": -25,
+        "risk": "caution",
+        "reason": "갈비에 붙은 지방과 육수에 콜레스테롤 및 포화지방이 높아 혈중 지질 수치 관리에 주의가 필요합니다."
+      },
+      "신장질환": {
+        "scoreModifier": -35,
+        "risk": "avoid",
+        "reason": "높은 단백질, 나트륨, 칼륨 함량은 신장 질환 환자에게 큰 부담이 됩니다. 섭취를 피하거나 전문의와 상담해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": -25,
+        "risk": "caution",
+        "reason": "소갈비는 퓨린 함량이 높아 통풍 발작을 유발할 수 있으므로 섭취를 자제하는 것이 좋습니다."
+      },
+      "간질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "양질의 단백질이 도움이 될 수 있으나, 과도한 지방 섭취는 간에 부담을 줄 수 있습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -30,
+        "risk": "caution",
+        "reason": "높은 나트륨과 포화지방 함량은 심혈관 건강에 부정적인 영향을 미칠 수 있습니다."
+      },
+      "위장질환": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "지방이 많은 경우 소화 불량을 일으킬 수 있으며, 과도한 국물 섭취는 위에 부담을 줄 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "갑상선 기능에 특별히 영향을 미치는 성분이 없어 일반적으로 안전합니다."
+      },
+      "빈혈": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "소고기는 헴철의 훌륭한 공급원으로, 빈혈 예방 및 개선에 매우 효과적입니다."
+      }
+    },
+    "food_name": "갈비탕"
+  },
+  {
+    "synonyms": [
+      "설농탕"
+    ],
+    "base_score": 60,
+    "summary": "소뼈를 오랫동안 고아 만든 뽀얀 국물에 소고기와 소면을 넣어 먹는 음식으로, 단백질과 칼슘이 풍부합니다.",
+    "pros": "풍부한 칼슘과 단백질 공급, 소화가 비교적 용이함, 몸을 따뜻하게 함",
+    "cons": "콜레스테롤 및 지방 함량이 높을 수 있음, 나트륨을 직접 조절해야 함",
+    "expert_advice": "국물 위의 기름을 제거하고, 소금 간은 최소한으로 줄여서 드세요. 과도한 소면 섭취는 혈당에 영향을 줄 수 있습니다.",
+    "timing_guide": {
+      "recommendedTime": "점심",
+      "avoidTime": "늦은 밤",
+      "reason": "늦은 밤 고지방 음식은 소화에 부담을 주고, 높은 나트륨은 다음 날 부종 및 혈압 상승 위험을 높입니다."
+    },
+    "nutrients": {
+      "calories": 550,
+      "protein": 40,
+      "carbs": 35,
+      "fat": 30,
+      "fiber": 3,
+      "sodium": 1300,
+      "potassium": 400,
+      "sugar": 5
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "소면이나 밥을 함께 섭취할 경우 탄수화물 섭취량이 늘어나 혈당 관리에 주의가 필요합니다."
+      },
+      "고혈압": {
+        "scoreModifier": -30,
+        "risk": "caution",
+        "reason": "개인의 기호에 따라 첨가하는 소금의 양이 많아져 나트륨 과다 섭취 위험이 높습니다. 싱겁게 드세요."
+      },
+      "고지혈증": {
+        "scoreModifier": -25,
+        "risk": "caution",
+        "reason": "사골 국물은 지방과 콜레스테롤 함량이 높을 수 있으므로 기름을 걷어내고 섭취해야 합니다."
+      },
+      "신장질환": {
+        "scoreModifier": -35,
+        "risk": "avoid",
+        "reason": "높은 단백질, 나트륨, 인 함량은 신장 기능에 큰 부담을 줄 수 있어 섭취를 피하거나 전문의와 상담해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": -20,
+        "risk": "caution",
+        "reason": "사골 국물과 소고기에는 퓨린이 함유되어 있어 통풍 발작 위험이 있으므로 주의가 필요합니다."
+      },
+      "간질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "양질의 단백질 공급원이나, 지방 함량이 높을 경우 간에 부담을 줄 수 있습니다. 기름을 제거하고 드세요."
+      },
+      "심장질환": {
+        "scoreModifier": -30,
+        "risk": "caution",
+        "reason": "과도한 나트륨과 포화지방, 콜레스테롤은 심혈관 건강에 부정적인 영향을 미칠 수 있습니다."
+      },
+      "위장질환": {
+        "scoreModifier": 5,
+        "risk": "good",
+        "reason": "따뜻하고 부드러운 국물은 위 점막을 보호하고 소화를 돕지만, 지방이 많으면 소화에 부담을 줄 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "특별히 갑상선 기능에 영향을 미치는 성분이 없어 일반적으로 안전합니다."
+      },
+      "빈혈": {
+        "scoreModifier": 5,
+        "risk": "good",
+        "reason": "소고기와 사골 국물은 철분을 함유하고 있어 빈혈 예방 및 개선에 도움을 줄 수 있습니다."
+      }
+    },
+    "food_name": "설렁탕"
+  },
+  {
+    "synonyms": [
+      "얼큰육개장",
+      "대구육개장"
+    ],
+    "base_score": 55,
+    "summary": "소고기, 토란대, 고사리 등 채소를 넣고 얼큰하게 끓인 국으로, 단백질과 섬유질이 풍부하지만 나트륨 함량이 매우 높습니다.",
+    "pros": "풍부한 단백질과 다양한 채소 섭취, 원기 회복에 도움, 얼큰한 맛으로 입맛 돋움",
+    "cons": "매우 높은 나트륨 함량, 매운맛으로 위장에 부담, 높은 지방 함량",
+    "expert_advice": "국물 섭취량을 줄이고 건더기 위주로 드세요. 매운맛에 약하거나 위장 질환이 있다면 섭취를 자제하는 것이 좋습니다.",
+    "timing_guide": {
+      "recommendedTime": "점심",
+      "avoidTime": "저녁, 늦은 밤",
+      "reason": "높은 나트륨과 매운맛은 위장에 부담을 주고, 수면 방해 및 다음 날 부종의 원인이 될 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 600,
+      "protein": 40,
+      "carbs": 40,
+      "fat": 35,
+      "fiber": 12,
+      "sodium": 1800,
+      "potassium": 800,
+      "sugar": 8
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "다량의 채소와 단백질이 혈당 조절에 도움을 주지만, 밥과 함께 섭취 시 탄수화물 조절이 필요합니다."
+      },
+      "고혈압": {
+        "scoreModifier": -40,
+        "risk": "avoid",
+        "reason": "매우 높은 나트륨 함량으로 혈압 상승 위험이 매우 커, 고혈압 환자는 섭취를 피해야 합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": -25,
+        "risk": "caution",
+        "reason": "소고기의 지방과 양념에 사용되는 기름으로 인해 지방 섭취가 높을 수 있으므로 주의가 필요합니다."
+      },
+      "신장질환": {
+        "scoreModifier": -40,
+        "risk": "avoid",
+        "reason": "매우 높은 나트륨과 칼륨, 단백질 함량은 신장 질환 환자에게 치명적일 수 있어 절대적으로 피해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": -25,
+        "risk": "caution",
+        "reason": "소고기와 국물에 퓨린 함량이 높아 통풍 발작 위험을 높일 수 있습니다."
+      },
+      "간질환": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "양질의 단백질 공급원이지만, 매운맛과 높은 지방 함량은 간에 부담을 줄 수 있습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -35,
+        "risk": "avoid",
+        "reason": "매우 높은 나트륨과 지방 함량은 심혈관 질환에 매우 부정적인 영향을 미치므로 섭취를 피해야 합니다."
+      },
+      "위장질환": {
+        "scoreModifier": -30,
+        "risk": "avoid",
+        "reason": "매운맛과 자극적인 양념은 위 점막을 손상시키고 위장 질환을 악화시킬 수 있으므로 섭취를 피해야 합니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "특별히 갑상선 기능에 영향을 미치는 성분은 없습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "소고기는 헴철의 우수한 공급원으로, 빈혈 예방 및 개선에 매우 효과적입니다."
+      }
+    },
+    "food_name": "육개장"
+  },
+  {
+    "synonyms": [
+      "돼지등뼈찜",
+      "뼈해장국"
+    ],
+    "base_score": 50,
+    "summary": "돼지 등뼈와 감자, 깻잎 등을 넣고 얼큰하게 끓인 국으로, 푸짐한 양과 얼큰한 맛이 특징입니다.",
+    "pros": "풍부한 단백질, 다양한 채소 및 식이섬유 섭취 가능, 든든한 한 끼 식사",
+    "cons": "매우 높은 나트륨과 지방 함량, 높은 탄수화물(감자) 함량, 매운맛으로 인한 위장 부담",
+    "expert_advice": "국물 섭취를 최소화하고 건더기 위주로 드세요. 감자 섭취량 조절이 필요하며, 매운맛에 약하다면 주의하세요.",
+    "timing_guide": {
+      "recommendedTime": "점심",
+      "avoidTime": "저녁, 늦은 밤",
+      "reason": "늦은 밤 높은 나트륨과 지방 섭취는 소화 불량, 수면 방해, 다음 날 부종 및 혈압 상승의 원인이 됩니다."
+    },
+    "nutrients": {
+      "calories": 700,
+      "protein": 50,
+      "carbs": 60,
+      "fat": 40,
+      "fiber": 15,
+      "sodium": 1900,
+      "potassium": 1000,
+      "sugar": 10
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -20,
+        "risk": "caution",
+        "reason": "감자의 탄수화물 함량이 높아 혈당 조절에 특히 주의해야 하며, 섭취량 조절이 필수적입니다."
+      },
+      "고혈압": {
+        "scoreModifier": -40,
+        "risk": "avoid",
+        "reason": "매우 높은 나트륨 함량으로 혈압 상승 위험이 매우 커, 고혈압 환자는 섭취를 피해야 합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": -30,
+        "risk": "caution",
+        "reason": "돼지 등뼈의 지방과 국물에 포함된 기름은 콜레스테롤 및 포화지방 수치에 부정적인 영향을 미칠 수 있습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -40,
+        "risk": "avoid",
+        "reason": "매우 높은 나트륨과 칼륨, 단백질 함량은 신장 질환 환자에게 치명적일 수 있어 절대적으로 피해야 합니다."
+      },
+      "통풍": {
+        "scoreModifier": -30,
+        "risk": "avoid",
+        "reason": "돼지 등뼈와 진한 육수는 퓨린 함량이 매우 높아 통풍 발작을 강력히 유발할 수 있습니다."
+      },
+      "간질환": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "단백질은 좋으나, 높은 지방과 매운맛은 간에 부담을 줄 수 있으므로 섭취를 자제하는 것이 좋습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -35,
+        "risk": "avoid",
+        "reason": "매우 높은 나트륨과 포화지방 함량은 심혈관 건강에 매우 부정적인 영향을 미치므로 섭취를 피해야 합니다."
+      },
+      "위장질환": {
+        "scoreModifier": -30,
+        "risk": "avoid",
+        "reason": "매운맛과 자극적인 양념은 위 점막을 손상시키고 위장 질환을 악화시킬 수 있으므로 섭취를 피해야 합니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "특별히 갑상선 기능에 영향을 미치는 성분은 없습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 5,
+        "risk": "good",
+        "reason": "돼지고기는 철분을 함유하고 있어 빈혈 예방 및 개선에 도움을 줄 수 있습니다."
+      }
+    },
+    "food_name": "감자탕"
+  },
+  {
+    "synonyms": [
+      "설렁탕",
+      "사골국"
+    ],
+    "base_score": 70,
+    "summary": "소뼈를 오랫동안 고아 만든 국물 요리로, 진하고 깊은 맛이 특징이며 주로 밥과 함께 먹습니다.",
+    "pros": "풍부한 콜라겐, 양질의 단백질 공급, 몸을 따뜻하게 함, 뼈 건강 지원(칼슘, 인)",
+    "cons": "높은 나트륨 함량, 과도한 포화지방 및 콜레스테롤 (기름 제거 안 할 시), 높은 퓨린 함량",
+    "expert_advice": "기름을 걷어내고 섭취하며, 소금이나 양념 추가를 최소화하여 나트륨 섭취를 조절하세요. 다양한 채소와 함께 드시는 것이 좋습니다.",
+    "timing_guide": {
+      "recommendedTime": "점심, 저녁",
+      "avoidTime": "심야",
+      "reason": "든든한 한 끼 식사로 좋으나, 심야 섭취 시 높은 나트륨과 포만감으로 소화에 부담을 줄 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 400,
+      "protein": 30,
+      "carbs": 25,
+      "fat": 20,
+      "fiber": 0.5,
+      "sodium": 1200,
+      "potassium": 200,
+      "sugar": 0
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "국물 자체는 저탄수이나, 밥과 함께 먹을 시 혈당 상승을 유발할 수 있습니다. 밥 양 조절이 필요합니다."
+      },
+      "고혈압": {
+        "scoreModifier": -20,
+        "risk": "bad",
+        "reason": "매우 높은 나트륨 함량으로 혈압 상승의 주요 원인이 될 수 있습니다."
+      },
+      "고지혈증": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "지방을 제거하지 않으면 포화지방과 콜레스테롤 함량이 높아 혈중 지질 수치에 부정적 영향을 줄 수 있습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -25,
+        "risk": "bad",
+        "reason": "높은 단백질, 나트륨, 인 함량으로 신장에 부담을 줄 수 있어 섭취에 주의가 필요합니다."
+      },
+      "통풍": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "육류와 사골에서 유래하는 퓨린 함량이 있어 통풍 환자에게는 주의가 필요합니다."
+      },
+      "간질환": {
+        "scoreModifier": -5,
+        "risk": "neutral",
+        "reason": "양질의 단백질 공급원이 될 수 있으나, 과도한 지방과 나트륨은 간에 부담을 줄 수 있습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -20,
+        "risk": "bad",
+        "reason": "높은 나트륨과 포화지방(제거 안 할 시)은 심혈관 건강에 좋지 않습니다."
+      },
+      "위장질환": {
+        "scoreModifier": 5,
+        "risk": "neutral",
+        "reason": "따뜻하고 부드러운 국물은 위장에 부담이 적을 수 있으나, 기름기가 많으면 소화에 어려움을 줄 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "갑상선 질환과 직접적인 관련성은 적습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 15,
+        "risk": "good",
+        "reason": "쇠고기에서 유래하는 헴철이 풍부하여 빈혈 예방 및 개선에 도움을 줄 수 있습니다."
+      }
+    },
+    "food_name": "곰탕"
+  },
+  {
+    "synonyms": [
+      "미꾸라지탕"
+    ],
+    "base_score": 85,
+    "summary": "미꾸라지를 갈아 시래기, 토란대 등 다양한 채소와 함께 끓여낸 보양식으로, 영양가가 높고 몸을 따뜻하게 합니다.",
+    "pros": "고단백, 저지방, 풍부한 칼슘, 비타민 D/E, 오메가-3 지방산, 피로회복 및 기력 보충",
+    "cons": "높은 나트륨 함량, 높은 퓨린 함량, 미꾸라지 특유의 향",
+    "expert_advice": "나트륨 섭취를 줄이기 위해 소금이나 양념 추가를 최소화하고, 다양한 채소와 함께 균형 잡힌 식사를 하세요.",
+    "timing_guide": {
+      "recommendedTime": "점심, 저녁",
+      "avoidTime": "심야",
+      "reason": "든든한 영양식으로 좋으나, 밤늦게 섭취 시 높은 나트륨 함량이 부담이 될 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 300,
+      "protein": 25,
+      "carbs": 20,
+      "fat": 10,
+      "fiber": 4,
+      "sodium": 1200,
+      "potassium": 400,
+      "sugar": 1
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "단백질과 섬유질이 풍부하여 혈당 관리에 도움이 되며, 쌀밥 양을 조절하면 좋습니다."
+      },
+      "고혈압": {
+        "scoreModifier": -20,
+        "risk": "bad",
+        "reason": "높은 나트륨 함량으로 혈압 상승 위험이 있으므로 섭취에 주의해야 합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "오메가-3 지방산이 풍부하고 포화지방이 적어 혈중 지질 개선에 긍정적인 영향을 줄 수 있습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -20,
+        "risk": "bad",
+        "reason": "높은 단백질, 나트륨, 칼륨 함량으로 신장 기능이 저하된 환자에게 부담을 줄 수 있습니다."
+      },
+      "통풍": {
+        "scoreModifier": -20,
+        "risk": "bad",
+        "reason": "미꾸라지에 퓨린 함량이 높아 통풍 발작을 유발할 수 있으므로 섭취를 자제해야 합니다."
+      },
+      "간질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "양질의 단백질을 제공하지만, 높은 나트륨은 간에 부담을 줄 수 있습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -5,
+        "risk": "caution",
+        "reason": "오메가-3는 좋으나, 높은 나트륨 함량은 심혈관 건강에 부정적일 수 있습니다."
+      },
+      "위장질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "따뜻하고 영양가가 높으나, 얼큰하게 조리할 경우 위장에 자극을 줄 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "갑상선 질환과 직접적인 관련성은 적습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "미꾸라지는 철분과 비타민 B군을 함유하여 빈혈 예방에 도움을 줄 수 있습니다."
+      }
+    },
+    "food_name": "추어탕"
+  },
+  {
+    "synonyms": [
+      "쇠고기미역국",
+      "조개미역국"
+    ],
+    "base_score": 90,
+    "summary": "미역을 주재료로 쇠고기나 해산물을 넣어 끓인 국으로, 산모의 산후 조리식으로 특히 유명하며 다양한 영양소를 함유합니다.",
+    "pros": "풍부한 요오드, 칼슘, 철분, 식이섬유, 혈액 정화 및 신진대사 촉진, 변비 예방",
+    "cons": "매우 높은 요오드 함량 (갑상선 질환자 주의), 높은 나트륨 함량",
+    "expert_advice": "갑상선 질환자는 요오드 섭취량에 대해 반드시 의사와 상담하세요. 나트륨 섭취를 줄이기 위해 간을 약하게 하세요.",
+    "timing_guide": {
+      "recommendedTime": "아침, 점심, 저녁",
+      "avoidTime": "특별히 없음 (단, 갑상선 환자의 과다 섭취는 주의)",
+      "reason": "소화가 잘 되고 영양가가 높아 어느 시간대에나 부담 없이 즐길 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 200,
+      "protein": 15,
+      "carbs": 15,
+      "fat": 8,
+      "fiber": 7,
+      "sodium": 1000,
+      "potassium": 300,
+      "sugar": 0
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "낮은 혈당 지수와 풍부한 식이섬유로 혈당 관리에 긍정적인 영향을 줄 수 있습니다."
+      },
+      "고혈압": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "나트륨 함량이 높아 혈압 관리에 주의가 필요합니다. 싱겁게 조리하는 것이 중요합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "지방 함량이 낮고 식이섬유가 풍부하여 콜레스테롤 수치 개선에 도움을 줄 수 있습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "높은 나트륨과 칼륨 함량으로 신장 기능이 저하된 환자에게 부담을 줄 수 있습니다."
+      },
+      "통풍": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "미역 자체는 퓨린 함량이 낮으며, 쇠고기 양에 따라 퓨린 함량이 달라질 수 있습니다."
+      },
+      "간질환": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "간에 부담을 주지 않는 가벼운 영양식이며, 간 기능 회복에 도움을 줄 수 있습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "높은 나트륨은 심혈관 건강에 좋지 않으므로, 싱겁게 섭취하는 것이 중요합니다."
+      },
+      "위장질환": {
+        "scoreModifier": 15,
+        "risk": "good",
+        "reason": "부드럽고 소화가 용이하며, 따뜻한 국물은 위장을 편안하게 해줍니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": -40,
+        "risk": "bad",
+        "reason": "매우 높은 요오드 함량으로 갑상선 기능 항진증이나 하시모토 갑상선염 환자에게는 매우 위험할 수 있습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 20,
+        "risk": "good",
+        "reason": "미역과 쇠고기에 풍부한 철분이 빈혈 예방 및 개선에 탁월한 효과가 있습니다."
+      }
+    },
+    "food_name": "미역국"
+  },
+  {
+    "synonyms": [
+      "떡만둣국"
+    ],
+    "base_score": 65,
+    "summary": "쌀떡을 얇게 썰어 육수에 넣고 끓인 한국의 대표적인 명절 음식으로, 주로 새해에 즐겨 먹습니다.",
+    "pros": "빠른 에너지 공급원 (탄수화물), 따뜻하고 포만감을 줌, 문화적 의미가 큼",
+    "cons": "매우 높은 탄수화물 함량 (급격한 혈당 상승), 높은 나트륨 함량, 낮은 식이섬유 및 미량 영양소",
+    "expert_advice": "떡의 양을 조절하고, 단백질(계란, 쇠고기)과 채소를 충분히 추가하여 영양 균형을 맞추세요. 나트륨 섭취에 유의하세요.",
+    "timing_guide": {
+      "recommendedTime": "아침, 점심",
+      "avoidTime": "심야",
+      "reason": "활동에 필요한 에너지를 공급하지만, 밤늦게 섭취 시 높은 탄수화물과 나트륨이 부담이 될 수 있습니다."
+    },
+    "nutrients": {
+      "calories": 500,
+      "protein": 20,
+      "carbs": 75,
+      "fat": 15,
+      "fiber": 2,
+      "sodium": 1200,
+      "potassium": 200,
+      "sugar": 3
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": -30,
+        "risk": "bad",
+        "reason": "주재료인 떡의 높은 탄수화물 함량으로 인해 혈당이 급격히 상승할 수 있어 당뇨 환자에게는 매우 주의가 필요합니다."
+      },
+      "고혈압": {
+        "scoreModifier": -20,
+        "risk": "bad",
+        "reason": "높은 나트륨 함량은 혈압 상승의 원인이 되므로, 싱겁게 조리하는 것이 중요합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": -5,
+        "risk": "neutral",
+        "reason": "육수를 어떤 재료로 내는지에 따라 지방 함량이 달라질 수 있으나, 일반적으로는 크게 부담되지 않습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -15,
+        "risk": "caution",
+        "reason": "높은 나트륨과 적당량의 단백질은 신장 질환자에게 부담을 줄 수 있습니다."
+      },
+      "통풍": {
+        "scoreModifier": -5,
+        "risk": "neutral",
+        "reason": "떡 자체는 퓨린 함량이 낮으나, 육수(특히 쇠고기)에 따라 퓨린 함량이 달라질 수 있습니다."
+      },
+      "간질환": {
+        "scoreModifier": -5,
+        "risk": "neutral",
+        "reason": "과도한 탄수화물은 간에서 지방으로 전환될 수 있으며, 높은 나트륨은 간에 부담을 줄 수 있습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -15,
+        "risk": "bad",
+        "reason": "높은 나트륨 함량은 심혈관 질환에 부정적인 영향을 미치므로 주의가 필요합니다."
+      },
+      "위장질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "부드러운 떡은 소화에 용이하나, 과도한 양은 위장에 부담을 줄 수 있습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "갑상선 질환과 직접적인 관련성은 적습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 5,
+        "risk": "neutral",
+        "reason": "쇠고기나 계란 고명을 통해 일부 철분과 단백질을 섭취할 수 있습니다."
+      }
+    },
+    "food_name": "떡국"
+  },
+  {
+    "synonyms": [
+      "해장국",
+      "맑은콩나물국"
+    ],
+    "base_score": 80,
+    "summary": "콩나물을 주재료로 하여 맑게 끓인 국으로, 시원하고 담백한 맛이 특징이며 해장국으로도 인기가 많습니다.",
+    "pros": "저칼로리, 풍부한 비타민 C, 아스파라긴산 (숙취 해소), 식이섬유, 높은 수분 함량, 소화 용이",
+    "cons": "높은 나트륨 함량 (조리법에 따라), 단백질 및 지방 함량 낮음 (다른 재료 추가 없을 시)",
+    "expert_advice": "나트륨 섭취를 줄이기 위해 간을 약하게 하세요. 두부, 계란 등 단백질을 추가하여 균형 잡힌 식사를 만드세요.",
+    "timing_guide": {
+      "recommendedTime": "아침, 점심, 해장 시",
+      "avoidTime": "특별히 없음",
+      "reason": "가볍고 시원하여 아침 식사나 해장으로 좋으며, 저칼로리라 저녁에도 부담이 적습니다."
+    },
+    "nutrients": {
+      "calories": 80,
+      "protein": 7,
+      "carbs": 8,
+      "fat": 1,
+      "fiber": 3,
+      "sodium": 1000,
+      "potassium": 300,
+      "sugar": 1
+    },
+    "disease_analysis": {
+      "당뇨": {
+        "scoreModifier": 15,
+        "risk": "good",
+        "reason": "낮은 탄수화물 함량과 혈당 지수로 당뇨 환자에게 매우 적합한 음식입니다."
+      },
+      "고혈압": {
+        "scoreModifier": -20,
+        "risk": "bad",
+        "reason": "높은 나트륨 함량은 혈압 상승의 원인이 되므로, 간을 약하게 조리해야 합니다."
+      },
+      "고지혈증": {
+        "scoreModifier": 15,
+        "risk": "good",
+        "reason": "매우 낮은 지방 함량과 풍부한 식이섬유로 혈중 지질 개선에 긍정적인 영향을 줄 수 있습니다."
+      },
+      "신장질환": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "높은 나트륨 함량이 문제가 될 수 있으므로, 싱겁게 조리하는 것이 중요합니다. 단백질 및 칼륨은 보통 수준입니다."
+      },
+      "통풍": {
+        "scoreModifier": 10,
+        "risk": "good",
+        "reason": "콩나물은 퓨린 함량이 낮아 통풍 환자도 비교적 안심하고 섭취할 수 있습니다."
+      },
+      "간질환": {
+        "scoreModifier": 20,
+        "risk": "good",
+        "reason": "아스파라긴산이 풍부하여 간 기능 개선 및 숙취 해소에 도움을 주며, 저지방이라 간에 부담이 적습니다."
+      },
+      "심장질환": {
+        "scoreModifier": -10,
+        "risk": "caution",
+        "reason": "낮은 지방과 높은 수분 함량은 좋으나, 높은 나트륨 함량은 심혈관 건강에 부정적일 수 있습니다."
+      },
+      "위장질환": {
+        "scoreModifier": 15,
+        "risk": "good",
+        "reason": "가볍고 소화가 용이하며, 따뜻하게 섭취 시 위장을 편안하게 해줍니다. 단, 너무 맵게 조리하지 않는 것이 좋습니다."
+      },
+      "갑상선질환": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "갑상선 질환과 직접적인 관련성은 적습니다."
+      },
+      "빈혈": {
+        "scoreModifier": 0,
+        "risk": "neutral",
+        "reason": "철분 함량이 높지 않아 빈혈 개선에 직접적인 큰 도움은 되지 않지만, 전반적인 건강에 좋습니다."
+      }
+    },
+    "food_name": "콩나물국"
+  }
+]
