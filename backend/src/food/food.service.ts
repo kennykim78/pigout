@@ -1857,9 +1857,122 @@ export class FoodService {
 
       const medicineNames = medicines?.map((m) => m.name) || [];
 
+      // 🆕 [히스토리 우선] 동일 사용자, 동일 음식, 상세분석(full)인 내역이 최근(예: 30일 이내)에 있으면 불러오기
+      if (userId !== "00000000-0000-0000-0000-000000000000") {
+        const { data: recentHistory } = await supabase
+          .from("food_analysis")
+          .select("detailed_analysis_json, detailed_analysis, analysis, score, image_url, id")
+          .eq("food_name", normalizedFoodName)
+          .eq("user_id", userId)
+          .is("analysis_mode", null) // 상세분석은 보통 analysis_mode가 null 이거나 full
+          .gte("created_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        // analysis_mode 추가 확인
+        const { data: recentHistoryFull } = await supabase
+          .from("food_analysis")
+          .select("detailed_analysis_json, detailed_analysis, analysis, score, image_url, id")
+          .eq("food_name", normalizedFoodName)
+          .eq("user_id", userId)
+          .eq("analysis_mode", "full")
+          .gte("created_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const targetHistory = recentHistoryFull || recentHistory;
+
+        let parsedDetailedAnalysis = null;
+        if (targetHistory) {
+          try {
+            if (targetHistory.detailed_analysis_json) {
+              parsedDetailedAnalysis = typeof targetHistory.detailed_analysis_json === "string" 
+                ? JSON.parse(targetHistory.detailed_analysis_json) 
+                : targetHistory.detailed_analysis_json;
+            } else if (targetHistory.detailed_analysis) {
+              parsedDetailedAnalysis = typeof targetHistory.detailed_analysis === "string"
+                ? JSON.parse(targetHistory.detailed_analysis)
+                : targetHistory.detailed_analysis;
+            }
+          } catch (e) {
+            console.warn("히스토리 상세분석 파싱 실패");
+          }
+        }
+
+        if (parsedDetailedAnalysis && parsedDetailedAnalysis.nutrition) {
+          console.log(`[Stream] 🙋 사용자 히스토리 적중! 즉시 결과를 반환합니다. (음식: ${normalizedFoodName})`);
+          
+          sendEvent("stage", {
+            stage: 5,
+            name: "완료",
+            status: "complete",
+            message: "이전 분석 결과를 불러왔습니다",
+          });
+
+          // partial 데이터 전송
+          sendEvent("partial", {
+            type: "pros_cons",
+            data: {
+              pros: parsedDetailedAnalysis.pros || parsedDetailedAnalysis.goodPoints || [],
+              cons: parsedDetailedAnalysis.cons || parsedDetailedAnalysis.badPoints || [],
+            },
+          });
+          sendEvent("partial", {
+            type: "nutrition",
+            data: {
+              nutrition: parsedDetailedAnalysis.nutrition,
+              riskFactors: parsedDetailedAnalysis.riskFactors || {},
+            },
+          });
+          if (parsedDetailedAnalysis.medicalAnalysis || parsedDetailedAnalysis.interactions) {
+            sendEvent("partial", {
+              type: "interactions",
+              data: {
+                drug_food_interactions: parsedDetailedAnalysis.medicalAnalysis?.drug_food_interactions 
+                  || parsedDetailedAnalysis.interactions 
+                  || [],
+              },
+            });
+          }
+          sendEvent("partial", {
+            type: "recipe",
+            data: {
+              recipe: parsedDetailedAnalysis.recipe || null,
+              alternatives: parsedDetailedAnalysis.alternatives || [],
+            },
+          });
+          sendEvent("partial", {
+            type: "summary",
+            data: {
+              summary: targetHistory.analysis || parsedDetailedAnalysis.summary,
+              expertAdvice: parsedDetailedAnalysis.expertAdvice || parsedDetailedAnalysis.summary,
+            },
+          });
+
+          sendEvent("result", {
+            success: true,
+            data: {
+              id: targetHistory.id,
+              foodName: normalizedFoodName,
+              imageUrl: targetHistory.image_url,
+              score: targetHistory.score || 75,
+              analysis: targetHistory.analysis,
+              detailedAnalysis: parsedDetailedAnalysis,
+              createdAt: new Date().toISOString(),
+            },
+          });
+
+          console.log("=== 스트리밍 분석 사용자 히스토리로 조기 완료 ===");
+          return;
+        }
+      }
+
       // 🆕 [데이터 고속도로] 모든 조건(음식+질병+약물+나이/성별)이 완벽히 일치하는 전체 캐시 먼저 확인
+      // 여기서 foodName 대신 normalizedFoodName 사용
       const fullCacheKey = this.supabaseService.generateCacheKey(
-        foodName,
+        normalizedFoodName,
         diseases,
         medicineNames,
         "full",
@@ -1915,12 +2028,12 @@ export class FoodService {
           });
         }
         // 3. 약물 상호작용
-        if (detailedAnalysis.medicalAnalysis) {
+        if (detailedAnalysis.medicalAnalysis || detailedAnalysis.interactions) {
           sendEvent("partial", {
             type: "interactions",
             data: {
               drug_food_interactions:
-                detailedAnalysis.medicalAnalysis.drug_food_interactions || [],
+                detailedAnalysis.medicalAnalysis?.drug_food_interactions || detailedAnalysis.interactions || [],
             },
           });
         }
@@ -1947,7 +2060,7 @@ export class FoodService {
           success: true,
           data: {
             id: "full-cache-" + Date.now(),
-            foodName,
+            foodName: normalizedFoodName,
             score: detailedAnalysis.score || 75,
             analysis: fullCachedData.analysis,
             detailedAnalysis,
@@ -2234,7 +2347,7 @@ export class FoodService {
         });
 
         const finalResult = {
-          foodName,
+          foodName: normalizedFoodName,
           imageUrl: foodRule.imageUrl || null,
           score: foodRule.baseScore,
           summary: foodRule.summary,
@@ -2307,7 +2420,7 @@ export class FoodService {
         // 🆕 분석 결과 DB에 최종 저장 (히스토리에 남김)
         try {
           const savedResult = await this.supabaseService.saveFoodAnalysis({
-            foodName,
+            foodName: normalizedFoodName,
             score: finalResult.score,
             analysis: finalResult.summary || "",
             diseases,
@@ -2693,9 +2806,9 @@ export class FoodService {
         success: true,
         data: {
           id: "stream-" + Date.now(),
-          foodName,
+          foodName: normalizedFoodName,
           score,
-          analysis: finalAnalysis.summary || `${foodName} 분석 결과`,
+          analysis: finalAnalysis.summary || `${normalizedFoodName} 분석 결과`,
           detailedAnalysis,
           createdAt: new Date().toISOString(),
         },
@@ -2704,7 +2817,7 @@ export class FoodService {
       // 🆕 분석 결과 DB에 최종 저장 (히스토리에 남김)
       try {
         const savedResult = await this.supabaseService.saveFoodAnalysis({
-          foodName,
+          foodName: normalizedFoodName,
           score,
           analysis: finalAnalysis.summary || "",
           diseases,
@@ -2753,7 +2866,7 @@ export class FoodService {
         this.supabaseService
           .saveSectionCache(
             "nutrition",
-            foodName,
+            normalizedFoodName,
             {},
             detailedAnalysis.nutrition,
             Array.from(dataSourceSet),
@@ -2768,7 +2881,7 @@ export class FoodService {
         this.supabaseService
           .saveSectionCache(
             "pros_cons",
-            foodName,
+            normalizedFoodName,
             { diseases },
             { pros: detailedAnalysis.pros, cons: detailedAnalysis.cons },
             Array.from(dataSourceSet),
@@ -2783,7 +2896,7 @@ export class FoodService {
         this.supabaseService
           .saveSectionCache(
             "drug_interactions",
-            foodName,
+            normalizedFoodName,
             { medicines: medicineNames },
             detailedAnalysis.interactions || [],
             Array.from(dataSourceSet),
@@ -2801,7 +2914,7 @@ export class FoodService {
         this.supabaseService
           .saveSectionCache(
             "timing_guide",
-            foodName,
+            normalizedFoodName,
             { medicines: medicineNames },
             finalAnalysis.timingGuide || null,
             Array.from(dataSourceSet),
@@ -2816,7 +2929,7 @@ export class FoodService {
         this.supabaseService
           .saveSectionCache(
             "serving_size",
-            foodName,
+            normalizedFoodName,
             { diseases, ageGroup, gender: profileInfo?.gender || "unknown" },
             finalAnalysis.servingSize || null,
             Array.from(dataSourceSet),
@@ -2831,7 +2944,7 @@ export class FoodService {
         this.supabaseService
           .saveSectionCache(
             "summary",
-            foodName,
+            normalizedFoodName,
             sectionConditions,
             {
               summary: detailedAnalysis.summary,
@@ -2845,7 +2958,7 @@ export class FoodService {
 
       // 기존 전체 캐시도 유지 (호환성)
       const cacheKey = this.supabaseService.generateCacheKey(
-        foodName,
+        normalizedFoodName,
         diseases,
         medicineNames,
         "full",
@@ -2854,7 +2967,7 @@ export class FoodService {
         this.supabaseService
           .saveCachedAnalysis({
             cacheKey,
-            foodName,
+            foodName: normalizedFoodName,
             score,
             analysis: finalAnalysis.summary || "",
             detailedAnalysis,
