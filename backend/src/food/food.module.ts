@@ -1,6 +1,8 @@
 import { Module } from "@nestjs/common";
 import { FoodController } from "./food.controller";
 import { FoodService } from "./food.service";
+import { FoodCacheService } from "./food-cache.service";
+import { FoodQuickAnalysisService } from "./food-quick-analysis.service";
 import { SupabaseModule } from "../supabase/supabase.module";
 import { AiModule } from "../ai/ai.module";
 import { OpenDataModule } from "../opendata/opendata.module";
@@ -11,7 +13,12 @@ import { ImageModule } from "../image/image.module";
 @Module({
   imports: [SupabaseModule, AiModule, OpenDataModule, UsersModule, ImageModule],
   controllers: [FoodController],
-  providers: [FoodService, ExternalApiClient],
-  exports: [FoodService],
+  providers: [
+    FoodService,
+    FoodCacheService,
+    FoodQuickAnalysisService,
+    ExternalApiClient,
+  ],
+  exports: [FoodService, FoodCacheService, FoodQuickAnalysisService],
 })
 export class FoodModule {}

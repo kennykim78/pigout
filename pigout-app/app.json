@@ -24,7 +24,8 @@
         "CAMERA",
         "READ_EXTERNAL_STORAGE",
         "WRITE_EXTERNAL_STORAGE"
-      ]
+      ],
+      "package": "com.kennykim78.pigoutapp"
     },
     "web": {
       "output": "static",
@@ -32,6 +33,13 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-1584652684739090~3106856740",
+          "iosAppId": "ca-app-pub-1584652684739090~3106856740"
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -48,6 +56,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "886e9516-c5ea-4df7-9324-d35388b0d16a"
+      }
     }
   }
 }

@@ -11,20 +11,24 @@ import {
   HttpStatus,
 } from "@nestjs/common";
 import { AdminService } from "./admin.service";
+import { SupabaseService } from "../supabase/supabase.service";
 
 // 간단한 관리자 인증 (프로덕션에서는 더 강력한 인증 필요)
 const ADMIN_AUTH_KEY = process.env.ADMIN_AUTH_KEY || "pigout-admin-2025";
 
 @Controller("admin")
 export class AdminController {
-  constructor(private readonly adminService: AdminService) {}
+  constructor(
+    private readonly adminService: AdminService,
+    private readonly supabaseService: SupabaseService,
+  ) {}
 
   // ==================== 사용자 관리 ====================
   @Get("users")
   async getUsers(
     @Query("page") page: string = "1",
     @Query("limit") limit: string = "20",
-    @Query("search") search?: string
+    @Query("search") search?: string,
   ) {
     return this.adminService.getUsers(parseInt(page), parseInt(limit), search);
   }
@@ -48,7 +52,7 @@ export class AdminController {
   async getUserHistory(
     @Param("id") id: string,
     @Query("page") page: string = "1",
-    @Query("limit") limit: string = "20"
+    @Query("limit") limit: string = "20",
   ) {
     const offset = (parseInt(page) - 1) * parseInt(limit);
     return this.adminService.getUserHistory(id, parseInt(limit), offset);
@@ -59,7 +63,7 @@ export class AdminController {
   async getPosts(
     @Query("page") page: string = "1",
     @Query("limit") limit: string = "20",
-    @Query("search") search?: string
+    @Query("search") search?: string,
   ) {
     return this.adminService.getPosts(parseInt(page), parseInt(limit), search);
   }
@@ -67,7 +71,7 @@ export class AdminController {
   @Put("posts/:id/visibility")
   async updatePostVisibility(
     @Param("id") id: string,
-    @Body("isPublic") isPublic: boolean
+    @Body("isPublic") isPublic: boolean,
   ) {
     return this.adminService.updatePostVisibility(id, isPublic);
   }
@@ -81,7 +85,7 @@ export class AdminController {
   @Get("comments")
   async getComments(
     @Query("page") page: string = "1",
-    @Query("limit") limit: string = "30"
+    @Query("limit") limit: string = "30",
   ) {
     return this.adminService.getComments(parseInt(page), parseInt(limit));
   }
@@ -100,7 +104,7 @@ export class AdminController {
   @Put("reports/:id/status")
   async updateReportStatus(
     @Param("id") id: string,
-    @Body("status") status: string
+    @Body("status") status: string,
   ) {
     return this.adminService.updateReportStatus(id, status);
   }
@@ -167,6 +171,12 @@ export class AdminController {
     return this.adminService.deleteAnalysisCache(id);
   }
 
+  // ==================== 캐시 통계 ====================
+  @Get("cache-stats")
+  async getCacheStats(@Query("days") days?: string) {
+    return this.adminService.getCacheEventStats(parseInt(days || "7", 10));
+  }
+
   @Get("medicine-cache")
   async getMedicineCache() {
     return this.adminService.getMedicineCache();
@@ -187,12 +197,12 @@ export class AdminController {
   async getFoodAnalysis(
     @Query("page") page: string = "1",
     @Query("limit") limit: string = "20",
-    @Query("search") search?: string
+    @Query("search") search?: string,
   ) {
     return this.adminService.getFoodAnalysis(
       parseInt(page),
       parseInt(limit),
-      search
+      search,
     );
   }
 
@@ -212,12 +222,12 @@ export class AdminController {
   async getRecommendations(
     @Query("page") page: string = "1",
     @Query("limit") limit: string = "20",
-    @Query("search") search?: string
+    @Query("search") search?: string,
   ) {
     return this.adminService.getRecommendations(
       parseInt(page),
       parseInt(limit),
-      search
+      search,
     );
   }
 
@@ -270,7 +280,7 @@ export class AdminController {
   @Put("comments/:id")
   async updateComment(
     @Param("id") id: string,
-    @Body("content") content: string
+    @Body("content") content: string,
   ) {
     return this.adminService.updateComment(id, content);
   }

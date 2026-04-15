@@ -30,6 +30,18 @@ const MOCK_ANALYSIS_DATA = {
     "삼겹살은 양질의 단백질을 제공하지만, 지방 함량이 매우 높아 쌈 채소를 많이 곁들이는 것이 좋습니다.",
 };
 
+// ==========================================
+// 유틸: pros/cons 값을 항상 배열로 변환 (문자열/배열 모두 처리)
+// ==========================================
+const toArray = (val) => {
+  if (Array.isArray(val)) return val.filter(Boolean);
+  if (!val) return [];
+  return val
+    .split(/[,，\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+};
+
 const parseServingSize = (value) => {
   if (!value) return null;
   if (typeof value === "object" && value.amount && value.unit) {
@@ -154,8 +166,10 @@ const Result2 = () => {
           const updated = { ...prev };
           switch (data.type) {
             case "pros_cons":
-              updated.pros = data.data.pros || updated.pros;
-              updated.cons = data.data.cons || updated.cons;
+              updated.pros =
+                toArray(data.data.pros || data.data.goodPoints) || updated.pros;
+              updated.cons =
+                toArray(data.data.cons || data.data.badPoints) || updated.cons;
               break;
             case "nutrition":
               updated.nutrition = data.data.nutrition || updated.nutrition;
@@ -212,12 +226,9 @@ const Result2 = () => {
             }
 
             // goodPoints/badPoints → pros/cons 호환 (food_rules 경로)
-            if (!merged.pros?.length && merged.goodPoints?.length) {
-              merged.pros = merged.goodPoints;
-            }
-            if (!merged.cons?.length && merged.badPoints?.length) {
-              merged.cons = merged.badPoints;
-            }
+            // toArray로 문자열/배열 모두 안전하게 처리
+            merged.pros = toArray(merged.pros || merged.goodPoints);
+            merged.cons = toArray(merged.cons || merged.badPoints);
 
             merged.servingSize =
               parseServingSize(merged.servingSize) ||
@@ -448,7 +459,9 @@ const Result2 = () => {
               장단점 요약
             </h3>
             <div className="flex flex-wrap gap-2">
-              {(detailedAnalysis.pros || []).map((pro, i) => (
+              {toArray(
+                detailedAnalysis.pros || detailedAnalysis.goodPoints,
+              ).map((pro, i) => (
                 <span
                   key={`pro-${i}`}
                   className="px-4 py-2 bg-tertiary-fixed text-on-tertiary-fixed rounded-2xl text-[15px] font-bold flex items-center gap-1"
@@ -456,14 +469,16 @@ const Result2 = () => {
                   👍 {pro}
                 </span>
               ))}
-              {(detailedAnalysis.cons || []).map((con, i) => (
-                <span
-                  key={`con-${i}`}
-                  className="px-4 py-2 bg-error-container text-on-error-container rounded-2xl text-[15px] font-bold flex items-center gap-1"
-                >
-                  👎 {con}
-                </span>
-              ))}
+              {toArray(detailedAnalysis.cons || detailedAnalysis.badPoints).map(
+                (con, i) => (
+                  <span
+                    key={`con-${i}`}
+                    className="px-4 py-2 bg-error-container text-on-error-container rounded-2xl text-[15px] font-bold flex items-center gap-1"
+                  >
+                    👎 {con}
+                  </span>
+                ),
+              )}
             </div>
           </div>
 

@@ -20,7 +20,7 @@ export class AiService {
 
   constructor(
     private configService: ConfigService,
-    private supabaseService: SupabaseService
+    private supabaseService: SupabaseService,
   ) {
     const geminiApiKey = this.configService.get<string>("GEMINI_API_KEY");
     if (!geminiApiKey) {
@@ -42,16 +42,15 @@ export class AiService {
       const imageBase64 = await this.geminiClient.urlToBase64(dto.imagePath);
 
       // 2. Gemini Vision API로 이미지 유효성 검증 및 분류
-      const visionResult = await this.geminiClient.analyzeImageForFood(
-        imageBase64
-      );
+      const visionResult =
+        await this.geminiClient.analyzeImageForFood(imageBase64);
 
       // 3. 유효하지 않은 이미지 거부
       if (!visionResult.isValid) {
         throw new HttpException(
           visionResult.rejectReason ||
             "촬영하신 이미지가 음식이나, 약품, 건강보조제가 아닙니다.",
-          HttpStatus.BAD_REQUEST
+          HttpStatus.BAD_REQUEST,
         );
       }
 
@@ -83,7 +82,7 @@ export class AiService {
 
         if (isSameDiseases) {
           console.log(
-            `[Result01 Self-Cache] Hit! ${itemName} 본인 기존 기록 반환 (ID: ${myRecentRecord.id})`
+            `[Result01 Self-Cache] Hit! ${itemName} 본인 기존 기록 반환 (ID: ${myRecentRecord.id})`,
           );
           const summaryJson = JSON.parse(myRecentRecord.summary_json || "{}");
           return {
@@ -124,7 +123,7 @@ export class AiService {
 
         if (isSameDiseases) {
           console.log(
-            `[Result01 Global-Cache] Hit! ${itemName} 타인 기록 재사용 (Source ID: ${globalRecord.id})`
+            `[Result01 Global-Cache] Hit! ${itemName} 타인 기록 재사용 (Source ID: ${globalRecord.id})`,
           );
           const summaryJson = JSON.parse(globalRecord.summary_json || "{}");
 
@@ -163,7 +162,7 @@ export class AiService {
         score = this.scoreCalculator.calculateScore(
           itemName,
           dto.diseases,
-          nutritionData
+          nutritionData,
         );
 
         // 7. Gemini 분석 (재사용 없으면)
@@ -172,7 +171,7 @@ export class AiService {
           dto.diseases,
           nutritionData,
           null,
-          cachedGeneralInfo
+          cachedGeneralInfo,
         );
       } else {
         // 재사용 시 점수/분석은 이미 할당됨
@@ -204,7 +203,7 @@ export class AiService {
         console.error("Supabase insert error:", error);
         throw new HttpException(
           "DB 저장 실패",
-          HttpStatus.INTERNAL_SERVER_ERROR
+          HttpStatus.INTERNAL_SERVER_ERROR,
         );
       }
 
@@ -223,7 +222,7 @@ export class AiService {
       console.error("Image analysis error:", error);
       throw new HttpException(
         error.message || "이미지 분석 중 오류가 발생했습니다",
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
@@ -235,13 +234,13 @@ export class AiService {
     try {
       // 1. Gemini로 음식명 추출
       const foodName = await this.geminiClient.extractFoodNameFromText(
-        dto.textInput
+        dto.textInput,
       );
 
       if (!foodName) {
         throw new HttpException(
           "텍스트에서 음식명을 추출할 수 없습니다",
-          HttpStatus.BAD_REQUEST
+          HttpStatus.BAD_REQUEST,
         );
       }
 
@@ -249,7 +248,7 @@ export class AiService {
       const medicalAnalysis = await this.performMedicalAnalysis(
         foodName,
         dto.userId,
-        dto.diseases
+        dto.diseases,
       );
 
       // 3. 점수는 의학적 분석 결과에서 가져오기
@@ -279,7 +278,7 @@ export class AiService {
         console.error("Supabase insert error:", error);
         throw new HttpException(
           "DB 저장 실패",
-          HttpStatus.INTERNAL_SERVER_ERROR
+          HttpStatus.INTERNAL_SERVER_ERROR,
         );
       }
 
@@ -296,7 +295,7 @@ export class AiService {
       console.error("Text analysis error:", error);
       throw new HttpException(
         error.message || "텍스트 분석 중 오류가 발생했습니다",
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
@@ -307,7 +306,7 @@ export class AiService {
   private async performMedicalAnalysis(
     foodName: string,
     userId: string,
-    diseases: string[] = []
+    diseases: string[] = [],
   ): Promise<MedicalAnalysisOutput> {
     try {
       console.log(`\n=== 의학적 분석 시작: ${foodName} ===`);
@@ -336,19 +335,8 @@ export class AiService {
       const medicines = await this.getUserMedicines(userId);
       console.log(`복용 약물: ${medicines.length}개`);
 
-      // 2. 레시피DB에서 영양 정보 조회 (캐시가 있으면 활용)
+      // 2. 캐시된 영양 정보 조회
       let nutritionData = generalFoodInfo?.nutrition_json || null;
-      let recipeData = null;
-
-      if (!nutritionData) {
-        recipeData = await this.externalApiClient.getRecipeInfo(foodName);
-        if (recipeData && recipeData.length > 0) {
-          nutritionData = this.externalApiClient.extractNutritionFromRecipe(
-            recipeData[0]
-          );
-          console.log(`레시피DB 영양 정보 획득: ${nutritionData?.foodName}`);
-        }
-      }
 
       // [Smart Cache] 일반 정보가 없으면 LLM으로 생성 후 저장
       if (!isCached) {
@@ -356,7 +344,7 @@ export class AiService {
         const generatedGeneralInfo =
           await this.geminiClient.generateGeneralFoodInfo(
             foodName,
-            nutritionData
+            nutritionData,
           );
 
         // 캐시 테이블에 저장
@@ -391,14 +379,14 @@ export class AiService {
         const interaction =
           await this.externalApiClient.analyzeMedicineFoodInteraction(
             medicine.name || medicine.medicine_name,
-            foodName
+            foodName,
           );
         drugInteractions.push(interaction);
 
         console.log(`\n[${medicine.name || medicine.medicine_name}]`);
         console.log(`  - 위험도: ${interaction.riskLevel}`);
         console.log(
-          `  - 상호작용 여부: ${interaction.hasInteraction ? "있음" : "없음"}`
+          `  - 상호작용 여부: ${interaction.hasInteraction ? "있음" : "없음"}`,
         );
 
         if (
@@ -407,10 +395,10 @@ export class AiService {
         ) {
           console.log(`  - 감지된 패턴:`);
           for (const [category, keywords] of Object.entries(
-            interaction.detectedPatterns
+            interaction.detectedPatterns,
           )) {
             console.log(
-              `    • ${category}: ${(keywords as string[]).join(", ")}`
+              `    • ${category}: ${(keywords as string[]).join(", ")}`,
             );
           }
         }
@@ -427,9 +415,8 @@ export class AiService {
       // 4. 질병별 가이드라인 조회
       const diseaseGuidelines = [];
       for (const disease of diseases) {
-        const guideline = await this.externalApiClient.getDiseaseGuideline(
-          disease
-        );
+        const guideline =
+          await this.externalApiClient.getDiseaseGuideline(disease);
         diseaseGuidelines.push(guideline);
       }
 
@@ -453,7 +440,6 @@ export class AiService {
 
       const ragData = {
         drugInteractions: optimizedDrugInteractions,
-        recipeInfo: recipeData,
         nutritionFacts: nutritionData ? [nutritionData] : [],
         diseaseGuidelines,
         cachedGeneralInfo: generalFoodInfo?.general_analysis_json, // 캐시 정보 주입
@@ -476,7 +462,7 @@ export class AiService {
             recommendations: interaction.precautions || [],
             citation: ["식품의약품안전처 e약은요 DB"],
           };
-        }
+        },
       );
 
       // 7. 의학적 분석 프롬프트 생성
@@ -506,7 +492,7 @@ export class AiService {
         ...llmResult,
         drug_food_interactions: preComputedInteractions.map((pre, idx) => {
           const llmCounterpart = llmResult.drug_food_interactions?.find(
-            (d) => d.medicine_name === pre.medicine_name
+            (d) => d.medicine_name === pre.medicine_name,
           );
           return {
             ...pre,
@@ -537,23 +523,11 @@ export class AiService {
   }
 
   /**
-   * 사용자의 복용 약물 정보 조회
+   * 사용자의 복용 약물 정보 조회 (supabaseService 인메모리 캐시 경유)
    */
   private async getUserMedicines(userId: string): Promise<any[]> {
     try {
-      const supabase = this.supabaseService.getClient();
-      const { data, error } = await supabase
-        .from("medicine_records")
-        .select("*")
-        .eq("user_id", userId)
-        .eq("is_active", true);
-
-      if (error) {
-        console.error("Failed to fetch medicines:", error);
-        return [];
-      }
-
-      return data || [];
+      return await this.supabaseService.getUserMedicines(userId);
     } catch (error) {
       console.error("Get user medicines error:", error);
       return [];
@@ -572,10 +546,10 @@ export class AiService {
       analysis.drug_food_interactions.length > 0
     ) {
       const dangerDrugs = analysis.drug_food_interactions.filter(
-        (d) => d.risk_level === "danger"
+        (d) => d.risk_level === "danger",
       );
       const cautionDrugs = analysis.drug_food_interactions.filter(
-        (d) => d.risk_level === "caution"
+        (d) => d.risk_level === "caution",
       );
 
       if (dangerDrugs.length > 0) {
@@ -612,18 +586,18 @@ export class AiService {
     // 전반적 상호작용 평가
     if (analysis.interaction_assessment.level === "danger") {
       parts.push(
-        `⚠️ 주의: ${analysis.interaction_assessment.evidence_summary}`
+        `⚠️ 주의: ${analysis.interaction_assessment.evidence_summary}`,
       );
     } else if (analysis.interaction_assessment.level === "caution") {
       parts.push(
-        `⚡ 주의사항: ${analysis.interaction_assessment.evidence_summary}`
+        `⚡ 주의사항: ${analysis.interaction_assessment.evidence_summary}`,
       );
     }
 
     // 영양학적 위험
     if (analysis.nutritional_risk.risk_factors.length > 0) {
       parts.push(
-        `\n영양학적 고려사항:\n${analysis.nutritional_risk.description}`
+        `\n영양학적 고려사항:\n${analysis.nutritional_risk.description}`,
       );
     }
 
@@ -654,7 +628,7 @@ export class AiService {
    */
   private getDefaultMedicalAnalysis(
     foodName: string,
-    diseases: string[]
+    diseases: string[],
   ): MedicalAnalysisOutput {
     return {
       food_name: foodName,
@@ -695,7 +669,7 @@ export class AiService {
       if (error || !record) {
         throw new HttpException(
           "기록을 찾을 수 없습니다",
-          HttpStatus.NOT_FOUND
+          HttpStatus.NOT_FOUND,
         );
       }
 
@@ -706,7 +680,7 @@ export class AiService {
       const detailedAnalysis = await this.geminiClient.generateDetailedAnalysis(
         record.food_name,
         record.diseases || [],
-        nutritionData
+        nutritionData,
       );
 
       // 4. 상세 분석 결과를 DB에 업데이트 (선택사항)
@@ -722,7 +696,7 @@ export class AiService {
       console.error("Detailed analysis error:", error);
       throw new HttpException(
         error.message || "상세 분석 중 오류가 발생했습니다",
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }

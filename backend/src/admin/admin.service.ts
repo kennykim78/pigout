@@ -15,7 +15,7 @@ export class AdminService {
   constructor(
     private readonly supabaseService: SupabaseService,
     private readonly usersService: UsersService,
-    private readonly statsService: StatsService
+    private readonly statsService: StatsService,
   ) {
     this.supabase = this.supabaseService.getClient();
   }
@@ -26,7 +26,7 @@ export class AdminService {
 
     if (search) {
       query = query.or(
-        `nickname.ilike.%${search}%,email.ilike.%${search}%,device_id.ilike.%${search}%`
+        `nickname.ilike.%${search}%,email.ilike.%${search}%,device_id.ilike.%${search}%`,
       );
     }
 
@@ -86,7 +86,7 @@ export class AdminService {
 
     if (search) {
       query = query.or(
-        `food_name.ilike.%${search}%,nickname.ilike.%${search}%,comment.ilike.%${search}%`
+        `food_name.ilike.%${search}%,nickname.ilike.%${search}%,comment.ilike.%${search}%`,
       );
     }
 
@@ -547,7 +547,7 @@ export class AdminService {
   async getRecommendations(
     page: number = 1,
     limit: number = 20,
-    search?: string
+    search?: string,
   ) {
     let query = this.supabase
       .from("daily_recommendations")
@@ -555,7 +555,7 @@ export class AdminService {
 
     if (search) {
       query = query.or(
-        `food_content->>name.ilike.%${search}%,users.nickname.ilike.%${search}%`
+        `food_content->>name.ilike.%${search}%,users.nickname.ilike.%${search}%`,
       );
     }
 
@@ -584,7 +584,7 @@ export class AdminService {
 
     if (search) {
       query = query.or(
-        `cache_key.ilike.%${search}%,food_content->>name.ilike.%${search}%`
+        `cache_key.ilike.%${search}%,food_content->>name.ilike.%${search}%`,
       );
     }
 
@@ -687,7 +687,7 @@ export class AdminService {
   // ==================== 게시글/댓글 수정 ====================
   async updatePost(
     postId: string,
-    updateData: { comment?: string; food_name?: string }
+    updateData: { comment?: string; food_name?: string },
   ) {
     const { data, error } = await this.supabase
       .from("feed_posts")
@@ -794,5 +794,9 @@ export class AdminService {
     if (error)
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     return { success: true };
+  }
+
+  async getCacheEventStats(days: number = 7) {
+    return this.supabaseService.getCacheEventStats(days);
   }
 }

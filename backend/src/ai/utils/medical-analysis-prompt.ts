@@ -72,7 +72,6 @@ export interface MedicalAnalysisInput {
   };
   ragData?: {
     drugInteractions?: any[];
-    recipeInfo?: any[];
     nutritionFacts?: any[];
     diseaseGuidelines?: any[];
     cachedGeneralInfo?: any;
@@ -113,7 +112,7 @@ export interface MedicalAnalysisOutput {
 }
 
 export function buildMedicalAnalysisPrompt(
-  input: MedicalAnalysisInput
+  input: MedicalAnalysisInput,
 ): string {
   const {
     foodName,
@@ -144,7 +143,7 @@ ${
           (m) =>
             `   - ${m.name}${m.dosage ? ` (용량: ${m.dosage})` : ""}${
               m.frequency ? ` (빈도: ${m.frequency})` : ""
-            }`
+            }`,
         )
         .join("\n")
     : "   - 등록된 약물 없음"

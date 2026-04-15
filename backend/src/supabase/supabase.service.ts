@@ -21,7 +21,7 @@ export class SupabaseService {
     if (!supabaseUrl || !supabaseKey) {
       // 보다 친절한 오류 메시지 + 가짜 클라이언트 생성 (기본 기능은 비활성)
       console.warn(
-        "[Supabase] 환경변수 누락: SUPABASE_URL 또는 SUPABASE_ANON_KEY. Mock 클라이언트 사용"
+        "[Supabase] 환경변수 누락: SUPABASE_URL 또는 SUPABASE_ANON_KEY. Mock 클라이언트 사용",
       );
       // 간단한 mock 객체 (필요 메서드 최소 구현)
       // 실제 호출 시 에러를 던져 문제를 빨리 발견하도록 함
@@ -57,13 +57,13 @@ export class SupabaseService {
    */
   private handleMedicineDetailCacheMissing(
     error: any,
-    context: string
+    context: string,
   ): boolean {
     const message = String(error?.message || error || "").toLowerCase();
     if (message.includes("medicine_detail_cache")) {
       if (this.medicineDetailCacheAvailable) {
         console.warn(
-          `[MedicineDetailCache] 테이블 없음 → 캐시 비활성화 (${context}): ${message}`
+          `[MedicineDetailCache] 테이블 없음 → 캐시 비활성화 (${context}): ${message}`,
         );
       }
       this.medicineDetailCacheAvailable = false;
@@ -112,7 +112,7 @@ export class SupabaseService {
       console.error("Supabase save error:", error);
       throw new HttpException(
         `데이터베이스 저장 실패: ${error.message}`,
-        HttpStatus.INTERNAL_SERVER_ERROR
+        HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
     return result;
@@ -155,7 +155,7 @@ export class SupabaseService {
   async uploadImage(
     file: Buffer,
     fileName: string,
-    bucketName: string = "food-images"
+    bucketName: string = "food-images",
   ) {
     const { data, error } = await this.supabase.storage
       .from(bucketName)
@@ -168,7 +168,7 @@ export class SupabaseService {
       console.error("Supabase upload error:", error);
       throw new HttpException(
         `이미지 업로드 실패: ${error.message}`,
-        HttpStatus.INTERNAL_SERVER_ERROR
+        HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
 
@@ -191,7 +191,7 @@ export class SupabaseService {
     foodName: string,
     diseases: string[],
     medicines: string[],
-    analysisMode: string = "full"
+    analysisMode: string = "full",
   ): string {
     const normalizedFood = foodName.trim().toLowerCase();
     const sortedDiseases = [...diseases].sort().join(",").toLowerCase();
@@ -226,8 +226,8 @@ export class SupabaseService {
         .eq("id", data.id)
         .then(() =>
           console.log(
-            `[Cache] 히트: ${data.food_name} (${data.hit_count + 1}회)`
-          )
+            `[Cache] 히트: ${data.food_name} (${data.hit_count + 1}회)`,
+          ),
         );
 
       return data;
@@ -270,7 +270,7 @@ export class SupabaseService {
         ],
         {
           onConflict: "cache_key",
-        }
+        },
       );
 
       if (error) {
@@ -279,8 +279,8 @@ export class SupabaseService {
         console.log(
           `[Cache] 저장 완료: ${data.foodName} (키: ${data.cacheKey.substring(
             0,
-            8
-          )}...)`
+            8,
+          )}...)`,
         );
       }
     } catch (error) {
@@ -305,7 +305,7 @@ export class SupabaseService {
       const totalEntries = data.length;
       const totalHits = data.reduce(
         (sum, item) => sum + (item.hit_count || 0),
-        0
+        0,
       );
       const avgHits = totalEntries > 0 ? totalHits / totalEntries : 0;
 
@@ -314,7 +314,7 @@ export class SupabaseService {
         totalHits,
         avgHits: avgHits.toFixed(2),
         estimatedSavings: `약 ${(totalHits * 0.01).toFixed(
-          2
+          2,
         )}달러 (AI API 비용 기준)`,
       };
     } catch (error) {
@@ -343,7 +343,7 @@ export class SupabaseService {
       medicines?: string[];
       ageGroup?: string;
       gender?: string;
-    }
+    },
   ): string {
     const normalizedFood = foodName.trim().toLowerCase();
     let raw = `${sectionType}|${normalizedFood}`;
@@ -416,13 +416,13 @@ export class SupabaseService {
       medicines?: string[];
       ageGroup?: string;
       gender?: string;
-    }
+    },
   ): Promise<any | null> {
     try {
       const cacheKey = this.generateSectionCacheKey(
         sectionType,
         foodName,
-        conditions
+        conditions,
       );
 
       const { data, error } = await this.supabase
@@ -448,8 +448,8 @@ export class SupabaseService {
           console.log(
             `[SectionCache] ✅ 캐시 히트: ${sectionType}/${foodName} (${
               data.hit_count + 1
-            }회)`
-          )
+            }회)`,
+          ),
         );
 
       return data.section_data;
@@ -472,13 +472,13 @@ export class SupabaseService {
       gender?: string;
     },
     sectionData: any,
-    dataSources: string[] = []
+    dataSources: string[] = [],
   ): Promise<void> {
     try {
       const cacheKey = this.generateSectionCacheKey(
         sectionType,
         foodName,
-        conditions
+        conditions,
       );
 
       const expiresAt = new Date();
@@ -501,20 +501,20 @@ export class SupabaseService {
         ],
         {
           onConflict: "cache_key",
-        }
+        },
       );
 
       if (error) {
         console.warn(
           `[SectionCache] 저장 실패 (${sectionType}):`,
-          error.message
+          error.message,
         );
       } else {
         console.log(
           `[SectionCache] 저장 완료: ${sectionType}/${foodName} (키: ${cacheKey.substring(
             0,
-            8
-          )}...)`
+            8,
+          )}...)`,
         );
       }
     } catch (error) {
@@ -538,7 +538,7 @@ export class SupabaseService {
     conditions: {
       ageGroup?: string;
       gender?: string;
-    }
+    },
   ): string {
     const sortedMedicines = [...medicineNames].sort().join(",").toLowerCase();
     let raw = `medicine_${sectionType}|${sortedMedicines}`;
@@ -576,13 +576,13 @@ export class SupabaseService {
     conditions: {
       ageGroup?: string;
       gender?: string;
-    }
+    },
   ): Promise<any | null> {
     try {
       const cacheKey = this.generateMedicineSectionCacheKey(
         sectionType,
         medicineNames,
-        conditions
+        conditions,
       );
 
       const { data, error } = await this.supabase
@@ -608,15 +608,15 @@ export class SupabaseService {
           console.log(
             `[MedicineSectionCache] ✅ 캐시 히트: ${sectionType} (${
               data.hit_count + 1
-            }회)`
-          )
+            }회)`,
+          ),
         );
 
       return data.section_data;
     } catch (error) {
       console.warn(
         `[MedicineSectionCache] 조회 실패 (${sectionType}):`,
-        error.message
+        error.message,
       );
       return null;
     }
@@ -633,13 +633,13 @@ export class SupabaseService {
       gender?: string;
     },
     sectionData: any,
-    dataSources: string[] = []
+    dataSources: string[] = [],
   ): Promise<void> {
     try {
       const cacheKey = this.generateMedicineSectionCacheKey(
         sectionType,
         medicineNames,
-        conditions
+        conditions,
       );
 
       const expiresAt = new Date();
@@ -662,26 +662,26 @@ export class SupabaseService {
         ],
         {
           onConflict: "cache_key",
-        }
+        },
       );
 
       if (error) {
         console.warn(
           `[MedicineSectionCache] 저장 실패 (${sectionType}):`,
-          error.message
+          error.message,
         );
       } else {
         console.log(
           `[MedicineSectionCache] 저장 완료: ${sectionType} (키: ${cacheKey.substring(
             0,
-            8
-          )}...)`
+            8,
+          )}...)`,
         );
       }
     } catch (error) {
       console.warn(
         `[MedicineSectionCache] 저장 오류 (${sectionType}):`,
-        error.message
+        error.message,
       );
     }
   }
@@ -783,7 +783,7 @@ export class SupabaseService {
    */
   async migrateFoodRuleNutrients(
     foodName: string,
-    numericNutrients: any
+    numericNutrients: any,
   ): Promise<boolean> {
     try {
       const { error } = await this.supabase
@@ -794,7 +794,7 @@ export class SupabaseService {
       if (error) {
         console.error(
           `[FoodRule] ${foodName} 마이그레이션 실패:`,
-          error.message
+          error.message,
         );
         return false;
       }
@@ -835,7 +835,7 @@ export class SupabaseService {
   async getCachedFoodAnalysis(
     foodName: string,
     ageGroup: string,
-    gender: string
+    gender: string,
   ): Promise<any | null> {
     try {
       // 최근 180일(6개월) 이내의 캐시만 조회
@@ -859,7 +859,7 @@ export class SupabaseService {
       }
 
       console.log(
-        `[음식 캐시] 적중: ${foodName} (${ageGroup}, ${gender}) - 토큰 절약`
+        `[음식 캐시] 적중: ${foodName} (${ageGroup}, ${gender}) - 토큰 절약`,
       );
       return {
         score: data.score,
@@ -907,7 +907,7 @@ export class SupabaseService {
       });
 
       console.log(
-        `[음식 캐시] 저장 완료: ${data.foodName} (${ageGroup}, ${data.gender})`
+        `[음식 캐시] 저장 완료: ${data.foodName} (${ageGroup}, ${data.gender})`,
       );
     } catch (error) {
       console.error("[음식 캐시] 저장 실패:", error.message);
@@ -957,7 +957,7 @@ export class SupabaseService {
       console.log(
         `[MedicineCache] ✅ 캐시 히트: ${searchKeyword} (${
           data.result_count
-        }건, 히트: ${data.hit_count + 1}회)`
+        }건, 히트: ${data.hit_count + 1}회)`,
       );
 
       return data.results;
@@ -976,7 +976,7 @@ export class SupabaseService {
   async saveMedicineCache(
     searchKeyword: string,
     results: any[],
-    source: string
+    source: string,
   ): Promise<void> {
     try {
       const normalizedKeyword = searchKeyword.trim().toLowerCase();
@@ -997,14 +997,14 @@ export class SupabaseService {
         ],
         {
           onConflict: "search_keyword",
-        }
+        },
       );
 
       if (error) {
         console.warn(`[MedicineCache] 저장 실패:`, error.message);
       } else {
         console.log(
-          `[MedicineCache] 저장 완료: ${searchKeyword} (${results.length}건, 출처: ${source})`
+          `[MedicineCache] 저장 완료: ${searchKeyword} (${results.length}건, 출처: ${source})`,
         );
       }
     } catch (error) {
@@ -1051,12 +1051,15 @@ export class SupabaseService {
       const totalEntries = data.length;
       const totalHits = data.reduce(
         (sum, item) => sum + (item.hit_count || 0),
-        0
+        0,
       );
-      const bySource = data.reduce((acc, item) => {
-        acc[item.source] = (acc[item.source] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>);
+      const bySource = data.reduce(
+        (acc, item) => {
+          acc[item.source] = (acc[item.source] || 0) + 1;
+          return acc;
+        },
+        {} as Record<string, number>,
+      );
 
       return {
         totalEntries,
@@ -1079,7 +1082,7 @@ export class SupabaseService {
    */
   async getMedicineDetailCache(
     itemSeq: string,
-    entpName: string
+    entpName: string,
   ): Promise<any> {
     try {
       if (!this.medicineDetailCacheAvailable) {
@@ -1109,7 +1112,7 @@ export class SupabaseService {
       const expiresAt = new Date(data.expires_at);
       if (expiresAt < new Date()) {
         console.log(
-          `[MedicineDetailCache] 캐시 만료됨: ${itemSeq} / ${entpName}`
+          `[MedicineDetailCache] 캐시 만료됨: ${itemSeq} / ${entpName}`,
         );
         return null;
       }
@@ -1126,14 +1129,14 @@ export class SupabaseService {
       } catch (err) {
         console.warn(
           "[MedicineDetailCache] 히트 카운트 업데이트 실패:",
-          err.message
+          err.message,
         );
       }
 
       console.log(
         `[MedicineDetailCache] ✅ 캐시 히트: ${itemSeq} (${
           data.hit_count + 1
-        }회)`
+        }회)`,
       );
 
       return data.medicine_data;
@@ -1155,7 +1158,7 @@ export class SupabaseService {
     itemSeq: string,
     entpName: string,
     medicineData: any,
-    source: string = "e약은요"
+    source: string = "e약은요",
   ): Promise<void> {
     try {
       if (!this.medicineDetailCacheAvailable) {
@@ -1183,7 +1186,7 @@ export class SupabaseService {
           ],
           {
             onConflict: "cache_key",
-          }
+          },
         );
 
       if (error) {
@@ -1193,7 +1196,7 @@ export class SupabaseService {
         console.warn(`[MedicineDetailCache] 저장 실패:`, error.message);
       } else {
         console.log(
-          `[MedicineDetailCache] 저장 완료: ${itemSeq} / ${entpName} (출처: ${source})`
+          `[MedicineDetailCache] 저장 완료: ${itemSeq} / ${entpName} (출처: ${source})`,
         );
       }
     } catch (error) {
@@ -1228,7 +1231,7 @@ export class SupabaseService {
       }
 
       console.log(
-        `[MedicineDetailCache] 만료 캐시 ${data?.length || 0}건 삭제됨`
+        `[MedicineDetailCache] 만료 캐시 ${data?.length || 0}건 삭제됨`,
       );
       return data?.length || 0;
     } catch (error) {
@@ -1260,12 +1263,15 @@ export class SupabaseService {
       const totalEntries = data.length;
       const totalHits = data.reduce(
         (sum, item) => sum + (item.hit_count || 0),
-        0
+        0,
       );
-      const bySource = data.reduce((acc, item) => {
-        acc[item.source] = (acc[item.source] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>);
+      const bySource = data.reduce(
+        (acc, item) => {
+          acc[item.source] = (acc[item.source] || 0) + 1;
+          return acc;
+        },
+        {} as Record<string, number>,
+      );
 
       return {
         totalEntries,
@@ -1289,7 +1295,7 @@ export class SupabaseService {
    */
   async getDiseaseEnhancedInfo(
     diseaseNames: string[],
-    geminiClient?: any
+    geminiClient?: any,
   ): Promise<any[]> {
     try {
       if (!diseaseNames || diseaseNames.length === 0) {
@@ -1312,26 +1318,25 @@ export class SupabaseService {
       const foundDiseases = data || [];
       const foundNames = foundDiseases.map((d) => d.disease_name);
       const missingNames = diseaseNames.filter(
-        (name) => !foundNames.includes(name)
+        (name) => !foundNames.includes(name),
       );
 
       console.log(
-        `[질병 강화 정보] DB 조회: ${foundDiseases.length}개 / 미등록: ${missingNames.length}개`
+        `[질병 강화 정보] DB 조회: ${foundDiseases.length}개 / 미등록: ${missingNames.length}개`,
       );
 
       // 2. DB에 없는 질병이 있고 geminiClient가 제공된 경우 자동 생성
       if (missingNames.length > 0 && geminiClient) {
         console.log(
-          `[질병 강화 정보] AI 생성 시작: ${missingNames.join(", ")}`
+          `[질병 강화 정보] AI 생성 시작: ${missingNames.join(", ")}`,
         );
 
         const newDiseases = [];
         for (const diseaseName of missingNames) {
           try {
             // AI로 강화 정보 생성
-            const enhancedInfo = await geminiClient.generateDiseaseEnhancedInfo(
-              diseaseName
-            );
+            const enhancedInfo =
+              await geminiClient.generateDiseaseEnhancedInfo(diseaseName);
 
             // DB에 저장
             const { data: savedData, error: saveError } = await this.supabase
@@ -1354,14 +1359,14 @@ export class SupabaseService {
                 },
                 {
                   onConflict: "disease_name",
-                }
+                },
               )
               .select();
 
             if (saveError) {
               console.error(
                 `[질병 강화 정보] ${diseaseName} 저장 실패:`,
-                saveError.message
+                saveError.message,
               );
             } else if (savedData && savedData.length > 0) {
               console.log(`[질병 강화 정보] ${diseaseName} 생성 및 저장 완료`);
@@ -1370,7 +1375,7 @@ export class SupabaseService {
           } catch (genError) {
             console.error(
               `[질병 강화 정보] ${diseaseName} 생성 실패:`,
-              genError.message
+              genError.message,
             );
           }
         }
@@ -1378,7 +1383,7 @@ export class SupabaseService {
         // 3. 기존 데이터 + 새로 생성된 데이터 반환
         const allDiseases = [...foundDiseases, ...newDiseases];
         console.log(
-          `[질병 강화 정보] 총 ${allDiseases.length}개 반환 (DB: ${foundDiseases.length}, 신규: ${newDiseases.length})`
+          `[질병 강화 정보] 총 ${allDiseases.length}개 반환 (DB: ${foundDiseases.length}, 신규: ${newDiseases.length})`,
         );
         return allDiseases;
       }
@@ -1388,7 +1393,7 @@ export class SupabaseService {
         console.warn(
           `[질병 강화 정보] 미등록 질병 ${
             missingNames.length
-          }개 (AI 생성 불가): ${missingNames.join(", ")}`
+          }개 (AI 생성 불가): ${missingNames.join(", ")}`,
         );
       }
 
@@ -1429,13 +1434,16 @@ export class SupabaseService {
           result.medicineAnalysis = deletedMedCache.length;
         }
       } catch (e) {
-        console.warn("[CacheInvalidation] medicine_analysis_cache 삭제 실패:", e.message);
+        console.warn(
+          "[CacheInvalidation] medicine_analysis_cache 삭제 실패:",
+          e.message,
+        );
       }
 
       // 2. 다른 글로벌 캐시는 삭제하지 않도록 변경 (과도한 무효화 방어)
       console.log(
         `[CacheInvalidation] 사용자 ${userId} 캐시 정리 완료 (안전 모드):`,
-        `medicine_analysis=${result.medicineAnalysis}건 삭제됨.`
+        `medicine_analysis=${result.medicineAnalysis}건 삭제됨.`,
       );
 
       return result;
@@ -1450,7 +1458,7 @@ export class SupabaseService {
    * 약물 목록이 변경되었을 때, 기존 약물 조합의 캐시를 삭제
    */
   async invalidateMedicineSectionCaches(
-    medicineNames: string[]
+    medicineNames: string[],
   ): Promise<number> {
     try {
       if (!medicineNames || medicineNames.length === 0) return 0;
@@ -1463,13 +1471,16 @@ export class SupabaseService {
         .select("id");
 
       if (error) {
-        console.warn("[CacheInvalidation] section_cache 삭제 실패:", error.message);
+        console.warn(
+          "[CacheInvalidation] section_cache 삭제 실패:",
+          error.message,
+        );
         return 0;
       }
 
       const count = deleted?.length || 0;
       console.log(
-        `[CacheInvalidation] 약물 섹션 캐시 ${count}건 무효화 (약물: ${medicineNames.join(", ")})`
+        `[CacheInvalidation] 약물 섹션 캐시 ${count}건 무효화 (약물: ${medicineNames.join(", ")})`,
       );
       return count;
     } catch (error) {
@@ -1493,13 +1504,16 @@ export class SupabaseService {
         .select("id");
 
       if (error) {
-        console.warn("[CacheInvalidation] 음식 관련 캐시 삭제 실패:", error.message);
+        console.warn(
+          "[CacheInvalidation] 음식 관련 캐시 삭제 실패:",
+          error.message,
+        );
         return 0;
       }
 
       const count = deleted?.length || 0;
       console.log(
-        `[CacheInvalidation] 사용자 ${userId}의 약물 관련 음식 캐시 ${count}건 무효화`
+        `[CacheInvalidation] 사용자 ${userId}의 약물 관련 음식 캐시 ${count}건 무효화`,
       );
       return count;
     } catch (error) {
@@ -1511,8 +1525,11 @@ export class SupabaseService {
   // ================================================================
   // 사용자 약물 인메모리 캐시 (잦은 조회 최적화)
   // ================================================================
-  private userMedicinesCache = new Map<string, { data: any[]; expires: number }>();
-  
+  private userMedicinesCache = new Map<
+    string,
+    { data: any[]; expires: number }
+  >();
+
   /**
    * 사용자의 복용 중인 약물을 조회합니다. (1분 인메모리 캐싱 적용)
    */
@@ -1536,7 +1553,9 @@ export class SupabaseService {
 
     const { data: medicines } = await this.supabase
       .from("medicine_records")
-      .select("*")
+      .select(
+        "id, name, drug_class, dosage, frequency, is_active, qr_code_data, ingredients",
+      )
       .eq("user_id", userId)
       .eq("is_active", true);
 
@@ -1549,5 +1568,221 @@ export class SupabaseService {
     }
 
     return medicines || [];
+  }
+
+  // ================================================================
+  // 캐시 통계 기록
+  // ================================================================
+
+  /**
+   * 캐시 이벤트를 cache_statistics 테이블에 비동기로 기록한다.
+   * 실패해도 메인 로직에 영향을 주지 않도록 fire-and-forget 방식.
+   */
+  recordCacheEvent(params: {
+    cacheType: "analysis" | "section" | "medicine" | "food_rules" | "keyword";
+    action: "hit" | "miss" | "save" | "invalidate";
+    cacheKeyHash?: string;
+    userId?: string;
+    foodName?: string;
+    sectionType?: string;
+    medicineCount?: number;
+    responseTimeMs?: number;
+    aiTokensSaved?: number;
+  }): void {
+    // fire-and-forget — 실패해도 main flow 무영향
+    this.supabase
+      .from("cache_statistics")
+      .insert({
+        cache_type: params.cacheType,
+        action: params.action,
+        cache_key_hash: params.cacheKeyHash ?? null,
+        user_id: params.userId ?? null,
+        food_name: params.foodName ?? null,
+        section_type: params.sectionType ?? null,
+        medicine_count: params.medicineCount ?? 0,
+        response_time_ms: params.responseTimeMs ?? null,
+        ai_tokens_saved: params.aiTokensSaved ?? 0,
+      })
+      .then(({ error }) => {
+        if (error) {
+          console.warn("[CacheStats] 기록 실패:", error.message);
+        }
+      });
+  }
+
+  /**
+   * 캐시 통계 집계 조회 (관리자 대시보드용)
+   */
+  async getCacheEventStats(days: number = 7): Promise<{
+    totalHits: number;
+    totalMisses: number;
+    hitRate: string;
+    totalTokensSaved: number;
+    byType: Record<string, { hits: number; misses: number }>;
+  }> {
+    const since = new Date(
+      Date.now() - days * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    const { data, error } = await this.supabase
+      .from("cache_statistics")
+      .select("cache_type, action, ai_tokens_saved")
+      .in("action", ["hit", "miss"])
+      .gte("created_at", since);
+
+    if (error || !data) {
+      return {
+        totalHits: 0,
+        totalMisses: 0,
+        hitRate: "0%",
+        totalTokensSaved: 0,
+        byType: {},
+      };
+    }
+
+    const byType: Record<string, { hits: number; misses: number }> = {};
+    let totalHits = 0;
+    let totalMisses = 0;
+    let totalTokensSaved = 0;
+
+    for (const row of data) {
+      if (!byType[row.cache_type])
+        byType[row.cache_type] = { hits: 0, misses: 0 };
+      if (row.action === "hit") {
+        byType[row.cache_type].hits++;
+        totalHits++;
+        totalTokensSaved += row.ai_tokens_saved || 0;
+      } else {
+        byType[row.cache_type].misses++;
+        totalMisses++;
+      }
+    }
+
+    const total = totalHits + totalMisses;
+    return {
+      totalHits,
+      totalMisses,
+      hitRate: total > 0 ? `${((totalHits / total) * 100).toFixed(1)}%` : "0%",
+      totalTokensSaved,
+      byType,
+    };
+  }
+
+  // ================================================================
+  // 🆕 음식×약물 상호작용 글로벌 캐시 (food_medicine_interaction_cache)
+  // ================================================================
+
+  /**
+   * 연령대 그룹 헬퍼 (의존성 중복 방지용 public 래퍼)
+   */
+  getAgeGroupLabel(age?: number): string {
+    if (!age || age < 0) return "adult";
+    if (age < 18) return "child";
+    if (age >= 65) return "senior";
+    return "adult";
+  }
+
+  /**
+   * 음식×약물 상호작용 캐시 배치 조회
+   * @returns Map<medicineName, CachedInteraction>
+   */
+  async getFoodMedicineInteractions(
+    foodName: string,
+    medicineNames: string[],
+    ageGroup: string = "adult",
+    gender: string = "all",
+  ): Promise<
+    Map<
+      string,
+      {
+        risk_level: string;
+        description: string;
+        recommendation: string;
+        hit_count: number;
+      }
+    >
+  > {
+    const result = new Map<string, any>();
+    if (!medicineNames.length) return result;
+
+    try {
+      const normalizedFood = foodName.trim().toLowerCase();
+      const { data, error } = await this.supabase
+        .from("food_medicine_interaction_cache")
+        .select(
+          "medicine_name, risk_level, description, recommendation, hit_count, id",
+        )
+        .eq("food_name", normalizedFood)
+        .in("medicine_name", medicineNames)
+        .eq("age_group", ageGroup)
+        .eq("gender", gender);
+
+      if (error || !data) return result;
+
+      for (const row of data) {
+        result.set(row.medicine_name, {
+          risk_level: row.risk_level,
+          description: row.description,
+          recommendation: row.recommendation,
+          hit_count: row.hit_count,
+        });
+
+        // 히트 카운트 비동기 증가
+        this.supabase
+          .from("food_medicine_interaction_cache")
+          .update({ hit_count: row.hit_count + 1 })
+          .eq("id", row.id)
+          .then(() =>
+            console.log(
+              `[FMIC] 히트: ${normalizedFood} × ${row.medicine_name}`,
+            ),
+          );
+      }
+    } catch (e) {
+      console.warn("[FMIC] 캐시 배치 조회 실패:", (e as Error).message);
+    }
+
+    return result;
+  }
+
+  /**
+   * 음식×약물 상호작용 캐시 저장 (upsert)
+   */
+  async saveFoodMedicineInteraction(data: {
+    foodName: string;
+    medicineName: string;
+    ageGroup?: string;
+    gender?: string;
+    riskLevel: string;
+    description: string;
+    recommendation: string;
+  }): Promise<void> {
+    try {
+      const { error } = await this.supabase
+        .from("food_medicine_interaction_cache")
+        .upsert(
+          [
+            {
+              food_name: data.foodName.trim().toLowerCase(),
+              medicine_name: data.medicineName,
+              age_group: data.ageGroup || "adult",
+              gender: data.gender || "all",
+              risk_level: data.riskLevel,
+              description: data.description,
+              recommendation: data.recommendation,
+            },
+          ],
+          { onConflict: "food_name,medicine_name,age_group,gender" },
+        );
+
+      if (error) {
+        console.warn("[FMIC] 저장 실패:", error.message);
+      } else {
+        console.log(
+          `[FMIC] 저장 완료: ${data.foodName} × ${data.medicineName}`,
+        );
+      }
+    } catch (e) {
+      console.warn("[FMIC] 저장 오류:", (e as Error).message);
+    }
   }
 }

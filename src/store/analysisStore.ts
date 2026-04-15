@@ -16,10 +16,11 @@ interface DetailedAnalysis {
       recommendation: string;
     }>;
   };
-  recipe?: {
-    title: string;
-    description: string;
-    videoId?: string;
+  timingGuide?: {
+    recommendedTime?: string;
+    avoidTime?: string;
+    reason?: string;
+    [key: string]: unknown;
   };
   alternatives?: Array<{
     name: string;
@@ -60,13 +61,13 @@ interface AnalysisStore {
   // 정확히 일치하는 데이터나, 부분적으로 일치하는 데이터를 찾아서 반환
   findAnalysis: (
     foodName: string,
-    currentContext: UserContext
+    currentContext: UserContext,
   ) => { exact: DetailedAnalysis | null; partial: DetailedAnalysis | null };
 
   addAnalysis: (
     foodName: string,
     data: DetailedAnalysis,
-    context: UserContext
+    context: UserContext,
   ) => void;
 
   clearAllCache: () => void;
@@ -89,7 +90,7 @@ export const useAnalysisStore = create<AnalysisStore>()(
         const now = Date.now();
         // 유효한 캐시만 필터링 (TTL 체크)
         const validEntries = entries.filter(
-          (e) => now - e.timestamp <= CACHE_TTL
+          (e) => now - e.timestamp <= CACHE_TTL,
         );
 
         if (validEntries.length === 0) {
@@ -132,7 +133,7 @@ export const useAnalysisStore = create<AnalysisStore>()(
 
         if (partialMatch) {
           console.log(
-            `[AnalysisStore] 부분 일치(약물 변경) 캐시 발견: ${foodName}`
+            `[AnalysisStore] 부분 일치(약물 변경) 캐시 발견: ${foodName}`,
           );
           return { exact: null, partial: partialMatch.data };
         }
@@ -172,7 +173,7 @@ export const useAnalysisStore = create<AnalysisStore>()(
           // 새 엔트리 추가 (최신이 앞에 오도록)
           const newEntries = [newEntry, ...filteredEntries].slice(
             0,
-            MAX_CACHE_PER_FOOD
+            MAX_CACHE_PER_FOOD,
           );
 
           return {
@@ -189,6 +190,6 @@ export const useAnalysisStore = create<AnalysisStore>()(
     {
       name: "pigout-analysis-storage-v3", // quickAIAnalysis 2줄 형식 변경으로 캐시 초기화
       storage: createJSONStorage(() => localStorage),
-    }
-  )
+    },
+  ),
 );

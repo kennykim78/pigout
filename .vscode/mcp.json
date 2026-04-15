@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "stitch": {
+      "command": "node",
+      "args": ["scripts/stitch-mcp-server.mjs"],
+      "env": {
+        "STITCH_API_KEY": "AQ.Ab8RN6Kl2HSvjlFe1ClPK1nDVJgroQUpqgj-QASbjq5ErLAoWQ"
+      }
+    }
+  }
+}

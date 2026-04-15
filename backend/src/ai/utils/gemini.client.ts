@@ -1703,120 +1703,7 @@ ${medicineText}
   }
 
   /**
-   * [6단계] AI가 건강 레시피 추천 (레시피 DB 참조)
-   */
-  async generateHealthyRecipes(
-    foodName: string,
-    finalAnalysis: any,
-    recipeData: any,
-    diseases: string[],
-  ): Promise<string[]> {
-    try {
-      const diseaseList = diseases.length > 0 ? diseases.join(", ") : "없음";
-      const drugList =
-        finalAnalysis?.medicalAnalysis?.drug_food_interactions
-          ?.map((i: any) => i.medicine_name)
-          .join(", ") || "없음";
-
-      const prompt = `# Role Definition
-당신은 **Pigout AI**입니다. 영양학, 임상 약학 전문지식과 공공데이터 분석 결과를 바탕으로 사용자를 돕습니다.
-사용자는 특정 음식(메뉴)을 먹고 싶어 하며, 당신의 역할은 이 음식을 **'금지'하는 것이 아니라, 사용자의 질병과 복용 약물에 맞춰 '가장 건강하게 먹는 방법'을 컨설팅**하는 것입니다.
-
----
-
-# Input Data Context
-**분석 대상 음식:** ${foodName}
-- *이것이 사용자가 먹고 싶어하는 음식입니다. 절대 다른 메뉴로 변경하지 마세요.*
-
-**사용자 프로필:**
-- 질병: ${diseaseList}
-- 복용 약물: ${drugList}
-
-**종합 분석 결과:**
-${JSON.stringify(finalAnalysis, null, 2)}
-
-**레시피 DB 데이터 (식품안전나라):**
-${JSON.stringify(recipeData, null, 2)}
-
----
-
-# Recipe Engineering Logic (조리법 최적화)
-
-## Step 1. 위험 요소 파악
-종합 분석 결과에서 badPoints를 확인하여 이 음식의 문제점(고나트륨, 고당, 고지방 등)을 파악하세요.
-
-## Step 2. 조리법 솔루션 ★매우 중요
-**사용자가 요청한 '${foodName}'을 기준으로 조리법을 수정하세요.**
-- ❌ 절대 샐러드나 죽 같은 다른 음식을 추천하지 마세요
-- ✅ 해당 음식을 만들 때 재료를 대체하거나 조리 방식을 바꿔 위험 요소를 제거하세요
-- *예시: "라면을 먹고 싶다" → "면을 한번 삶아 기름을 빼고, 스프는 절반만 넣으세요. 부족한 간은 마늘과 파로 채우세요."*
-
-## Step 3. 실용적인 팁 작성
-각 팁은 다음 3가지 카테고리로 분류하세요:
-1. **[재료 변경]** - 건강하지 않은 재료를 대체하는 방법
-2. **[조리법 변경]** - 튀김→굽기, 삶기 등 조리 방식 수정
-3. **[섭취 팁]** - 먹는 방법, 시간대, 함께 먹으면 좋은 것
-
----
-
-# Output Format
-JSON 배열로 4-6개의 구체적인 팁을 반환하세요:
-
-[
-  "[재료 변경] 설탕 대신 알룰로스를 사용하여 당 수치를 낮추세요.",
-  "[조리법 변경] 튀기는 대신 에어프라이어를 사용해 트랜스지방을 90% 줄이세요.",
-  "[섭취 팁] 국물은 섭취하지 말고 건더기 위주로 드세요. 나트륨 섭취를 하루 권장량의 절반 이하로 줄일 수 있습니다.",
-  "[재료 변경] 라면 스프는 절반만 사용하고, 부족한 간은 마늘, 생강, 파로 보충하세요.",
-  "[섭취 팁] 약 복용 후 최소 2시간 뒤에 섭취하여 약물 흡수를 방해하지 않도록 하세요.",
-  "[조리법 변경] 면을 먼저 한번 삶아 기름기를 제거한 후 새 물에 다시 끓이세요."
-]
-
----
-
-# Constraints
-1. **Don't change the menu:** 사용자가 요청한 ${foodName} 내에서 해결책을 찾으세요
-2. **Be Specific:** "적당히", "건강하게" 같은 추상적 표현 대신 "스프 절반만", "에어프라이어 180도 15분" 등 구체적으로 작성
-3. **Supportive Tone:** "절대 먹지 마세요" 대신 "이렇게 조리하면 더 건강하게 즐기실 수 있습니다" 같은 격려하는 어조 사용
-4. 레시피 DB에 있는 정보를 우선적으로 활용
-- DB에 없는 경우에만 일반적인 조리법 제안
-- 사용자 질병을 고려한 건강 레시피 4~6개
-
-JSON 형식으로만 응답:
-{
-  "recipes": [
-    "재료와 조리법을 구체적으로 작성 (50자 이상)",
-    "...",
-    "..."
-  ]
-}`;
-
-      let rawText: string;
-      try {
-        const result = await this.textModel.generateContent(prompt);
-        const response = await result.response;
-        rawText = response.text();
-      } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
-          { text: prompt },
-        ]);
-      }
-
-      const result = this.extractJsonObject(rawText);
-      return result.recipes || [];
-    } catch (error) {
-      console.error("AI 레시피 추천 실패:", error);
-      return [
-        "신선한 재료를 사용하세요",
-        "조리 시 염분과 당분을 적게 사용하세요",
-        "채소를 많이 추가하면 더 건강해요",
-      ];
-    }
-  }
-
-  /**
-   * [5단계 최적화] 최종 분석 + 건강 레시피를 하나의 AI 호출로 통합
-   * 기존: generateFinalAnalysis (Gemini Pro) + generateHealthyRecipes (Gemini Flash) = 2회 호출
-   * 최적화: 하나의 Gemini Pro 호출로 통합 → 약 5-7초 절약
+   * [5단계 최적화] 최종 분석을 하나의 AI 호출로 수행
    */
   async generateFinalAnalysis(
     foodName: string,
@@ -3654,5 +3541,71 @@ ${interactions.substring(0, 500)}
       reason: reasons.length > 0 ? reasons.join(", ") : "일반 성인 기준",
       adjustment: finalAdjustment,
     };
+  }
+
+  /**
+   * 🆕 음식×약물 단일 쌍 상호작용 경량 분석
+   * food_rules 히트 시 약물 상호작용 분석에 사용
+   * 결과는 food_medicine_interaction_cache에 저장되어 재사용됨
+   */
+  async analyzeFoodMedicinePair(
+    foodName: string,
+    medicineName: string,
+    userProfile?: { age?: number; gender?: string },
+  ): Promise<{
+    risk_level: "safe" | "caution" | "danger";
+    description: string;
+    recommendation: string;
+  }> {
+    let patientInfo = "";
+    if (userProfile?.age && userProfile?.gender) {
+      const genderKo = userProfile.gender === "male" ? "남성" : "여성";
+      patientInfo = `\n환자: ${userProfile.age}세 ${genderKo}`;
+    }
+
+    const prompt = `의약품-음식 상호작용 전문가입니다.${patientInfo}
+음식: ${foodName}
+약품: ${medicineName}
+
+임상적으로 알려진 상호작용을 근거로 아래 JSON만 반환 (추가 설명 금지):
+{
+  "risk_level": "safe"|"caution"|"danger",
+  "description": "상호작용 설명 (1~2문장, 없으면 '특이 상호작용 없음')",
+  "recommendation": "복약 지도 (1문장, 없으면 '일반적인 섭취 가능')"
+}
+
+판단 기준:
+- safe: 임상적 상호작용 없음
+- caution: 주의 필요 (흡수율 변화, 타이밍 조정 필요 등)
+- danger: 심각한 금기 (혈중농도 급변, 부작용 위험)`;
+
+    try {
+      let rawText: string;
+      try {
+        const result = await this.textModel.generateContent(prompt);
+        const response = await result.response;
+        rawText = response.text();
+      } catch (sdkErr) {
+        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+          { text: prompt },
+        ]);
+      }
+      const parsed = this.extractJsonObject(rawText);
+      return {
+        risk_level: parsed.risk_level || "safe",
+        description: parsed.description || "특이 상호작용 없음",
+        recommendation: parsed.recommendation || "일반적인 섭취 가능",
+      };
+    } catch (e) {
+      console.warn(
+        `[FMIC-AI] ${foodName} × ${medicineName} 분석 실패:`,
+        (e as Error).message,
+      );
+      return {
+        risk_level: "safe",
+        description: "분석 정보 없음",
+        recommendation: "의사 또는 약사에게 문의하세요.",
+      };
+    }
   }
 }

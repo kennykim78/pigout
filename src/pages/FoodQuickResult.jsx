@@ -60,8 +60,7 @@ const FoodQuickResult = () => {
         analysis,
         detailedAnalysis,
         analysisId,
-        useStreaming:
-          typeof useStreaming === "boolean" ? useStreaming : !detailedAnalysis,
+        useStreaming: true, // 상세 분석은 항상 스트리밍으로 최신 분석 수행
       },
     });
   };

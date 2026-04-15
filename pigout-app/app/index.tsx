@@ -24,6 +24,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import Constants from "expo-constants";
 import { LinearGradient } from "expo-linear-gradient";
+import {
+  RewardedInterstitialAd,
+  RewardedAdEventType,
+  TestIds,
+  AdEventType,
+} from "react-native-google-mobile-ads";
 
 // ===== 설정 =====
 // 🔧 로컬 개발 모드: Expo Go에서 로컬 Vite 서버 + 로컬 백엔드 사용
@@ -39,6 +45,17 @@ const COLORS = {
   gray: "#999999",
 };
 
+// ===== AdMob 설정 =====
+const REWARDED_INTERSTITIAL_UNIT_ID = __DEV__
+  ? TestIds.REWARDED_INTERSTITIAL
+  : "ca-app-pub-1584652684739090/4014958744";
+
+// 모듈 레벨에서 광고 인스턴스 생성 (싱글톤)
+const rewardedInterstitial = RewardedInterstitialAd.createForAdRequest(
+  REWARDED_INTERSTITIAL_UNIT_ID,
+  { requestNonPersonalizedAdsOnly: false },
+);
+
 // ===== 브릿지 메시지 타입 정의 =====
 interface BridgeMessage {
   type: string;
@@ -51,8 +68,58 @@ export default function WebViewScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [canGoBack, setCanGoBack] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [adLoaded, setAdLoaded] = useState(false);
+  const adPayloadRef = useRef<any>(null);
 
   const [currentUrl, setCurrentUrl] = useState(WEB_URL);
+
+  // ===== 보상형 전면광고 사전 로드 =====
+  useEffect(() => {
+    const unsubscribeLoaded = rewardedInterstitial.addAdEventListener(
+      RewardedAdEventType.LOADED,
+      () => {
+        console.log("[Ad] 보상형 전면광고 로드 완료");
+        setAdLoaded(true);
+      },
+    );
+    const unsubscribeEarned = rewardedInterstitial.addAdEventListener(
+      RewardedAdEventType.EARNED_REWARD,
+      (reward) => {
+        console.log("[Ad] 보상 획득:", reward);
+        const payload = adPayloadRef.current;
+        sendMessageToWeb({
+          type: "AD_REWARD_EARNED",
+          payload: { rewardType: payload?.rewardType || "food_detail_access" },
+        });
+      },
+    );
+    const unsubscribeClosed = rewardedInterstitial.addAdEventListener(
+      AdEventType.CLOSED,
+      () => {
+        console.log("[Ad] 광고 닫힘 — 다음 광고 사전 로드");
+        setAdLoaded(false);
+        rewardedInterstitial.load();
+      },
+    );
+    const unsubscribeError = rewardedInterstitial.addAdEventListener(
+      AdEventType.ERROR,
+      (error) => {
+        console.warn("[Ad] 광고 로드 실패:", error);
+        setAdLoaded(false);
+      },
+    );
+
+    rewardedInterstitial.load();
+
+    return () => {
+      unsubscribeLoaded();
+      unsubscribeEarned();
+      unsubscribeClosed();
+      unsubscribeError();
+    };
+    // sendMessageToWeb은 아래에서 정의되므로 의존성 배열에서 제외
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ===== 안드로이드 뒤로가기 버튼 처리 =====
   useEffect(() => {
@@ -90,23 +157,36 @@ export default function WebViewScreen() {
 
   // ===== 네이티브 기능 핸들러들 =====
 
-  // 보상형 광고 표시 (추후 AdMob 등 연동)
+  // 보상형 전면광고 표시
   const handleShowRewardedAd = useCallback(
     async (payload: any) => {
       console.log("[Ad] 보상형 광고 요청:", payload);
-      Alert.alert("광고 준비 중", "보상형 광고 기능이 곧 추가될 예정입니다.", [
-        {
-          text: "확인",
-          onPress: () => {
-            sendMessageToWeb({
-              type: "AD_REWARD_EARNED",
-              payload: { rewardType: payload?.rewardType || "life_extension" },
-            });
-          },
-        },
-      ]);
+      adPayloadRef.current = payload;
+
+      if (adLoaded) {
+        try {
+          await rewardedInterstitial.show();
+        } catch (e) {
+          console.warn("[Ad] 광고 표시 실패:", e);
+          // 광고 실패 시 보상 없이 콜백 (UX 저해 최소화)
+          sendMessageToWeb({
+            type: "AD_REWARD_FAILED",
+            payload: {
+              rewardType: payload?.rewardType || "food_detail_access",
+            },
+          });
+        }
+      } else {
+        console.log("[Ad] 광고 미로드 — 즉시 보상 처리 (fallback)");
+        sendMessageToWeb({
+          type: "AD_REWARD_EARNED",
+          payload: { rewardType: payload?.rewardType || "food_detail_access" },
+        });
+        // 백그라운드에서 다음 광고 로드 시도
+        rewardedInterstitial.load();
+      }
     },
-    [sendMessageToWeb],
+    [adLoaded, sendMessageToWeb],
   );
 
   // 푸시 알림 등록
