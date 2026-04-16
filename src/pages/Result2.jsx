@@ -212,6 +212,11 @@ const Result2 = () => {
           setDetailedAnalysis((prevData) => {
             const merged = { ...prevData, ...analysisData };
 
+            // onPartial로 받은 timingGuide가 있으면 보존
+            if (!merged.timingGuide && prevData?.timingGuide) {
+              merged.timingGuide = prevData.timingGuide;
+            }
+
             // 약물 상호작용: medicalAnalysis 내부에서 추출하여 최상위 interactions로 매핑
             if (!merged.interactions || merged.interactions.length === 0) {
               const drugInteractions =
@@ -653,10 +658,12 @@ const Result2 = () => {
               </h3>
               <div className="grid grid-cols-3 gap-3">
                 {["오전", "점심", "저녁"].map((time) => {
-                  const isRecommended =
-                    detailedAnalysis.timingGuide.recommendedTime === time;
-                  const isAvoid =
-                    detailedAnalysis.timingGuide.avoidTime === time;
+                  const isRecommended = (
+                    detailedAnalysis.timingGuide.recommendedTime || ""
+                  ).includes(time);
+                  const isAvoid = (
+                    detailedAnalysis.timingGuide.avoidTime || ""
+                  ).includes(time);
 
                   return (
                     <div

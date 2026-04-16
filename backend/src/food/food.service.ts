@@ -1633,13 +1633,24 @@ export class FoodService {
         });
 
         // timing_guide만 별도 partial로 전송
+        const normalizeBestTime = (raw: string | undefined): string => {
+          if (!raw) return "점심";
+          if (raw.includes("오전") || raw.includes("아침")) return "오전";
+          if (raw.includes("저녁") || raw.includes("밤")) return "저녁";
+          return "점심";
+        };
         const timingGuideData = personalAnalysis?.timing
           ? {
-              bestTime: personalAnalysis.timing.bestTime,
+              bestTime: normalizeBestTime(personalAnalysis.timing.bestTime),
               avoidTime: personalAnalysis.timing.avoidTime,
               reason: personalAnalysis.timing.reason,
             }
-          : foodRule.timingGuide || null;
+          : foodRule.timingGuide
+            ? {
+                ...foodRule.timingGuide,
+                bestTime: normalizeBestTime(foodRule.timingGuide.bestTime),
+              }
+            : null;
         if (timingGuideData) {
           sendEvent("partial", {
             type: "timing_guide",
@@ -1664,16 +1675,42 @@ export class FoodService {
         });
 
         // 🆕 [데이터 보정] food_rules는 nutrition 정보가 이미 있으므로 detailedAnalysis 보완
+        const parsedServingSize = (() => {
+          const raw = foodRule.servingSize || inferServingSize(foodName);
+          if (typeof raw === "object" && raw !== null) return raw;
+          const match = String(raw).match(/(\d+(?:\.\d+)?)\s*([^\d]*)/);
+          if (match)
+            return {
+              amount: parseFloat(match[1]),
+              unit: match[2].trim() || "g",
+            };
+          return { amount: 100, unit: "g" };
+        })();
         const ruleDetailedAnalysis = {
           nutrition: {
-            ...foodRule.nutrients,
-            servingSize: foodRule.servingSize || inferServingSize(foodName),
+            calories: parseFloat(String(foodRule.nutrients?.calories)) || 0,
+            protein: parseFloat(String(foodRule.nutrients?.protein)) || 0,
+            carbs: parseFloat(String(foodRule.nutrients?.carbs)) || 0,
+            fat: parseFloat(String(foodRule.nutrients?.fat)) || 0,
+            sodium: parseFloat(String(foodRule.nutrients?.sodium)) || 0,
+            sugar: parseFloat(String(foodRule.nutrients?.sugar)) || 0,
+            fiber: parseFloat(String(foodRule.nutrients?.fiber)) || 0,
+            potassium: parseFloat(String(foodRule.nutrients?.potassium)) || 0,
+            servingSize: parsedServingSize,
             dataSource: "food_rules DB",
           },
           pros: finalResult.pros,
           cons: finalResult.cons,
           interactions: interactions,
           summary: finalResult.summary,
+          timingGuide: timingGuideData
+            ? {
+                recommendedTime: timingGuideData.bestTime,
+                avoidTime: timingGuideData.avoidTime,
+                reason: timingGuideData.reason,
+              }
+            : undefined,
+          servingSize: parsedServingSize,
         };
 
         const finalPayload = {
