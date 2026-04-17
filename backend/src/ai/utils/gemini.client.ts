@@ -27,14 +27,14 @@ export class GeminiClient {
     this.genAI = new GoogleGenerativeAI(apiKey);
     // Library models (will internally hit v1). Keep for primary path.
     this.visionModel = this.genAI.getGenerativeModel({
-      model: "gemini-1.5-flash",
+      model: "gemini-2.5-flash",
     });
     this.textModel = this.genAI.getGenerativeModel({
-      model: "gemini-1.5-flash",
+      model: "gemini-2.5-flash",
     });
-    // [Cost Optimization] 'proModel' 변수는 유지하되, 실제 모델은 'gemini-1.5-flash'를 연결하여 비용 절감
+    // [Cost Optimization] 'proModel' 변수는 유지하되, 실제 모델은 'gemini-2.5-flash'를 연결하여 비용 절감
     this.proModel = this.genAI.getGenerativeModel({
-      model: "gemini-1.5-flash",
+      model: "gemini-2.5-flash",
     });
 
     // 백업 API 키 설정 (메인 키가 무효하면 백업 키를 메인으로 사용)
@@ -60,7 +60,7 @@ export class GeminiClient {
   }
 
   private getBaseUrl(): string {
-    // Use v1beta for gemini-1.5-pro/flash models (required for proper quota management)
+    // Use v1beta for gemini-2.5-pro/flash models (required for proper quota management)
     return (
       process.env.GEMINI_API_BASE?.trim() ||
       "https://generativelanguage.googleapis.com/v1beta"
@@ -81,13 +81,13 @@ export class GeminiClient {
       // 백업 키로 모델 재설정
       if (this.genAIBackup) {
         this.visionModel = this.genAIBackup.getGenerativeModel({
-          model: "gemini-1.5-flash",
+          model: "gemini-2.5-flash",
         });
         this.textModel = this.genAIBackup.getGenerativeModel({
-          model: "gemini-1.5-flash",
+          model: "gemini-2.5-flash",
         });
         this.proModel = this.genAIBackup.getGenerativeModel({
-          model: "gemini-1.5-pro",
+          model: "gemini-2.5-pro",
         });
       }
       return true;
@@ -148,7 +148,7 @@ export class GeminiClient {
     } catch (error) {
       // Fallback to REST API if SDK fails (using existing logic pattern)
       console.warn("SDK failed, trying REST API for generateText");
-      return await this.callWithRestApi("gemini-1.5-flash", [{ text: prompt }]);
+      return await this.callWithRestApi("gemini-2.5-flash", [{ text: prompt }]);
     }
   }
 
@@ -405,7 +405,7 @@ JSON 형식으로만 응답:
             sdkError.message,
           );
           // Fallback: direct v1 REST
-          rawText = await this.callWithRestApi("gemini-1.5-flash", [
+          rawText = await this.callWithRestApi("gemini-2.5-flash", [
             { text: prompt },
             { inline_data: { mime_type: "image/jpeg", data: imageBase64 } },
           ]);
@@ -1687,7 +1687,7 @@ ${medicineText}
         const response = await result.response;
         rawText = response.text();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-1.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash", [
           { text: prompt },
         ]);
       }
