@@ -406,9 +406,7 @@ const Medicine = () => {
               ) : (
                 <div className="animated-camera-circle">
                   <div className="glass-light"></div>
-                  <span className="material-symbols-outlined camera-icon-overlay">
-                    photo_camera
-                  </span>
+                  <span className="check-text">Check!</span>
                 </div>
               )}
             </button>

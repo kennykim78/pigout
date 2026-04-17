@@ -102,8 +102,8 @@ p, span, h1, h2, h3, h4, li {
 
 /* Animated Camera Circle */
 .animated-camera-circle {
-  width: 84px;
-  height: 84px;
+  width: 150px;
+  height: 150px;
   border-radius: 50%;
   background: linear-gradient(135deg, #FF3D00, #9C27B0);
   background-size: 200% 200%;
@@ -113,7 +113,7 @@ p, span, h1, h2, h3, h4, li {
   align-items: center;
   justify-content: center;
   z-index: 10;
-  box-shadow: 0 4px 15px rgba(173, 29, 125, 0.4);
+  box-shadow: 0 8px 25px rgba(173, 29, 125, 0.5);
 }
 
 .glass-light {
@@ -125,16 +125,19 @@ p, span, h1, h2, h3, h4, li {
   background: rgba(255, 255, 255, 0.4);
   backdrop-filter: blur(2px);
   border-radius: 50%;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.8), inset 0 0 4px rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.8), inset 0 0 6px rgba(255, 255, 255, 0.5);
   animation: rotate-light 10s ease-in-out infinite;
   transform-origin: 140% 140%;
 }
 
-.camera-icon-overlay {
+.check-text {
   color: white;
-  font-size: 36px;
-  opacity: 0.95;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -1px;
+  z-index: 20;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  font-family: "Plus Jakarta Sans", sans-serif;
 }
 
 @keyframes gradient-move {
