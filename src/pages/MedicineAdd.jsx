@@ -6,7 +6,11 @@ import {
   addMedicine as addMedicineAPI,
   getMyMedicines,
   deleteMedicine,
+  analyzeMedicineImage,
 } from "../services/api";
+import ImageSourceModal from "../components/ImageSourceModal";
+import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
+import { useRef, useCallback } from "react";
 
 const MedicineAdd = () => {
   const navigate = useNavigate();
@@ -24,6 +28,46 @@ const MedicineAdd = () => {
   const [isAdding, setIsAdding] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [searchErrorMessage, setSearchErrorMessage] = useState(null);
+  const [showImageSourceModal, setShowImageSourceModal] = useState(false);
+  const [analysisStages, setAnalysisStages] = useState([]);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
+  const cameraInputRef = useRef(null);
+  const galleryInputRef = useRef(null);
+  const stageIntervalRef = useRef(null);
+
+  const ANALYSIS_MESSAGES = [
+    { name: "약품 정보를 분석중입니다.", icon: "💊" },
+    { name: "PigAI가 열심히 확인중입니다.", icon: "🐷" },
+    { name: "상호작용을 체크하고 있습니다.", icon: "🔍" },
+    { name: "데이터를 대조하고 있습니다.", icon: "🏥" },
+    { name: "최종 결과를 준비중입니다.", icon: "✨" },
+  ];
+
+  const startMessageCycling = useCallback(() => {
+    let currentIndex = 0;
+    setAnalysisStages([{ key: 0, ...ANALYSIS_MESSAGES[0], status: "loading" }]);
+    setAnalysisProgress(10);
+    stageIntervalRef.current = setInterval(() => {
+      currentIndex = (currentIndex + 1) % ANALYSIS_MESSAGES.length;
+      setAnalysisStages([
+        {
+          key: currentIndex,
+          ...ANALYSIS_MESSAGES[currentIndex],
+          status: "loading",
+        },
+      ]);
+      setAnalysisProgress((prev) => Math.min(prev + 10, 95));
+    }, 2000);
+  }, []);
+
+  const stopMessageCycling = useCallback(() => {
+    if (stageIntervalRef.current) {
+      clearInterval(stageIntervalRef.current);
+      stageIntervalRef.current = null;
+    }
+    setAnalysisProgress(100);
+    setAnalysisStages([]);
+  }, []);
 
   useEffect(() => {
     const loadMedicines = async () => {
@@ -117,6 +161,119 @@ const MedicineAdd = () => {
     }
   };
 
+  const handleManualRegister = async () => {
+    const itemName = prompt("등록하실 제품명을 입력해주세요.");
+    if (!itemName || !itemName.trim()) return;
+
+    const entpName = prompt("제조사명을 입력해주세요. (건너뛰려면 취소 또는 공백)") || "(정보 없음)";
+
+    await handleAddMedicine({ itemName, entpName, itemSeq: "" }, false);
+    alert(`'${itemName}' 제품이 성공적으로 등록되었습니다.`);
+  };
+
+  const compressImage = (file, maxSizeInBytes) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new Image();
+        img.src = event.target.result;
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let width = img.width;
+          let height = img.height;
+          const maxDimension = 1280;
+          if (width > height && width > maxDimension) {
+            height = (height * maxDimension) / width;
+            width = maxDimension;
+          } else if (height > maxDimension) {
+            width = (width * maxDimension) / height;
+            height = maxDimension;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          let quality = 0.9;
+          const tryCompress = () => {
+            canvas.toBlob(
+              (blob) => {
+                if (blob.size <= maxSizeInBytes || quality <= 0.3) {
+                  resolve(
+                    new File([blob], file.name, {
+                      type: "image/jpeg",
+                      lastModified: Date.now(),
+                    }),
+                  );
+                } else {
+                  quality -= 0.1;
+                  tryCompress();
+                }
+              },
+              "image/jpeg",
+              quality,
+            );
+          };
+          tryCompress();
+        };
+        img.onerror = reject;
+      };
+      reader.onerror = reject;
+    });
+  };
+
+  const analyzeImageAndNavigate = async (file) => {
+    setIsLoading(true);
+    startMessageCycling();
+    try {
+      const compressedFile = await compressImage(file, 100 * 1024);
+      const preview = URL.createObjectURL(compressedFile);
+
+      const reader = new FileReader();
+      const base64Promise = new Promise((resolve) => {
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(compressedFile);
+      });
+      const base64Result = await base64Promise;
+      const base64Data = base64Result.split(",")[1];
+      const mimeType = compressedFile.type || "image/jpeg";
+
+      const result = await analyzeMedicineImage(base64Data, mimeType);
+
+      if (result.success) {
+        stopMessageCycling();
+        setIsLoading(false);
+        navigate("/medicine/confirm", {
+          state: {
+            analysisData: result,
+            inputImage: preview,
+            medicines,
+            hideAnalyze: true, // 분석하기 버튼 숨기기
+          },
+        });
+      } else {
+        alert(
+          result.message || "이미지 분석에 실패했습니다. 다시 시도해주세요.",
+        );
+        stopMessageCycling();
+        setIsLoading(false);
+      }
+    } catch (error) {
+      console.error("Image analysis error:", error);
+      alert("이미지 분석 중 오류가 발생했습니다.");
+      stopMessageCycling();
+      setIsLoading(false);
+    }
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      await analyzeImageAndNavigate(file);
+    }
+  };
+
   return (
     <div className="bg-surface-container-low text-on-surface min-h-screen flex flex-col font-body overflow-x-hidden">
       {/* Header */}
@@ -139,7 +296,7 @@ const MedicineAdd = () => {
       {/* Main Content */}
       <main className="flex-1 flex flex-col gap-6 pb-32 max-w-md mx-auto w-full">
         {/* Search Section */}
-        <section className="px-6 pt-4">
+        <section className="px-6 pt-4 flex flex-col gap-4">
           <label className="flex flex-col w-full h-[60px] bg-white border border-surface-variant rounded-[16px] overflow-hidden focus-within:ring-2 focus-within:ring-primary transition-shadow shadow-sm">
             <div className="flex items-center w-full h-full px-4 gap-3">
               <span className="material-symbols-outlined text-outline text-[28px]">
@@ -153,14 +310,47 @@ const MedicineAdd = () => {
                 onChange={(e) => setSearchKeyword(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
               />
-              {isLoading && (
+              {isLoading && !analysisStages.length && (
                 <span className="text-on-surface-variant text-sm font-bold animate-pulse">
                   검색 중...
                 </span>
               )}
             </div>
           </label>
+
+          <div className="flex gap-3">
+            <button
+              onClick={() => setShowImageSourceModal(true)}
+              className="flex-1 h-[56px] bg-white border border-surface-variant rounded-2xl flex items-center justify-center gap-2 text-[15px] font-bold text-on-surface shadow-sm hover:bg-surface-container transition-colors"
+            >
+              <span className="material-symbols-outlined text-secondary">photo_camera</span>
+              사진 촬영 등록
+            </button>
+            <button
+              onClick={handleManualRegister}
+              className="flex-1 h-[56px] bg-white border border-surface-variant rounded-2xl flex items-center justify-center gap-2 text-[15px] font-bold text-on-surface shadow-sm hover:bg-surface-container transition-colors"
+            >
+              <span className="material-symbols-outlined text-secondary">edit_note</span>
+              제품명 직접 등록
+            </button>
+          </div>
         </section>
+
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          style={{ display: "none" }}
+          onChange={handleFileChange}
+        />
+        <input
+          ref={galleryInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: "none" }}
+          onChange={handleFileChange}
+        />
 
         {/* Selected Medicines (moved above results for visibility) */}
         {medicines.length > 0 && (
@@ -329,6 +519,24 @@ const MedicineAdd = () => {
           내 복용약 분석하기
         </button>
       </div>
+      <ImageSourceModal
+        isOpen={showImageSourceModal}
+        onClose={() => setShowImageSourceModal(false)}
+        onSelectCamera={() => {
+          setShowImageSourceModal(false);
+          cameraInputRef.current?.click();
+        }}
+        onSelectGallery={() => {
+          setShowImageSourceModal(false);
+          galleryInputRef.current?.click();
+        }}
+      />
+
+      <AnalysisLoadingOverlay
+        isOpen={isLoading && analysisStages.length > 0}
+        stages={analysisStages}
+        progress={analysisProgress}
+      />
     </div>
   );
 };

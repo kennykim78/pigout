@@ -221,13 +221,15 @@ const MedicineConfirm = () => {
             </>
           )}
         </button>
-        <button 
-          onClick={handleAnalyze}
-          className="pointer-events-auto w-full h-[52px] bg-[#1C1B1B] text-surface-container-lowest font-bold text-lg rounded-2xl shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-transform"
-        >
-          <span className="material-symbols-outlined">analytics</span>
-          이 약들로 분석하기
-        </button>
+        {!location.state?.hideAnalyze && (
+          <button 
+            onClick={handleAnalyze}
+            className="pointer-events-auto w-full h-[52px] bg-[#1C1B1B] text-surface-container-lowest font-bold text-lg rounded-2xl shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-transform"
+          >
+            <span className="material-symbols-outlined">analytics</span>
+            이 약들로 분석하기
+          </button>
+        )}
       </div>
     </div>
   );

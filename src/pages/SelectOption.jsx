@@ -121,7 +121,7 @@ const SelectOption = () => {
   const handleMedicineYes = () => {
     setShowMedicineModal(false);
     setOnboardingComplete(true);
-    navigate("/medicine");
+    navigate("/medicine/add");
   };
 
   const handleMedicineNo = () => {

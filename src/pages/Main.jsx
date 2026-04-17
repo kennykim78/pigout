@@ -373,7 +373,7 @@ const Main = () => {
 
   const handleRegisterMedicine = () => {
     setShowNoMedicineModal(false);
-    navigate("/medicine");
+    navigate("/medicine/add");
   };
 
   const canAnalyze = voiceText.trim() || selectedImage;
@@ -506,7 +506,7 @@ const Main = () => {
         </div>
 
         {/* Text Input */}
-        <div className="mb-8 w-full">
+        <div className="mb-4 w-full">
           {isAiDetected && (
             <p className="text-secondary text-sm font-semibold mb-2 ml-1 animate-pulse">
               * AI 인식명: 수정 가능합니다
@@ -539,6 +539,17 @@ const Main = () => {
             </button>
           </div>
         </div>
+
+        {/* CTA Button */}
+        {canAnalyze && (
+          <button
+            onClick={handleAnalyzeClick}
+            disabled={isLoading}
+            className="w-full h-[58px] bg-gradient-to-b from-on-surface to-primary text-surface-container-lowest rounded-2xl font-semibold text-[18px] flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 mb-10"
+          >
+            {isLoading ? "분석 중..." : "분석하기"}
+          </button>
+        )}
         {/* 최근 분석 이력 섹션 */}
         {recentHistory.length > 0 && (
           <section className="px-6 pb-6 w-full">
@@ -607,16 +618,6 @@ const Main = () => {
           </section>
         )}
 
-        {/* CTA Button */}
-        {canAnalyze && (
-          <button
-            onClick={handleAnalyzeClick}
-            disabled={isLoading}
-            className="w-full h-[58px] bg-gradient-to-b from-on-surface to-primary text-surface-container-lowest rounded-2xl font-semibold text-[18px] flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100"
-          >
-            {isLoading ? "분석 중..." : "분석하기"}
-          </button>
-        )}
       </main>
 
       {/* Analysis Loading Overlay */}
