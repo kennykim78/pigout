@@ -465,14 +465,12 @@ const Main = () => {
                   </div>
                 </>
               ) : (
-                <img
-                  src={checkyakCamera}
-                  alt="Camera"
-                  className="w-[84px] h-[84px] relative z-10 opacity-90"
-                  style={{
-                    filter: "drop-shadow(0 4px 6px rgba(173, 29, 125, 0.15))",
-                  }}
-                />
+                <div className="animated-camera-circle">
+                  <div className="glass-light"></div>
+                  <span className="material-symbols-outlined camera-icon-overlay">
+                    photo_camera
+                  </span>
+                </div>
               )}
             </button>
           </div>

@@ -99,3 +99,52 @@ p, span, h1, h2, h3, h4, li {
   word-break: keep-all;
   overflow-wrap: break-word;
 }
+
+/* Animated Camera Circle */
+.animated-camera-circle {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FF3D00, #9C27B0);
+  background-size: 200% 200%;
+  animation: gradient-move 4s ease-in-out infinite;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  box-shadow: 0 4px 15px rgba(173, 29, 125, 0.4);
+}
+
+.glass-light {
+  position: absolute;
+  top: 15%;
+  left: 15%;
+  width: 25%;
+  height: 25%;
+  background: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(2px);
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.8), inset 0 0 4px rgba(255, 255, 255, 0.5);
+  animation: rotate-light 10s ease-in-out infinite;
+  transform-origin: 140% 140%;
+}
+
+.camera-icon-overlay {
+  color: white;
+  font-size: 36px;
+  opacity: 0.95;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+}
+
+@keyframes gradient-move {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes rotate-light {
+  0%, 70% { transform: rotate(0deg); opacity: 0.4; }
+  85% { transform: rotate(180deg); opacity: 0.8; }
+  100% { transform: rotate(360deg); opacity: 0.4; }
+}
