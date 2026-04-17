@@ -25,26 +25,19 @@ const ImageSourceModal = ({ isOpen, onClose, onSelectCamera, onSelectGallery }) 
             {/* 카메라 버튼 */}
             <button
               onClick={onSelectCamera}
-              className="w-full h-[72px] rounded-3xl flex items-center justify-center gap-4 active:scale-95 transition-transform"
+              className="w-full h-[72px] rounded-3xl flex items-center justify-center active:scale-95 transition-transform"
               style={{
                 background: "linear-gradient(135deg, #AD1D7D 0%, #FFAFD7 100%)",
               }}
             >
-              <span
-                className="material-symbols-outlined text-white text-3xl"
-                style={{ fontVariationSettings: "'FILL' 1" }}
-              >
-                photo_camera
-              </span>
               <span className="text-white text-[22px] font-bold">카메라로 촬영</span>
             </button>
 
             {/* 갤러리 버튼 */}
             <button
               onClick={onSelectGallery}
-              className="w-full h-[72px] rounded-3xl bg-surface-container-lowest border-2 border-secondary flex items-center justify-center gap-4 active:scale-95 transition-transform"
+              className="w-full h-[72px] rounded-3xl bg-surface-container-lowest border-2 border-secondary flex items-center justify-center active:scale-95 transition-transform"
             >
-              <span className="material-symbols-outlined text-secondary text-3xl">image</span>
               <span className="text-secondary text-[22px] font-bold">갤러리에서 선택</span>
             </button>
           </div>
