@@ -38,7 +38,7 @@ const MedicineAdd = () => {
   const ANALYSIS_MESSAGES = [
     { name: "이미지의 내용을 확인하기 위해", icon: "📸" },
     { name: "이미지를 면밀하게 분석중입니다.", icon: "🔍" },
-    { name: "이미지 속 정보를 확인하고 있습니다.", icon: "🔎" },
+    { name: "필요한 정보를 매칭하는 중입니다.", icon: "⚙️" },
     { name: "최종 결과를 정리하고 있습니다.", icon: "✨" },
   ];
 
@@ -315,24 +315,6 @@ const MedicineAdd = () => {
                 </span>
               )}
             </div>
-          </label>
-
-          <div className="flex gap-3">
-            <button
-              onClick={() => setShowImageSourceModal(true)}
-              className="flex-1 h-[56px] bg-white border border-surface-variant rounded-2xl flex items-center justify-center gap-2 text-[15px] font-bold text-on-surface shadow-sm hover:bg-surface-container transition-colors"
-            >
-              <span className="material-symbols-outlined text-secondary">photo_camera</span>
-              사진 촬영 등록
-            </button>
-            <button
-              onClick={handleManualRegister}
-              className="flex-1 h-[56px] bg-white border border-surface-variant rounded-2xl flex items-center justify-center gap-2 text-[15px] font-bold text-on-surface shadow-sm hover:bg-surface-container transition-colors"
-            >
-              <span className="material-symbols-outlined text-secondary">edit_note</span>
-              제품명 직접 등록
-            </button>
-          </div>
         </section>
 
         <input
@@ -395,9 +377,27 @@ const MedicineAdd = () => {
             {!searchErrorMessage &&
               medicineResults.length === 0 &&
               healthFoodResults.length === 0 && (
-                <p className="px-6 text-on-surface-variant">
-                  검색 결과가 없습니다.
-                </p>
+                <div className="px-6 flex flex-col gap-4">
+                  <p className="text-on-surface-variant">
+                    검색 결과가 없습니다. 아래 버튼을 통해 제품을 직접 등록하거나 촬영하여 등록할 수 있습니다.
+                  </p>
+                  <div className="flex flex-col gap-3">
+                    <button
+                      onClick={handleManualRegister}
+                      className="w-full h-[56px] bg-white border border-surface-variant rounded-2xl flex items-center justify-center gap-2 text-[15px] font-bold text-on-surface shadow-sm hover:bg-surface-container transition-colors active:scale-95"
+                    >
+                      <span className="material-symbols-outlined text-secondary">edit_note</span>
+                      제품명으로 직접등록 하기
+                    </button>
+                    <button
+                      onClick={() => setShowImageSourceModal(true)}
+                      className="w-full h-[56px] bg-white border border-surface-variant rounded-2xl flex items-center justify-center gap-2 text-[15px] font-bold text-on-surface shadow-sm hover:bg-surface-container transition-colors active:scale-95"
+                    >
+                      <span className="material-symbols-outlined text-secondary">photo_camera</span>
+                      카메라 촬영후 등록하기
+                    </button>
+                  </div>
+                </div>
               )}
 
             {/* Medicine Results */}

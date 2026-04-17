@@ -9,7 +9,7 @@ const FoodConfirm = () => {
   // state: { imageBase64, imageUrl, initialFoodName }
   const { imageBase64, imageUrl, initialFoodName } = location.state || {};
 
-  const [foodName, setFoodName] = useState(initialFoodName || "삼겹살");
+  const [foodName, setFoodName] = useState(initialFoodName || "");
   const [isLoading, setIsLoading] = useState(false);
 
   // If directly navigated without data, go back

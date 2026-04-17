@@ -25,7 +25,7 @@ const TEXT_ANALYSIS_MESSAGES = [
 const IMAGE_ANALYSIS_MESSAGES = [
   { name: "이미지의 내용을 확인하기 위해", icon: "📸" },
   { name: "이미지를 면밀하게 분석중입니다.", icon: "🔍" },
-  { name: "이미지 속 정보를 확인하고 있습니다.", icon: "🔎" },
+  { name: "필요한 정보를 매칭하는 중입니다.", icon: "⚙️" },
   { name: "최종 결과를 정리하고 있습니다.", icon: "✨" },
 ];
 
@@ -178,6 +178,7 @@ const Main = () => {
     const file = e.target.files?.[0];
     if (file) {
       setIsLoading(true);
+      startMessageCycling(true);
       try {
         const compressedFile = await compressImage(file, 500 * 1024);
         setSelectedImage(compressedFile);
@@ -228,6 +229,7 @@ const Main = () => {
           },
         });
       } finally {
+        stopMessageCycling();
         setIsLoading(false);
       }
     }

@@ -271,7 +271,7 @@ JSON 형식으로만 응답:
           // Fallback: direct v1 REST
           rawText = await this.callWithRestApi("gemini-2.5-flash", [
             { text: prompt },
-            { inline_data: { mime_type: "image/jpeg", data: imageBase64 } },
+            { inlineData: { mimeType: "image/jpeg", data: imageBase64 } },
           ]);
         }
 
@@ -407,7 +407,7 @@ JSON 형식으로만 응답:
           // Fallback: direct v1 REST
           rawText = await this.callWithRestApi("gemini-2.5-flash", [
             { text: prompt },
-            { inline_data: { mime_type: "image/jpeg", data: imageBase64 } },
+            { inlineData: { mimeType: "image/jpeg", data: imageBase64 } },
           ]);
         }
 
