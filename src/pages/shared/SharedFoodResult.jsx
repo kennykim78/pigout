@@ -214,7 +214,7 @@ const SharedFoodResult = () => {
       <div className="m-5 p-4 bg-gray-50 rounded-xl text-[11px] leading-[1.5] text-gray-500 text-justify">
         <p className="m-0">
           ※ 본 결과는 식품의약품안전처 의약품 정보, 건강보험심사평가원 DUR 정보
-          및 농촌진흥청 영양 성분 DB 등 국가 공공데이터 기반으로 PigAI가
+          및 농촌진흥청 영양 성분 DB 등 국가 공공데이터 기반으로 분석 AI가
           정밀하게 분석한 통합 리포트입니다. 다만, AI의 분석은 의학적 소견이나
           전문적인 진단을 대체할 수 없으므로 반드시 전문의나 약사 등 의료
           전문가의 조언을 받으시기 바랍니다.

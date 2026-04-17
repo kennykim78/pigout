@@ -16,19 +16,17 @@ import { getUserProfile } from "../utils/deviceId";
 import checkyakCamera from "../assets/images/checkyak_camera.svg";
 
 const TEXT_ANALYSIS_MESSAGES = [
-  { name: "데이터 분석중입니다.", icon: "📊" },
-  { name: "PigAI가 열심히 분석중입니다.", icon: "🐷" },
-  { name: "영양 성분을 확인하고 있습니다.", icon: "🥗" },
-  { name: "건강 정보를 수집하고 있습니다.", icon: "🏥" },
-  { name: "최종 결과를 정리합니다.", icon: "✨" },
+  { name: "입력하신 내용을 확인하고 있습니다.", icon: "📝" },
+  { name: "내용을 면밀하게 분석중입니다.", icon: "🔍" },
+  { name: "필요한 정보를 매칭하는 중입니다.", icon: "⚙️" },
+  { name: "최종 결과를 정리하고 있습니다.", icon: "✨" },
 ];
 
 const IMAGE_ANALYSIS_MESSAGES = [
-  { name: "요청하신 이미지를 분석중입니다.", icon: "📸" },
-  { name: "PigAI가 분석중입니다.", icon: "🐷" },
-  { name: "이미지에서 음식을 인식하고 있습니다.", icon: "🔍" },
-  { name: "영양 정보를 분석합니다.", icon: "🥗" },
-  { name: "최종 결과를 정리합니다.", icon: "✨" },
+  { name: "이미지의 내용을 확인하기 위해", icon: "📸" },
+  { name: "이미지를 면밀하게 분석중입니다.", icon: "🔍" },
+  { name: "이미지 속 정보를 확인하고 있습니다.", icon: "🔎" },
+  { name: "최종 결과를 정리하고 있습니다.", icon: "✨" },
 ];
 
 const Main = () => {
@@ -181,7 +179,7 @@ const Main = () => {
     if (file) {
       setIsLoading(true);
       try {
-        const compressedFile = await compressImage(file, 50 * 1024);
+        const compressedFile = await compressImage(file, 500 * 1024);
         setSelectedImage(compressedFile);
         setPreviewUrl(URL.createObjectURL(compressedFile));
 

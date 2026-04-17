@@ -27,14 +27,14 @@ export class GeminiClient {
     this.genAI = new GoogleGenerativeAI(apiKey);
     // Library models (will internally hit v1). Keep for primary path.
     this.visionModel = this.genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-1.5-flash",
     });
     this.textModel = this.genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-1.5-flash",
     });
-    // [Cost Optimization] 'proModel' 변수는 유지하되, 실제 모델은 'gemini-2.5-flash'를 연결하여 비용 절감
+    // [Cost Optimization] 'proModel' 변수는 유지하되, 실제 모델은 'gemini-1.5-flash'를 연결하여 비용 절감
     this.proModel = this.genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-1.5-flash",
     });
 
     // 백업 API 키 설정 (메인 키가 무효하면 백업 키를 메인으로 사용)
@@ -60,7 +60,7 @@ export class GeminiClient {
   }
 
   private getBaseUrl(): string {
-    // Use v1beta for gemini-2.5-pro/flash models (required for proper quota management)
+    // Use v1beta for gemini-1.5-pro/flash models (required for proper quota management)
     return (
       process.env.GEMINI_API_BASE?.trim() ||
       "https://generativelanguage.googleapis.com/v1beta"
@@ -81,13 +81,13 @@ export class GeminiClient {
       // 백업 키로 모델 재설정
       if (this.genAIBackup) {
         this.visionModel = this.genAIBackup.getGenerativeModel({
-          model: "gemini-2.5-flash",
+          model: "gemini-1.5-flash",
         });
         this.textModel = this.genAIBackup.getGenerativeModel({
-          model: "gemini-2.5-flash",
+          model: "gemini-1.5-flash",
         });
         this.proModel = this.genAIBackup.getGenerativeModel({
-          model: "gemini-2.5-pro",
+          model: "gemini-1.5-pro",
         });
       }
       return true;
@@ -120,6 +120,7 @@ export class GeminiClient {
   public extractJsonObject(raw: string): any {
     // Remove markdown code blocks if present
     let cleaned = raw.trim();
+    console.log("[Gemini] 추출 대상 원본:", cleaned.substring(0, 100) + "...");
     cleaned = cleaned
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/, "")
@@ -127,10 +128,14 @@ export class GeminiClient {
 
     // Try to find JSON object
     const match = cleaned.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error("No JSON object found in model response");
+    if (!match) {
+      console.error("[Gemini] JSON 객체를 찾을 수 없음:", cleaned);
+      throw new Error("No JSON object found in model response");
+    }
     try {
       return JSON.parse(match[0]);
     } catch (e) {
+      console.error("[Gemini] JSON 파싱 실패:", match[0]);
       throw new Error("Failed to parse JSON: " + (e as Error).message);
     }
   }
@@ -143,7 +148,7 @@ export class GeminiClient {
     } catch (error) {
       // Fallback to REST API if SDK fails (using existing logic pattern)
       console.warn("SDK failed, trying REST API for generateText");
-      return await this.callWithRestApi("gemini-2.5-flash", [{ text: prompt }]);
+      return await this.callWithRestApi("gemini-1.5-flash", [{ text: prompt }]);
     }
   }
 
@@ -400,12 +405,13 @@ JSON 형식으로만 응답:
             sdkError.message,
           );
           // Fallback: direct v1 REST
-          rawText = await this.callWithRestApi("gemini-2.5-flash", [
+          rawText = await this.callWithRestApi("gemini-1.5-flash", [
             { text: prompt },
             { inline_data: { mime_type: "image/jpeg", data: imageBase64 } },
           ]);
         }
 
+        console.log(`[약품 이미지 분석] AI 응답 원본:`, rawText);
         const parsed = this.extractJsonObject(rawText);
         console.log(
           `[약품 이미지 분석] 성공: ${parsed.totalCount}개 약품 인식`,
@@ -738,7 +744,7 @@ JSON 형식으로만 응답:
           patientInfo = `\n환자 정보: ${userProfile.age}세, ${genderKo} (${ageGroup})`;
         }
 
-        const prompt = `당신은 Pigout AI입니다. 음식 분석 결과를 아주 심플하게 딱 두 줄로 답변해야 합니다.${patientInfo}
+        const prompt = `당신은 분석 전문 AI입니다. 음식 분석 결과를 아주 심플하게 딱 두 줄로 답변해야 합니다.${patientInfo}
 
 【분석 대상】
 - 음식: ${foodName}

@@ -35,11 +35,10 @@ const Medicine = () => {
   const [recentMedHistory, setRecentMedHistory] = useState([]);
 
   const ANALYSIS_MESSAGES = [
-    { name: "약품 정보를 분석중입니다.", icon: "💊" },
-    { name: "PigAI가 열심히 확인중입니다.", icon: "🐷" },
-    { name: "상호작용을 체크하고 있습니다.", icon: "🔍" },
-    { name: "데이터를 대조하고 있습니다.", icon: "🏥" },
-    { name: "최종 결과를 준비중입니다.", icon: "✨" },
+    { name: "이미지의 내용을 확인하기 위해", icon: "📸" },
+    { name: "이미지를 면밀하게 분석중입니다.", icon: "🔍" },
+    { name: "이미지 속 정보를 확인하고 있습니다.", icon: "🔎" },
+    { name: "최종 결과를 정리하고 있습니다.", icon: "✨" },
   ];
 
   const startMessageCycling = useCallback(() => {
@@ -168,7 +167,7 @@ const Medicine = () => {
     setIsLoading(true);
     startMessageCycling();
     try {
-      const compressedFile = await compressImage(file, 100 * 1024);
+      const compressedFile = await compressImage(file, 500 * 1024);
       const preview = URL.createObjectURL(compressedFile);
       setSelectedImage(compressedFile);
       setPreviewUrl(preview);
