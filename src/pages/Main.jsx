@@ -597,16 +597,28 @@ const Main = () => {
                 return (
                   <button
                     key={item.id}
-                    onClick={() =>
-                      navigate("/food/quick-result", {
+                    onClick={() => {
+                      const hasDetailed =
+                        item.detailed_analysis || item.detailed_analysis_json;
+                      const path = hasDetailed
+                        ? "/food/result2"
+                        : "/food/quick-result";
+                      navigate(path, {
                         state: {
                           foodName: item.food_name,
                           score: item.score,
                           analysis: item.analysis,
                           imageUrl: item.image_url,
+                          analysisId: item.id,
+                          detailedAnalysis: hasDetailed
+                            ? typeof hasDetailed === "string"
+                              ? JSON.parse(hasDetailed)
+                              : hasDetailed
+                            : null,
+                          useStreaming: !hasDetailed, // 이미 있으면 스트리밍 안 함
                         },
-                      })
-                    }
+                      });
+                    }}
                     className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl ${bg} border border-surface-container/50 active:scale-[0.98] transition-transform`}
                   >
                     <div className="flex items-center gap-3">

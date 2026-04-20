@@ -730,6 +730,7 @@ export interface StreamingCallbacks {
 export const analyzeFoodByTextStream = (
   foodName: string,
   callbacks: StreamingCallbacks,
+  analysisId?: string,
 ): { abort: () => void } => {
   console.log("[analyzeFoodByTextStream] 함수 호출됨");
   console.log("[analyzeFoodByTextStream] foodName:", foodName);
@@ -768,7 +769,7 @@ export const analyzeFoodByTextStream = (
       "Content-Type": "application/json",
       "X-Device-Id": deviceId,
     },
-    body: JSON.stringify({ foodName, diseases, age, gender }),
+    body: JSON.stringify({ foodName, diseases, age, gender, analysisId }),
     signal: abortController.signal,
   })
     .then(async (response) => {

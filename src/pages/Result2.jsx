@@ -141,7 +141,7 @@ const Result2 = () => {
   // ============================================
   // 스트리밍 데이터 패칭 로직
   // ============================================
-  const startStreamingAnalysis = (foodNameParam) => {
+  const startStreamingAnalysis = (foodNameParam, analysisIdParam) => {
     stopStreaming();
 
     setIsStreaming(true);
@@ -158,8 +158,10 @@ const Result2 = () => {
       summary: "",
     });
 
-    const abort = analyzeFoodByTextStream(foodNameParam, {
-      onStart: () => setStreamProgress(20),
+    const abort = analyzeFoodByTextStream(
+      foodNameParam,
+      {
+        onStart: () => setStreamProgress(20),
       onStage: (data) => {
         setStreamingStages((prev) =>
           prev.map((s) =>
@@ -264,7 +266,7 @@ const Result2 = () => {
         setIsStreaming(false);
       },
       onComplete: () => setIsStreaming(false),
-    });
+    }, analysisIdParam);
 
     abortRef.current = abort;
   };
@@ -311,10 +313,10 @@ const Result2 = () => {
               setStreamError("분석 결과를 불러올 수 없습니다.");
             });
         } else if (stateFoodName) {
-          startStreamingAnalysis(stateFoodName);
+          startStreamingAnalysis(stateFoodName, location.state.analysisId);
         }
       } else if (stateFoodName) {
-        startStreamingAnalysis(stateFoodName);
+        startStreamingAnalysis(stateFoodName, location.state.analysisId);
       } else if (location.state.analysisId) {
         // foodName 없이 analysisId만 있는 공유 링크 케이스
         getFoodAnalysis(location.state.analysisId)

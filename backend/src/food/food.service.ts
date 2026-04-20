@@ -1028,6 +1028,7 @@ export class FoodService {
     deviceId: string,
     sendEvent: (event: string, data: any) => void,
     userProfile?: { age?: number; gender?: string },
+    analysisId?: string,
   ) {
     try {
       console.log("=== 스트리밍 분석 시작 ===");
@@ -1634,7 +1635,6 @@ export class FoodService {
         const finalResult = {
           foodName: normalizedFoodName,
           imageUrl: foodRule.imageUrl || null,
-          score: foodRule.baseScore,
           summary: foodRule.summary,
           pros: toRuleArray(foodRule.pros),
           cons: toRuleArray(foodRule.cons),
@@ -1742,13 +1742,14 @@ export class FoodService {
         // 🆕 분석 결과 DB에 최종 저장 (히스토리에 남김)
         try {
           const savedResult = await this.supabaseService.saveFoodAnalysis({
+            id: analysisId, // 🆕 기존 분석 내역이 있으면 업데이트
             foodName: normalizedFoodName,
-            score: finalResult.score,
             analysis: finalResult.summary || "",
             diseases,
             userId,
             imageUrl: finalResult.imageUrl,
             detailedAnalysis: JSON.stringify(ruleDetailedAnalysis),
+            analysisMode: "full", // 상세분석 완료 후 모드 변경
           });
           if (savedResult && savedResult.length > 0) {
             finalPayload.data.id = savedResult[0].id;
@@ -2014,7 +2015,7 @@ export class FoodService {
         profileInfo,
       );
 
-      const score = 75; // 기본 점수 (TODO: 로직 개선)
+      // 상세 분석에서는 별도의 점수 계산을 하지 않음 (퀵 분석 점수 유지)
 
       sendEvent("stage", {
         stage: 4,
@@ -2157,7 +2158,6 @@ export class FoodService {
         data: {
           id: "stream-" + Date.now(),
           foodName: normalizedFoodName,
-          score,
           analysis: finalAnalysis.summary || `${normalizedFoodName} 분석 결과`,
           detailedAnalysis,
           createdAt: new Date().toISOString(),
@@ -2167,12 +2167,13 @@ export class FoodService {
       // 🆕 분석 결과 DB에 최종 저장 (히스토리에 남김)
       try {
         const savedResult = await this.supabaseService.saveFoodAnalysis({
+          id: analysisId, // 🆕 기존 분석 내역이 있으면 업데이트
           foodName: normalizedFoodName,
-          score,
           analysis: finalAnalysis.summary || "",
           diseases,
           userId,
           detailedAnalysis: JSON.stringify(detailedAnalysis),
+          analysisMode: "full", // 상세분석 완료 후 모드 변경
         });
         if (savedResult && savedResult.length > 0) {
           finalPayload.data.id = savedResult[0].id; // 생성된 실제 DB ID로 교체

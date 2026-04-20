@@ -74,6 +74,7 @@ export class SupabaseService {
 
   // 음식 정보 저장
   async saveFoodAnalysis(data: {
+    id?: string;
     foodName: string;
     imageUrl?: string;
     score?: number;
@@ -86,36 +87,54 @@ export class SupabaseService {
     // camelCase를 snake_case로 변환
     const dbData: any = {
       food_name: data.foodName,
-      image_url: data.imageUrl,
-      score: data.score,
-      analysis: data.analysis,
-      diseases: data.diseases || [], // 질병 정보 추가
-      analysis_mode: data.analysisMode || "full",
     };
 
-    // userId가 있으면 추가
-    if (data.userId) {
-      dbData.user_id = data.userId;
-    }
-
-    // detailedAnalysis가 있으면 추가 (선택적)
-    if (data.detailedAnalysis) {
+    if (data.imageUrl !== undefined) dbData.image_url = data.imageUrl;
+    if (data.score !== undefined) dbData.score = data.score;
+    if (data.analysis !== undefined) dbData.analysis = data.analysis;
+    if (data.diseases !== undefined) dbData.diseases = data.diseases;
+    if (data.analysisMode !== undefined)
+      dbData.analysis_mode = data.analysisMode;
+    if (data.userId !== undefined) dbData.user_id = data.userId;
+    if (data.detailedAnalysis !== undefined)
       dbData.detailed_analysis = data.detailedAnalysis;
-    }
 
-    const { data: result, error } = await this.supabase
-      .from("food_analysis")
-      .insert([dbData])
-      .select();
+    if (data.id) {
+      // ID가 있으면 업데이트
+      const { data: result, error } = await this.supabase
+        .from("food_analysis")
+        .update(dbData)
+        .eq("id", data.id)
+        .select();
 
-    if (error) {
-      console.error("Supabase save error:", error);
-      throw new HttpException(
-        `데이터베이스 저장 실패: ${error.message}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
+      if (error) {
+        console.error("Supabase update error:", error);
+        throw new HttpException(
+          `데이터베이스 업데이트 실패: ${error.message}`,
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
+      return result;
+    } else {
+      // ID가 없으면 신규 삽입
+      // 신규 삽입시에는 기본값 보장
+      if (dbData.analysis_mode === undefined) dbData.analysis_mode = "full";
+      if (dbData.diseases === undefined) dbData.diseases = [];
+
+      const { data: result, error } = await this.supabase
+        .from("food_analysis")
+        .insert([dbData])
+        .select();
+
+      if (error) {
+        console.error("Supabase save error:", error);
+        throw new HttpException(
+          `데이터베이스 저장 실패: ${error.message}`,
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
+      return result;
     }
-    return result;
   }
 
   // 음식 정보 조회

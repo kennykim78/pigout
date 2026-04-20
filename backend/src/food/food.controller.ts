@@ -119,6 +119,7 @@ export class FoodController {
     @Res() res: Response,
     @Body("age") age?: number,
     @Body("gender") gender?: string,
+    @Body("analysisId") analysisId?: string,
   ) {
     // SSE 헤더 설정
     res.setHeader("Content-Type", "text/event-stream");
@@ -141,6 +142,7 @@ export class FoodController {
         deviceId,
         sendEvent,
         userProfile,
+        analysisId,
       );
 
       // 완료 이벤트 전송
