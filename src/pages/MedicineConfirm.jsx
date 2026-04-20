@@ -200,9 +200,8 @@ const MedicineConfirm = () => {
 
         {/* Informational Prompt */}
         <section className="bg-secondary-fixed/30 p-5 rounded-3xl flex items-start gap-4">
-          <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>info</span>
           <p className="text-on-surface-variant text-[15px] leading-relaxed">
-            인식된 정보가 실제 처방전과 다를 경우 수정 버튼을 눌러 직접 변경해주세요.
+            인식된 정보가 실제 약품과 다를 경우 수정 버튼을 눌러 직접 변경해주세요.
           </p>
         </section>
       </main>
