@@ -35,23 +35,31 @@ const MedicineAdd = () => {
   const galleryInputRef = useRef(null);
   const stageIntervalRef = useRef(null);
 
-  const ANALYSIS_MESSAGES = [
+  const TEXT_ANALYSIS_MESSAGES = [
+    { name: "입력하신 내용을 확인하고 있습니다.", icon: "📝" },
+    { name: "내용을 면밀하게 분석중입니다.", icon: "🔍" },
+    { name: "필요한 정보를 매칭하는 중입니다.", icon: "⚙️" },
+    { name: "최종 결과를 정리하고 있습니다.", icon: "✨" },
+  ];
+
+  const IMAGE_ANALYSIS_MESSAGES = [
     { name: "이미지의 내용을 확인하기 위해", icon: "📸" },
     { name: "이미지를 면밀하게 분석중입니다.", icon: "🔍" },
     { name: "필요한 정보를 매칭하는 중입니다.", icon: "⚙️" },
     { name: "최종 결과를 정리하고 있습니다.", icon: "✨" },
   ];
 
-  const startMessageCycling = useCallback(() => {
+  const startMessageCycling = useCallback((isImage = true) => {
+    const messages = isImage ? IMAGE_ANALYSIS_MESSAGES : TEXT_ANALYSIS_MESSAGES;
     let currentIndex = 0;
-    setAnalysisStages([{ key: 0, ...ANALYSIS_MESSAGES[0], status: "loading" }]);
+    setAnalysisStages([{ key: 0, ...messages[0], status: "loading" }]);
     setAnalysisProgress(10);
     stageIntervalRef.current = setInterval(() => {
-      currentIndex = (currentIndex + 1) % ANALYSIS_MESSAGES.length;
+      currentIndex = (currentIndex + 1) % messages.length;
       setAnalysisStages([
         {
           key: currentIndex,
-          ...ANALYSIS_MESSAGES[currentIndex],
+          ...messages[currentIndex],
           status: "loading",
         },
       ]);
@@ -224,7 +232,7 @@ const MedicineAdd = () => {
 
   const analyzeImageAndNavigate = async (file) => {
     setIsLoading(true);
-    startMessageCycling();
+    startMessageCycling(true);
     try {
       const compressedFile = await compressImage(file, 50 * 1024);
       const preview = URL.createObjectURL(compressedFile);
