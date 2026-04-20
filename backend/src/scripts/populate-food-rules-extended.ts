@@ -49,7 +49,7 @@ async function generateExtendedData(
   cons: string
 ): Promise<ExtendedFoodData | null> {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
     const prompt = `
 한국 음식 "${foodName}"에 대한 추가 정보를 JSON 형식으로 생성해주세요.

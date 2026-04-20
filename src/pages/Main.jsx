@@ -180,7 +180,7 @@ const Main = () => {
       setIsLoading(true);
       startMessageCycling(true);
       try {
-        const compressedFile = await compressImage(file, 500 * 1024);
+        const compressedFile = await compressImage(file, 50 * 1024);
         setSelectedImage(compressedFile);
         setPreviewUrl(URL.createObjectURL(compressedFile));
 

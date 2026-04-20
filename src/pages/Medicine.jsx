@@ -167,7 +167,7 @@ const Medicine = () => {
     setIsLoading(true);
     startMessageCycling();
     try {
-      const compressedFile = await compressImage(file, 500 * 1024);
+      const compressedFile = await compressImage(file, 50 * 1024);
       const preview = URL.createObjectURL(compressedFile);
       setSelectedImage(compressedFile);
       setPreviewUrl(preview);
