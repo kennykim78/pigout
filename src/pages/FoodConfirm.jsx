@@ -38,6 +38,7 @@ const FoodConfirm = () => {
       const navigationData = {
         foodName: result.data?.foodName || result.foodName || foodName,
         imageUrl: result.data?.imageUrl || result.imageUrl || imageUrl,
+        imageBase64: imageBase64, // Pass through the base64 image
         score: result.data?.score || result.score,
         analysis: result.data?.analysis || result.analysis,
         detailedAnalysis: result.data?.detailedAnalysis || result.detailedAnalysis,

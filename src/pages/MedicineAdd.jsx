@@ -324,6 +324,15 @@ const MedicineAdd = () => {
               )}
             </div>
           </label>
+
+          {/* Camera Registration Button - Always Visible */}
+          <button
+            onClick={() => setShowImageSourceModal(true)}
+            className="w-full h-[58px] bg-white border-2 border-secondary/20 rounded-2xl flex items-center justify-center gap-3 text-[16px] font-bold text-on-surface shadow-sm hover:bg-secondary-fixed-dim/10 transition-all active:scale-95"
+          >
+            <span className="material-symbols-outlined text-secondary text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>photo_camera</span>
+            카메라/이미지로 약 등록하기
+          </button>
         </section>
 
         <input
@@ -397,13 +406,6 @@ const MedicineAdd = () => {
                     >
                       <span className="material-symbols-outlined text-secondary">edit_note</span>
                       제품명으로 직접등록 하기
-                    </button>
-                    <button
-                      onClick={() => setShowImageSourceModal(true)}
-                      className="w-full h-[56px] bg-white border border-surface-variant rounded-2xl flex items-center justify-center gap-2 text-[15px] font-bold text-on-surface shadow-sm hover:bg-surface-container transition-colors active:scale-95"
-                    >
-                      <span className="material-symbols-outlined text-secondary">photo_camera</span>
-                      카메라 촬영후 등록하기
                     </button>
                   </div>
                 </div>

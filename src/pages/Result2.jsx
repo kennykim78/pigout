@@ -277,6 +277,8 @@ const Result2 = () => {
         setFoodImage(blobUrl);
       } else if (location.state.imageUrl) {
         setFoodImage(location.state.imageUrl);
+      } else if (location.state.imageBase64) {
+        setFoodImage(`data:image/jpeg;base64,${location.state.imageBase64}`);
       }
 
       const shouldUseStreaming = location.state.useStreaming !== false;

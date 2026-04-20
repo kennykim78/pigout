@@ -12,6 +12,7 @@ const FoodQuickResult = () => {
   const {
     foodName,
     imageUrl,
+    imageBase64,
     score,
     analysis,
     detailedAnalysis,
@@ -56,6 +57,7 @@ const FoodQuickResult = () => {
       state: {
         foodName,
         imageUrl,
+        imageBase64,
         score,
         analysis,
         detailedAnalysis,
@@ -195,9 +197,9 @@ const FoodQuickResult = () => {
         {/* Header Section: Food Profile */}
         <section className="flex flex-col items-center gap-4">
           <div className="relative w-32 h-32 rounded-full overflow-hidden shadow-lg bg-surface-container-lowest border-4 border-surface-container-lowest">
-            {imageUrl ? (
+            {imageUrl || imageBase64 ? (
               <img
-                src={imageUrl}
+                src={imageUrl || `data:image/jpeg;base64,${imageBase64}`}
                 alt={foodName}
                 className="w-full h-full object-cover"
                 crossOrigin="anonymous"

@@ -309,6 +309,17 @@ const Main = () => {
       const cached = match.exact;
 
       if (cached) {
+        let base64Data = null;
+        if (selectedImage) {
+          const reader = new FileReader();
+          const base64Promise = new Promise((resolve) => {
+            reader.onloadend = () => resolve(reader.result);
+            reader.readAsDataURL(selectedImage);
+          });
+          const base64Result = await base64Promise;
+          base64Data = base64Result.split(",")[1];
+        }
+
         navigate("/food/quick-result", {
           state: {
             foodName: foodNameKey,
@@ -317,6 +328,7 @@ const Main = () => {
             detailedAnalysis: cached,
             analysisId: cached.id,
             category: cached.category,
+            imageBase64: base64Data,
           },
         });
         setIsLoading(false);
@@ -328,6 +340,15 @@ const Main = () => {
       const navigationData = {
         foodName: result.data?.foodName || result.foodName,
         imageUrl: result.data?.imageUrl || result.imageUrl,
+        imageBase64: isImageAnalysis ? (await (async () => {
+          const reader = new FileReader();
+          const base64Promise = new Promise((resolve) => {
+            reader.onloadend = () => resolve(reader.result);
+            reader.readAsDataURL(selectedImage);
+          });
+          const res = await base64Promise;
+          return res.split(",")[1];
+        })()) : null,
         score: result.data?.score || result.score,
         analysis: result.data?.analysis || result.analysis,
         detailedAnalysis:
