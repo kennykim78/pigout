@@ -28,7 +28,7 @@ export class GeminiClientExtended {
     const prompt = GeminiPrompts.buildFlashPrompt(foodName, medicines, diseases);
     
     try {
-      const model = this.genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
       const result = await model.generateContent(prompt);
       const response = result.response.text();
       
@@ -36,7 +36,7 @@ export class GeminiClientExtended {
     } catch (error) {
       console.error('Flash analyze error:', error.message);
       // Fallback to v1 REST API
-      return this.callV1GenerateContent('gemini-1.5-flash', prompt);
+      return this.callV1GenerateContent('gemini-2.5-flash', prompt);
     }
   }
 
@@ -52,7 +52,7 @@ export class GeminiClientExtended {
     const prompt = GeminiPrompts.buildProPrompt(foodName, medicines, diseases, flashScore);
     
     try {
-      const model = this.genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
       const result = await model.generateContent(prompt);
       const response = result.response.text();
       
@@ -60,7 +60,7 @@ export class GeminiClientExtended {
     } catch (error) {
       console.error('Pro analyze error:', error.message);
       // Fallback to v1 REST API
-      return this.callV1GenerateContent('gemini-1.5-flash', prompt);
+      return this.callV1GenerateContent('gemini-2.5-flash', prompt);
     }
   }
 
@@ -71,14 +71,14 @@ export class GeminiClientExtended {
     const prompt = GeminiPrompts.buildExtractFoodNamePrompt(userInput);
     
     try {
-      const model = this.genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
       const result = await model.generateContent(prompt);
       const foodName = result.response.text().trim();
       
       return foodName;
     } catch (error) {
       console.error('Extract food name error:', error.message);
-      const result = await this.callV1GenerateContent('gemini-1.5-flash', prompt);
+      const result = await this.callV1GenerateContent('gemini-2.5-flash', prompt);
       return result.text?.trim() || userInput;
     }
   }
