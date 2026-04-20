@@ -1,4 +1,4 @@
-﻿import { Injectable, HttpException, HttpStatus } from "@nestjs/common";
+import { Injectable, HttpException, HttpStatus } from "@nestjs/common";
 import { SupabaseService } from "../supabase/supabase.service";
 import { AiService } from "../ai/ai.service";
 import { OpenDataService } from "../opendata/opendata.service";
@@ -172,12 +172,20 @@ function inferServingSize(foodName: string): string {
   return "1인분";
 }
 
-function parseServingSize(serving: string): { amount: number; unit: string } {
+function parseServingSize(serving: any): { amount: number; unit: string } {
+  // 이미 객체 형태로 오면 그대로 반환
+  if (serving && typeof serving === "object" && serving.amount != null) {
+    return {
+      amount: Math.round(parseFloat(serving.amount)) || 1,
+      unit: serving.unit || "g",
+    };
+  }
+  if (!serving || typeof serving !== "string") return { amount: 100, unit: "g" };
   const match = serving.match(/(\d+(?:\.\d+)?)\s*([^\d\s]+)/);
-  if (!match) return { amount: 1, unit: "인분" };
+  if (!match) return { amount: 100, unit: "g" };
   return {
-    amount: Math.round(parseFloat(match[1])) || 1,
-    unit: match[2] || "인분",
+    amount: Math.round(parseFloat(match[1])) || 100,
+    unit: match[2].trim() || "g",
   };
 }
 

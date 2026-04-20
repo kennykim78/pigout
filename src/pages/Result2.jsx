@@ -44,15 +44,19 @@ const toArray = (val) => {
 
 const parseServingSize = (value) => {
   if (!value) return null;
-  if (typeof value === "object" && value.amount && value.unit) {
-    return value;
+  // 이미 { amount, unit } 객체 형태라면 그대로 반환
+  if (typeof value === "object" && value.amount != null) {
+    return {
+      amount: Math.round(parseFloat(value.amount)) || 100,
+      unit: value.unit || "g",
+    };
   }
   if (typeof value === "string") {
     const match = value.match(/(\d+(?:\.\d+)?)\s*([^\d\s]+)/);
     if (match) {
       return {
-        amount: Math.round(parseFloat(match[1])) || 1,
-        unit: match[2] || "인분",
+        amount: Math.round(parseFloat(match[1])) || 100,
+        unit: match[2].trim() || "g",
       };
     }
   }
@@ -807,14 +811,28 @@ const Result2 = () => {
                 </p>
               </div>
             </div>
-            <p className="mt-4 text-[16px] font-semibold text-on-surface leading-relaxed">
-              분석 결과,{" "}
-              <span className="text-secondary font-extrabold bg-secondary-fixed/50 px-2 py-0.5 rounded-md">
-                약 {detailedAnalysis?.servingSize?.amount || 1}
-                {detailedAnalysis?.servingSize?.unit || "인분"}
-              </span>{" "}
-              이내로 섭취하시는 것을 권장합니다.
-            </p>
+            {(() => {
+              // servingSize를 여러 소스에서 순차적으로 탐색
+              const serving =
+                parseServingSize(detailedAnalysis?.servingSize) ||
+                parseServingSize(detailedAnalysis?.nutrition?.servingSize);
+              if (serving) {
+                return (
+                  <p className="mt-4 text-[16px] font-semibold text-on-surface leading-relaxed">
+                    분석 결과,{" "}
+                    <span className="text-secondary font-extrabold bg-secondary-fixed/50 px-2 py-0.5 rounded-md">
+                      약 {serving.amount}{serving.unit}
+                    </span>{" "}
+                    이내로 섭취하시는 것을 권장합니다.
+                  </p>
+                );
+              }
+              return (
+                <p className="mt-4 text-[16px] font-semibold text-on-surface leading-relaxed">
+                  AI가 권장 섭취량을 분석하지 못했습니다. 음식 유형에 맞는 일반적인 1회 분량을 참고해 주세요.
+                </p>
+              );
+            })()}
           </div>
 
           {/* Final Analysis */}
