@@ -3413,10 +3413,18 @@ ${interactions.substring(0, 500)}
       baseAmount = 200;
       baseUnit = "g";
     }
-    // 기본: 1인분
+    // 기본: 칼로리 기반 그램 추정 (데이터 있을 때) 또는 100g
     else {
-      baseAmount = 1;
-      baseUnit = "인분";
+      const cal = parseFloat(nutrition?.calories) || 0;
+      if (cal > 0) {
+        // 1회 권장 칼로리 ~300kcal 기준으로 그램 역산
+        const estGrams = Math.round((300 / cal) * 100 / 10) * 10; // 10g 단위 반올림
+        baseAmount = Math.max(50, Math.min(estGrams, 400)); // 50~400g 범위 제한
+        baseUnit = "g";
+      } else {
+        baseAmount = 150;
+        baseUnit = "g";
+      }
     }
 
     // 2. 나이/성별 기반 조정

@@ -176,15 +176,23 @@ function parseServingSize(serving: any): { amount: number; unit: string } {
   // 이미 객체 형태로 오면 그대로 반환
   if (serving && typeof serving === "object" && serving.amount != null) {
     return {
-      amount: Math.round(parseFloat(serving.amount)) || 1,
+      amount: parseFloat(serving.amount) || 100,
       unit: serving.unit || "g",
     };
   }
   if (!serving || typeof serving !== "string") return { amount: 100, unit: "g" };
+  // "소량 (0.5인분)" 패턴 - 괄호 안 숫자 추출
+  const parenMatch = serving.match(/\((\d+(?:\.\d+)?)\s*([^\d\s)]+)\)/);
+  if (parenMatch) {
+    return {
+      amount: parseFloat(parenMatch[1]),
+      unit: parenMatch[2].trim() || "인분",
+    };
+  }
   const match = serving.match(/(\d+(?:\.\d+)?)\s*([^\d\s]+)/);
   if (!match) return { amount: 100, unit: "g" };
   return {
-    amount: Math.round(parseFloat(match[1])) || 100,
+    amount: parseFloat(match[1]),
     unit: match[2].trim() || "g",
   };
 }

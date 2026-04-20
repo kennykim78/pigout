@@ -47,15 +47,23 @@ const parseServingSize = (value) => {
   // 이미 { amount, unit } 객체 형태라면 그대로 반환
   if (typeof value === "object" && value.amount != null) {
     return {
-      amount: Math.round(parseFloat(value.amount)) || 100,
+      amount: parseFloat(value.amount) || 100,
       unit: value.unit || "g",
     };
   }
   if (typeof value === "string") {
+    // "소량 (0.5인분)" 패턴 - 괄호 안 숫자 추출
+    const parenMatch = value.match(/\((\d+(?:\.\d+)?)\s*([^\d\s)]+)\)/);
+    if (parenMatch) {
+      return {
+        amount: parseFloat(parenMatch[1]),
+        unit: parenMatch[2].trim() || "인분",
+      };
+    }
     const match = value.match(/(\d+(?:\.\d+)?)\s*([^\d\s]+)/);
     if (match) {
       return {
-        amount: Math.round(parseFloat(match[1])) || 100,
+        amount: parseFloat(match[1]),
         unit: match[2].trim() || "g",
       };
     }
