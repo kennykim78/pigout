@@ -290,7 +290,7 @@ const FoodQuickResult = () => {
           className="w-full h-[56px] bg-gradient-to-r from-[#1A1A1A] to-[#333333] text-white rounded-[16px] flex items-center justify-center gap-2 font-bold text-[18px] shadow-lg active:scale-[0.98] transition-transform"
         >
           <span className="material-symbols-outlined text-[20px]">search</span>
-          자세히 보기
+          자세히 분석하기
         </button>
       </section>
 
