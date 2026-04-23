@@ -1870,22 +1870,12 @@ JSON 출력:
   ): Promise<{
     overallSafety: "safe" | "caution" | "danger";
     overallScore: number;
-    dangerousCombinations: Array<{
-      drug1: string;
-      drug2: string;
-      interaction: string;
-      recommendation: string;
-    }>;
-    cautionCombinations: Array<{
-      drug1: string;
-      drug2: string;
-      interaction: string;
-      recommendation: string;
-    }>;
-    synergisticEffects: Array<{
+    scoreReason?: string;
+    keyInteractions: Array<{
+      type: string;
       drugs: string[];
-      benefit: string;
       description: string;
+      icon?: string;
     }>;
     newDrugAnalysis?: {
       focusDrug: string;
@@ -1899,8 +1889,16 @@ JSON 출력:
       riskLevel: "safe" | "caution" | "danger";
       note: string;
     }>;
+    actionGuide?: Array<{
+      type: string;
+      icon?: string;
+      action: string;
+    }>;
+    foodGuide?: {
+      recommend: string;
+      caution: string;
+    };
     summary: string;
-    recommendations: string[];
   }> {
     try {
       const drugNames = drugDetails.map((d) => d.name).join(", ");
@@ -1969,28 +1967,12 @@ ${existingBaselineSummary}
 1. 과도한 의학적 단정이나 진단은 하지 않습니다.
 2. 실제 사용자가 행동에 참고할 수 있는 정보 위주로 작성합니다.
 3. 복잡한 설명은 피하고, 각 항목은 1~2문장으로 간결하게 작성합니다.
-4. 가능한 경우, 약물의 대체 옵션(다른 약, 건강기능식품, 음식)을 제시합니다.
-5. 모든 분석은 약물 간 상호작용을 중심으로 하되, 생활 속 조정 방법을 포함합니다.
+4. 모든 분석은 약물 간 상호작용을 중심으로 하되, 생활 속 조정 방법을 포함합니다.
 
 ---
 
-# 분석 관점 (4가지 필수 체크)
-
-## 1. 약리학적 관점
-- 흡수 / 대사 / 배설 경로 확인
-- 약물 간 약리학적 충돌 여부
-
-## 2. 사용자 생활 관점
-- 하루 복용 횟수 및 시간대
-- 현실적인 조정 가능성
-
-## 3. 대체 가능성 관점
-- 약 → 건강기능식품 대체 가능성
-- 건강기능식품 → 음식 대체 가능성
-
-## 4. 리스크 최소화 관점
-- "완전 중단"보다 "조정"을 우선 권장
-- 실행 가능한 조언 중심
+# 분석 관점
+약리(흡수·대사·배설 충돌) / 생활(복용 시간·횟수 조정) / 리스크(완전 중단보다 조정 우선) 3가지 관점으로 분석.
 
 ---
 
@@ -2036,19 +2018,6 @@ ${JSON.stringify(compactDrugDetails, null, 2)}
     }
   ],
 
-  "wellnessGuide": [
-    {
-      "title": "생활 수칙",
-      "content": "현재 복용 중인 약물을 고려한 생활 가이드 (1문장)",
-      "icon": "daily"
-    },
-    {
-      "title": "음식 조언",
-      "content": "도움이 되거나 피해야 할 음식 조언",
-      "icon": "food"
-    }
-  ],
-  
   "actionGuide": [
     {
       "type": "timing" | "avoid" | "dosage",
@@ -2056,45 +2025,22 @@ ${JSON.stringify(compactDrugDetails, null, 2)}
       "action": "구체적인 행동 가이드 (1문장)"
     }
   ],
-  
-  "alternatives": [
-    {
-      "alternative": "비타민D", // ⚠️ 중요: 영양소/성분명만 정확하게 기재 (설명 불가)
-      "chemName": "Vitamin D", // 영문 성분명
-      "reason": "약물로 인한 결핍 보충",
-      "dailyDose": "1일 1000IU",
-      "recommendationType": "supplement", // supplement | food | lifestyle
-      "tags": ["골다공증 예방", "면역력"]
-    }
-  ],
-  
-  "actionSummary": "현재 조합에 대한 한 줄 행동 요약 (사용자가 바로 실천할 수 있는 조언)",
-  
-  "summary": "전체 약물 복용에 대한 종합 평가 (2-3문장)",
-  
-  "recommendations": [
-    "실용적인 복용 가이드 1",
-    "실용적인 복용 가이드 2",
-    "실용적인 복용 가이드 3"
-  ]
+
+  "foodGuide": {
+    "recommend": "권장 음식/습관 (1문장)",
+    "caution": "피해야 할 음식/습관 (1문장)"
+  },
+
+  "summary": "전체 약물 복용에 대한 종합 평가 (2-3문장)"
 }
 
 ---
 
-# 점수 산정 기준 (overallScore)
-- 90-100: 매우 안전 (safe)
-- 70-89: 대체로 안전, 주의사항 준수 (safe~caution)
-- 40-69: 주의 필요, 복용 시간 조절 등 필요 (caution)
-- 0-39: 위험, 의사 상담 필수 (danger)
-
----
-
 # 중요 규칙
-1. **내용 풍부화**: 등록된 약물이 적거나 상호작용이 없더라도 'wellnessGuide'와 'recommendations'를 통해 유용한 건강 정보를 충분히 제공하세요.
-2. **영양제 추천 명확화**: 'alternatives'의 'alternative' 필드에는 "비타민C", "오메가3", "마그네슘" 처럼 **핵심 성분명**만 적으세요. 문장으로 쓰지 마세요.
-3. **긍정적 피드백**: 문제가 없는 경우 "관리가 아주 잘 되고 있습니다" 같은 긍정적 멘트를 포함하세요.
-4. 신규 약 중심 모드일 때는 'newDrugAnalysis'와 'crossInteractions'를 반드시 채우세요.
-5. JSON 형식으로만 응답하세요.`;
+1. 상호작용이 없어도 actionGuide와 foodGuide를 통해 유용한 건강 정보를 제공하세요.
+2. 문제가 없는 경우 "관리가 아주 잘 되고 있습니다" 같은 긍정적 멘트를 포함하세요.
+3. 신규 약 중심 모드일 때는 'newDrugAnalysis'와 'crossInteractions'를 반드시 채우세요.
+4. JSON 형식으로만 응답하세요.`;
 
       let rawText: string;
       let lastError: any;
@@ -2141,26 +2087,27 @@ ${JSON.stringify(compactDrugDetails, null, 2)}
           return {
             overallSafety: "caution" as const,
             overallScore: 70,
-            dangerousCombinations: [],
-            cautionCombinations:
+            scoreReason: "AI 분석 서비스 일시 중단",
+            keyInteractions:
               drugDetails.length > 1
                 ? [
                     {
-                      drug1: drugDetails[0]?.name || "약물1",
-                      drug2: drugDetails[1]?.name || "약물2",
-                      interaction: `현재 AI 분석 서비스가 일시적으로 사용 불가능합니다 (${
+                      type: "caution",
+                      drugs: [
+                        drugDetails[0]?.name || "약물1",
+                        drugDetails[1]?.name || "약물2",
+                      ],
+                      description: `현재 AI 분석 서비스가 일시적으로 사용 불가능합니다 (${
                         status === 503
                           ? "서버 과부하"
                           : status === 429
                             ? "API 한도 초과"
                             : "서비스 오류"
                       }). 안전을 위해 의사 또는 약사와 상담하세요.`,
-                      recommendation:
-                        "복용 전 반드시 의료 전문가와 상담하세요.",
+                      icon: "⚠️",
                     },
                   ]
                 : [],
-            synergisticEffects: [],
             ...(fallbackNewDrug
               ? {
                   newDrugAnalysis: {
@@ -2175,12 +2122,18 @@ ${JSON.stringify(compactDrugDetails, null, 2)}
                   crossInteractions: [],
                 }
               : {}),
-            summary: `${drugDetails.length}개 약물의 상호작용 분석이 일시적으로 불가능합니다. 안전한 복용을 위해 의사 또는 약사와 상담하시기 바랍니다.`,
-            recommendations: [
-              "각 약물의 복용 시간을 최소 2시간 이상 간격으로 조절하세요.",
-              "복용 전 반드시 의사 또는 약사와 상담하세요.",
-              "이상 증상 발생 시 즉시 복용을 중단하고 전문가와 상담하세요.",
+            actionGuide: [
+              {
+                type: "avoid",
+                icon: "🚫",
+                action: "복용 전 반드시 의료 전문가와 상담하세요.",
+              },
             ],
+            foodGuide: {
+              recommend: "충분한 수분 섭취를 유지하세요.",
+              caution: "알코올 및 고카페인 음료는 자제하세요.",
+            },
+            summary: `${drugDetails.length}개 약물의 상호작용 분석이 일시적으로 불가능합니다. 안전한 복용을 위해 의사 또는 약사와 상담하시기 바랍니다.`,
           };
         }
       }

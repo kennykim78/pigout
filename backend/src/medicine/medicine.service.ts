@@ -1588,7 +1588,10 @@ JSON 형식으로만 응답:
               .substring(0, 60) || "정보 없음",
           precautions:
             String(
-              aiInfo.precautions || qrData.atpnWarnQesitm || qrData.atpnQesitm || "",
+              aiInfo.precautions ||
+                qrData.atpnWarnQesitm ||
+                qrData.atpnQesitm ||
+                "",
             )
               .replace(/\s+/g, " ")
               .trim()
@@ -1622,65 +1625,21 @@ JSON 형식으로만 응답:
 
     console.log(`[약물 상관관계 분석] 완료`);
     console.log(
-      `  - 위험한 조합: ${analysisResult.dangerousCombinations?.length || 0}개`,
-    );
-    console.log(
-      `  - 주의 필요: ${analysisResult.cautionCombinations?.length || 0}개`,
-    );
-    console.log(
-      `  - 긍정적 효과: ${analysisResult.synergisticEffects?.length || 0}개`,
+      `  - 주의 상호작용: ${analysisResult.keyInteractions?.length || 0}개`,
     );
 
-    // 🆕 네트워크 도표용 interactions 배열 변환
-    // Gemini의 결과를 네트워크 도표가 이해할 수 있는 format으로 변환
+    // 네트워크 도표용 interactions 배열 변환 (keyInteractions 기반)
     const interactions = [];
 
-    // 위험한 조합
-    (analysisResult.dangerousCombinations || []).forEach((combo: any) => {
-      // 약물명으로 medicines 배열에서 해당 약물 찾기
-      const med1 = medicines.find((m) => m.name === combo.drug1);
-      const med2 = medicines.find((m) => m.name === combo.drug2);
-
+    (analysisResult.keyInteractions || []).forEach((interaction: any) => {
+      const [name1, name2] = interaction.drugs || [];
+      const med1 = medicines.find((m) => m.name === name1);
+      const med2 = medicines.find((m) => m.name === name2);
       if (med1 && med2) {
         interactions.push({
           medicines: [med1.id, med2.id],
-          riskLevel: "danger",
-          description: combo.interaction,
-          recommendation: combo.recommendation,
-        });
-      }
-    });
-
-    // 주의 필요 조합
-    (analysisResult.cautionCombinations || []).forEach((combo: any) => {
-      const med1 = medicines.find((m) => m.name === combo.drug1);
-      const med2 = medicines.find((m) => m.name === combo.drug2);
-
-      if (med1 && med2) {
-        interactions.push({
-          medicines: [med1.id, med2.id],
-          riskLevel: "caution",
-          description: combo.interaction,
-          recommendation: combo.recommendation,
-        });
-      }
-    });
-
-    // 긍정적 효과
-    (analysisResult.synergisticEffects || []).forEach((effect: any) => {
-      // synergistic effects는 2개 이상의 약물이 포함될 수 있음
-      const medicineIds = effect.drugs
-        .map(
-          (drugName: string) => medicines.find((m) => m.name === drugName)?.id,
-        )
-        .filter(Boolean);
-
-      if (medicineIds.length >= 2) {
-        interactions.push({
-          medicines: medicineIds.slice(0, 2), // 네트워크 도표는 2개 약물 기준
-          riskLevel: "safe",
-          description: effect.benefit,
-          recommendation: effect.description,
+          riskLevel: interaction.type === "danger" ? "danger" : "caution",
+          description: interaction.description,
         });
       }
     });
@@ -2251,48 +2210,42 @@ JSON 형식으로만 응답:
         focusMedicineName: focusMedicine,
       };
 
-      const sectionCacheMap = await this.supabaseService.getMedicineSectionCacheBatch(
-        [
-          {
-            sectionType: "safety",
-            medicineNames: medicineNamesForCache,
-            conditions: {},
-          },
-          {
-            sectionType: "interactions",
-            medicineNames: medicineNamesForCache,
-            conditions: {},
-          },
-          {
-            sectionType: "guide",
-            medicineNames: medicineNamesForCache,
-            conditions: { ageGroup },
-          },
-          {
-            sectionType: "alternatives",
-            medicineNames: medicineNamesForCache,
-            conditions: { ageGroup },
-          },
-          {
-            sectionType: "summary",
-            medicineNames: medicineNamesForCache,
-            conditions: sectionConditions,
-          },
-        ],
-        cacheOptions,
-      );
+      const sectionCacheMap =
+        await this.supabaseService.getMedicineSectionCacheBatch(
+          [
+            {
+              sectionType: "safety",
+              medicineNames: medicineNamesForCache,
+              conditions: {},
+            },
+            {
+              sectionType: "interactions",
+              medicineNames: medicineNamesForCache,
+              conditions: {},
+            },
+            {
+              sectionType: "guide",
+              medicineNames: medicineNamesForCache,
+              conditions: { ageGroup },
+            },
+            {
+              sectionType: "summary",
+              medicineNames: medicineNamesForCache,
+              conditions: sectionConditions,
+            },
+          ],
+          cacheOptions,
+        );
 
       const cachedSafety = sectionCacheMap["safety"];
       const cachedInteractions = sectionCacheMap["interactions"];
       const cachedGuide = sectionCacheMap["guide"];
-      const cachedAlternatives = sectionCacheMap["alternatives"];
       const cachedSummary = sectionCacheMap["summary"];
 
       const hasSectionBundle =
         !!cachedSafety &&
         !!cachedInteractions &&
         !!cachedGuide &&
-        !!cachedAlternatives &&
         !!cachedSummary;
 
       if (hasSectionBundle) {
@@ -2301,16 +2254,10 @@ JSON 형식으로만 응답:
           overallScore: cachedSafety.overallScore,
           scoreReason: cachedSafety.scoreReason,
           keyInteractions: cachedInteractions.keyInteractions || [],
-          dangerousCombinations: cachedInteractions.dangerousCombinations || [],
-          cautionCombinations: cachedInteractions.cautionCombinations || [],
-          synergisticEffects: cachedInteractions.synergisticEffects || [],
           newDrugAnalysis: cachedInteractions.newDrugAnalysis || null,
           crossInteractions: cachedInteractions.crossInteractions || [],
-          wellnessGuide: cachedInteractions.wellnessGuide || [],
-          recommendations: cachedInteractions.recommendations || [],
           actionGuide: cachedGuide.actionGuide || [],
-          alternatives: cachedAlternatives.alternatives || [],
-          actionSummary: cachedSummary.actionSummary,
+          foodGuide: cachedSummary.foodGuide || null,
           summary: cachedSummary.summary,
           interactions: [],
         };
@@ -2390,70 +2337,12 @@ JSON 형식으로만 응답:
           existingBaselineAnalysis =
             existingOnlyCached.analysis_result.analysis;
           console.log("[약물 분석 캐시] existing baseline 캐시 적중");
-        } else {
-          const existingDrugDetails =
-            resolvedExistingMedicines.map(buildDrugDetail);
-          if (existingDrugDetails.length > 0) {
-            try {
-              const generatedExistingBaseline =
-                await geminiClient.analyzeAllDrugInteractions(
-                  existingDrugDetails,
-                  userProfile,
-                  {
-                    existingDrugNames: existingMedicineNames,
-                  },
-                );
-
-              existingBaselineAnalysis = generatedExistingBaseline;
-
-              const existingFinalResult = {
-                totalMedicines: resolvedExistingMedicines.length,
-                existingMedicines: existingMedicineNames,
-                newMedicines: [],
-                medicines: resolvedExistingMedicines.map((m) => ({
-                  id: m.id,
-                  name: m.name,
-                })),
-                analysis: {
-                  ...generatedExistingBaseline,
-                  interactions: [],
-                },
-                dataSources: ["Gemini AI 분석"],
-              };
-
-              await client.from("medicine_analysis_cache").insert({
-                cache_key: existingOnlyCacheKey,
-                user_id: userId,
-                medicine_ids: resolvedExistingMedicines
-                  .map((m) => m.id)
-                  .filter(Boolean)
-                  .sort()
-                  .join(","),
-                analysis_type: "existing",
-                age: userProfile?.age,
-                gender: userProfile?.gender,
-                analysis_result: existingFinalResult,
-                created_at: new Date().toISOString(),
-              });
-            } catch (baselineError) {
-              console.warn(
-                "[약물 분석 캐시] existing baseline 생성 실패 - 컨텍스트 없이 계속 진행:",
-                baselineError?.message,
-              );
-              // baseline 실패해도 메인 분석은 계속 진행 (existingBaselineAnalysis = null 유지)
-            }
-          }
         }
+        // 캐시 미스 시 추가 AI 호출 없이 baseline=null로 계속 진행
       }
 
-      const existingBaselineSummary = existingBaselineAnalysis
-        ? [
-            existingBaselineAnalysis.summary,
-            existingBaselineAnalysis.actionSummary,
-          ]
-            .filter(Boolean)
-            .join("\n")
-        : undefined;
+      const existingBaselineSummary =
+        existingBaselineAnalysis?.summary || undefined;
 
       const analysisResult: any = await geminiClient.analyzeAllDrugInteractions(
         drugDetails,
@@ -2465,48 +2354,18 @@ JSON 형식으로만 응답:
         },
       );
 
-      // 네트워크 도표용 interactions 변환
+      // 네트워크 도표용 interactions 변환 (keyInteractions 기반)
       const interactions = [];
 
-      (analysisResult.dangerousCombinations || []).forEach((combo: any) => {
-        const med1 = medicines.find((m) => m.name === combo.drug1);
-        const med2 = medicines.find((m) => m.name === combo.drug2);
+      (analysisResult.keyInteractions || []).forEach((interaction: any) => {
+        const [name1, name2] = interaction.drugs || [];
+        const med1 = medicines.find((m) => m.name === name1);
+        const med2 = medicines.find((m) => m.name === name2);
         if (med1 && med2) {
           interactions.push({
             medicines: [med1.id, med2.id],
-            riskLevel: "danger",
-            description: combo.interaction,
-            recommendation: combo.recommendation,
-          });
-        }
-      });
-
-      (analysisResult.cautionCombinations || []).forEach((combo: any) => {
-        const med1 = medicines.find((m) => m.name === combo.drug1);
-        const med2 = medicines.find((m) => m.name === combo.drug2);
-        if (med1 && med2) {
-          interactions.push({
-            medicines: [med1.id, med2.id],
-            riskLevel: "caution",
-            description: combo.interaction,
-            recommendation: combo.recommendation,
-          });
-        }
-      });
-
-      (analysisResult.synergisticEffects || []).forEach((effect: any) => {
-        const medicineIds = effect.drugs
-          .map(
-            (drugName: string) =>
-              medicines.find((m) => m.name === drugName)?.id,
-          )
-          .filter(Boolean);
-        if (medicineIds.length >= 2) {
-          interactions.push({
-            medicines: medicineIds.slice(0, 2),
-            riskLevel: "safe",
-            description: effect.benefit,
-            recommendation: effect.description,
+            riskLevel: interaction.type === "danger" ? "danger" : "caution",
+            description: interaction.description,
           });
         }
       });
@@ -2565,7 +2424,7 @@ JSON 형식으로만 응답:
           console.warn("[MedicineSectionCache] safety 저장 실패:", e.message),
         );
 
-      // 2. 상호작용 (약물 조합만) - newDrugAnalysis/crossInteractions/wellnessGuide/recommendations 포함
+      // 2. 상호작용 (약물 조합만) - newDrugAnalysis/crossInteractions 포함
       this.supabaseService
         .saveMedicineSectionCache(
           "interactions",
@@ -2573,13 +2432,8 @@ JSON 형식으로만 응답:
           {},
           {
             keyInteractions: analysisResult.keyInteractions || [],
-            dangerousCombinations: analysisResult.dangerousCombinations || [],
-            cautionCombinations: analysisResult.cautionCombinations || [],
-            synergisticEffects: analysisResult.synergisticEffects || [],
             newDrugAnalysis: analysisResult.newDrugAnalysis || null,
             crossInteractions: analysisResult.crossInteractions || [],
-            wellnessGuide: analysisResult.wellnessGuide || [],
-            recommendations: analysisResult.recommendations || [],
           },
           dataSources,
           {
@@ -2613,37 +2467,15 @@ JSON 형식으로만 응답:
           console.warn("[MedicineSectionCache] guide 저장 실패:", e.message),
         );
 
-      // 4. 대안 추천 (약물 + 연령대)
-      this.supabaseService
-        .saveMedicineSectionCache(
-          "alternatives",
-          medicineNames,
-          { ageGroup },
-          {
-            alternatives: analysisResult.alternatives || [],
-          },
-          dataSources,
-          {
-            analysisType,
-            focusMedicineName: focusMedicine,
-          },
-        )
-        .catch((e) =>
-          console.warn(
-            "[MedicineSectionCache] alternatives 저장 실패:",
-            e.message,
-          ),
-        );
-
-      // 5. 한줄 요약 (약물 + 연령대 + 성별)
+      // 4. 한줄 요약 (약물 + 연령대 + 성별)
       this.supabaseService
         .saveMedicineSectionCache(
           "summary",
           medicineNames,
           sectionConditions,
           {
-            actionSummary: analysisResult.actionSummary,
             summary: analysisResult.summary,
+            foodGuide: analysisResult.foodGuide || null,
           },
           dataSources,
           {
