@@ -54,6 +54,8 @@ const MedicineAnalysis = () => {
   const resultRef = useRef(null);
 
   const [medicines, setMedicines] = useState([]);
+  const [existingMedicines, setExistingMedicines] = useState([]);
+  const [newMedicines, setNewMedicines] = useState([]);
   const [analysisResult, setAnalysisResult] = useState({ analysis: {} });
   const [showShareModal, setShowShareModal] = useState(false);
   const [sharePreviewUrl, setSharePreviewUrl] = useState(null);
@@ -69,7 +71,7 @@ const MedicineAnalysis = () => {
     { stage: 4, name: "결과 종합", status: "pending" },
   ]);
 
-  const startStreamingAnalysis = async (overrideNames) => {
+  const startStreamingAnalysis = async (medicineContext) => {
     setIsStreaming(true);
     setStreamError(null);
 
@@ -122,6 +124,25 @@ const MedicineAnalysis = () => {
         onResult: (data) => {
           if (data.success && data.data) {
             setAnalysisResult(data.data);
+            if (Array.isArray(data.data.existingMedicines)) {
+              setExistingMedicines(
+                data.data.existingMedicines.map((name, idx) => ({
+                  id: `existing_${idx}`,
+                  name,
+                })),
+              );
+            }
+            if (Array.isArray(data.data.newMedicines)) {
+              setNewMedicines(
+                data.data.newMedicines.map((name, idx) => ({
+                  id: `new_${idx}`,
+                  name,
+                })),
+              );
+            }
+            if (Array.isArray(data.data.medicines)) {
+              setMedicines(data.data.medicines);
+            }
           }
           setStreamProgress(100);
           setIsStreaming(false);
@@ -132,7 +153,7 @@ const MedicineAnalysis = () => {
         },
         onComplete: () => setIsStreaming(false),
       },
-      overrideNames,
+      medicineContext,
     );
 
     abortRef.current = abort;
@@ -150,23 +171,51 @@ const MedicineAnalysis = () => {
 
     if (location.state?.analysisResult) {
       setAnalysisResult(location.state.analysisResult);
-      setMedicines(location.state.medicines || []);
+      const existingList = location.state.existingMedicines || [];
+      const newList = location.state.newMedicines || [];
+      setExistingMedicines(existingList);
+      setNewMedicines(newList);
+      setMedicines(
+        [...(existingList || []), ...(newList || [])].length > 0
+          ? [...(existingList || []), ...(newList || [])]
+          : location.state.medicines || [],
+      );
       return;
     }
 
-    const savedMedicines = location.state?.medicines;
-    if (savedMedicines && savedMedicines.length > 0) {
-      setMedicines(savedMedicines);
-      // 텍스트 입력 약물인 경우 이름을 overrideMedicineNames로 전달
-      const overrideNames = savedMedicines
-        .map(
-          (m) =>
-            m.apiMatch?.itemName || m.detectedName || m.name || m.item_name,
-        )
+    const savedExistingMedicines = location.state?.existingMedicines || [];
+    const savedNewMedicines = location.state?.newMedicines || [];
+
+    if (savedExistingMedicines.length > 0 || savedNewMedicines.length > 0) {
+      setExistingMedicines(savedExistingMedicines);
+      setNewMedicines(savedNewMedicines);
+      setMedicines([...savedExistingMedicines, ...savedNewMedicines]);
+
+      const normalizeName = (m) =>
+        m?.apiMatch?.itemName || m?.detectedName || m?.name || m?.item_name;
+
+      const existingMedicineNames = savedExistingMedicines
+        .map(normalizeName)
         .filter(Boolean);
-      startStreamingAnalysis(
-        overrideNames.length > 0 ? overrideNames : undefined,
-      );
+      const newMedicineNames = savedNewMedicines
+        .map(normalizeName)
+        .filter(Boolean);
+
+      startStreamingAnalysis({
+        existingMedicineNames,
+        newMedicineNames,
+      });
+    } else if (location.state?.medicines?.length > 0) {
+      const savedMedicines = location.state.medicines;
+      setMedicines(savedMedicines);
+      startStreamingAnalysis({
+        medicineNames: savedMedicines
+          .map(
+            (m) =>
+              m.apiMatch?.itemName || m.detectedName || m.name || m.item_name,
+          )
+          .filter(Boolean),
+      });
     } else {
       navigate(-1);
     }
@@ -235,6 +284,26 @@ const MedicineAnalysis = () => {
   const isCaution = aData.overallSafety === "caution";
   const radarColor = isDanger ? "#ba1a1a" : isCaution ? "#FF8F00" : "#22c55e";
 
+  const displayExistingMedicines =
+    existingMedicines.length > 0
+      ? existingMedicines
+      : (analysisResult.existingMedicines || []).map((name, idx) => ({
+          id: `existing_fallback_${idx}`,
+          name,
+        }));
+  const displayNewMedicines =
+    newMedicines.length > 0
+      ? newMedicines
+      : (analysisResult.newMedicines || []).map((name, idx) => ({
+          id: `new_fallback_${idx}`,
+          name,
+        }));
+  const displayMedicines = medicines.length
+    ? medicines
+    : [...displayExistingMedicines, ...displayNewMedicines];
+
+  const newDrugAnalysis = aData.newDrugAnalysis || null;
+  const crossInteractions = aData.crossInteractions || [];
   const interactionList = aData.keyInteractions || [];
 
   return (
@@ -291,7 +360,7 @@ const MedicineAnalysis = () => {
         <main className="max-w-md mx-auto px-5 pt-4 space-y-6">
           {/* Medicine Pills Chips */}
           <section className="flex flex-wrap gap-2 mb-2">
-            {medicines.map((med, idx) => {
+            {displayMedicines.map((med, idx) => {
               const name =
                 med.apiMatch?.itemName ||
                 med.itemName ||
@@ -315,6 +384,78 @@ const MedicineAnalysis = () => {
               );
             })}
           </section>
+
+          {displayNewMedicines.length > 0 && (
+            <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
+              <div className="flex items-center gap-2 mb-4">
+                <span className="text-2xl">📋</span>
+                <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
+                  신규 약품 분석 리포트
+                </h2>
+              </div>
+              <div className="space-y-3 text-[15px] text-on-surface-variant leading-relaxed">
+                <div>
+                  <span className="font-bold text-on-surface">대상 약:</span>{" "}
+                  {displayNewMedicines
+                    .map((m) => m?.name || m?.itemName || m?.item_name)
+                    .filter(Boolean)
+                    .join(", ")}
+                </div>
+                <div>
+                  <span className="font-bold text-on-surface">효능:</span>{" "}
+                  {newDrugAnalysis?.efficacy ||
+                    "신규 약 중심 요약 정보가 아직 생성되지 않았습니다."}
+                </div>
+                <div>
+                  <span className="font-bold text-on-surface">부작용:</span>{" "}
+                  {newDrugAnalysis?.sideEffects ||
+                    "주요 부작용 정보가 없으면 증상 발생 여부를 관찰하세요."}
+                </div>
+                <div>
+                  <span className="font-bold text-on-surface">주의사항:</span>{" "}
+                  {newDrugAnalysis?.precautions ||
+                    "기존 복용약과의 병용 시 이상 반응을 우선 확인하세요."}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {(crossInteractions.length > 0 ||
+            (displayNewMedicines.length > 0 &&
+              displayExistingMedicines.length > 0)) && (
+            <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
+              <div className="flex items-center gap-2 mb-4">
+                <span className="text-2xl">⚠️</span>
+                <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
+                  기존 복용약과의 상호작용
+                </h2>
+              </div>
+              <div className="space-y-3">
+                {crossInteractions.length > 0 ? (
+                  crossInteractions.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-2xl border border-outline-variant/30 bg-surface-container p-4"
+                    >
+                      <div className="text-[15px] font-bold text-on-surface mb-1">
+                        {item.newDrug} ↔ {item.existingDrug}
+                      </div>
+                      <div className="text-[14px] text-on-surface-variant mb-2">
+                        {item.note}
+                      </div>
+                      <span className="inline-flex px-3 py-1 rounded-full bg-secondary-fixed text-secondary text-[12px] font-bold">
+                        위험도: {item.riskLevel}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-[15px] text-on-surface-variant">
+                    신규 약과 기존 약 간 중대한 상호작용은 확인되지 않았습니다.
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
 
           {/* 1. Drug Interaction Radar */}
           <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30 overflow-hidden">

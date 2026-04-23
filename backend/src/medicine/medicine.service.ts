@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
+import * as crypto from "crypto";
 import { SupabaseService } from "../supabase/supabase.service";
 import { ExternalApiClient } from "../ai/utils/external-api.client";
 import { NaverSearchClient } from "../ai/utils/naver-search.client";
@@ -19,6 +20,63 @@ export class MedicineService {
     this.externalApiClient.setSupabaseService(supabaseService);
     // 네이버 검색 클라이언트 초기화
     this.naverSearchClient = new NaverSearchClient();
+  }
+
+  private getAgeGroup(age?: number): string {
+    if (!age) return "unknown";
+    if (age < 20) return "10대";
+    if (age < 30) return "20대";
+    if (age < 40) return "30대";
+    if (age < 50) return "40대";
+    if (age < 60) return "50대";
+    if (age < 70) return "60대";
+    return "70대+";
+  }
+
+  private normalizeMedicineName(name?: string): string {
+    return String(name || "")
+      .toLowerCase()
+      .trim()
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/\s+/g, " ");
+  }
+
+  private buildGlobalMedicineCacheKey(
+    analysisType: "full" | "single" | "existing" | "delta",
+    medicineNames: string[],
+    userProfile?: { age?: number; gender?: string; diseases?: string[] },
+    focusedMedicineName?: string,
+  ): string {
+    const normalizedNames = Array.from(
+      new Set(
+        (medicineNames || [])
+          .map((name) => this.normalizeMedicineName(name))
+          .filter(Boolean),
+      ),
+    ).sort();
+
+    const ageGroup = this.getAgeGroup(userProfile?.age);
+    const genderStr = userProfile?.gender || "none";
+    const diseasesStr = Array.isArray(userProfile?.diseases)
+      ? userProfile.diseases
+          .map((d) => String(d || "").trim())
+          .filter(Boolean)
+          .sort()
+          .join("|") || "none"
+      : "none";
+    const focused = this.normalizeMedicineName(focusedMedicineName);
+
+    const rawKey = [
+      "medicine-analysis",
+      analysisType,
+      focused || "none",
+      normalizedNames.join(",") || "none",
+      ageGroup,
+      genderStr,
+      diseasesStr,
+    ].join("|");
+
+    return crypto.createHash("sha256").update(rawKey).digest("hex");
   }
 
   /**
@@ -504,7 +562,9 @@ export class MedicineService {
       // 2. Fallback(규칙 기반) 먼저 시도 - confidence >= 0.7 이면 AI 호출 스킵!
       const fallbackResult = this.classifyKeywordFallback(keyword);
       if (fallbackResult.confidence >= 0.7) {
-        console.log(`[키워드 분류-폴백] ✅ AI 스킵 (신뢰도 ${fallbackResult.confidence}): "${keyword}"`);
+        console.log(
+          `[키워드 분류-폴백] ✅ AI 스킵 (신뢰도 ${fallbackResult.confidence}): "${keyword}"`,
+        );
         this.keywordClassificationCache.set(normalizedKeyword, {
           result: fallbackResult,
           expires: now + 86400000, // 24시간
@@ -946,9 +1006,14 @@ JSON 형식으로만 응답:
     );
 
     // 🆕 약물 추가 시 관련 캐시 무효화 (비동기)
-    this.supabaseService.invalidateMedicineRelatedCache(userId).then((r) =>
-      console.log(`[CacheInvalidation] 약 추가 후 캐시 무효화: ${JSON.stringify(r)}`),
-    ).catch(() => {});
+    this.supabaseService
+      .invalidateMedicineRelatedCache(userId)
+      .then((r) =>
+        console.log(
+          `[CacheInvalidation] 약 추가 후 캐시 무효화: ${JSON.stringify(r)}`,
+        ),
+      )
+      .catch(() => {});
 
     console.log(`[약 등록(Fast Track) 완료] ID: ${data.id} - 응답 반환`);
     return {
@@ -1422,9 +1487,14 @@ JSON 형식으로만 응답:
     if (error) throw error;
 
     // 🆕 약물 삭제 시 관련 캐시 무효화 (비동기)
-    this.supabaseService.invalidateMedicineRelatedCache(userId).then((r) =>
-      console.log(`[CacheInvalidation] 약 삭제 후 캐시 무효화: ${JSON.stringify(r)}`),
-    ).catch(() => {});
+    this.supabaseService
+      .invalidateMedicineRelatedCache(userId)
+      .then((r) =>
+        console.log(
+          `[CacheInvalidation] 약 삭제 후 캐시 무효화: ${JSON.stringify(r)}`,
+        ),
+      )
+      .catch(() => {});
 
     return { success: true };
   }
@@ -1455,29 +1525,14 @@ JSON 형식으로만 응답:
       );
     }
 
-    // 🆕 1.5단계: 캐시 확인
-    const getAgeGroup = (age?: number): string => {
-      if (!age) return "unknown";
-      if (age < 20) return "10대";
-      if (age < 30) return "20대";
-      if (age < 40) return "30대";
-      if (age < 50) return "40대";
-      if (age < 60) return "50대";
-      if (age < 70) return "60대";
-      return "70대+";
-    };
-
-    const medicineIds = medicines.map((m) => m.id).sort().join(",");
-    const ageGroup = getAgeGroup(userProfile?.age);
-    const genderStr = userProfile?.gender || "none";
-    const diseasesStr = Array.isArray(userProfile?.diseases)
-      ? userProfile.diseases
-          .map((d) => String(d || "").trim())
-          .filter(Boolean)
-          .sort()
-          .join("|") || "none"
-      : "none";
-    const cacheKey = `${medicineIds}_${ageGroup}_${genderStr}_${diseasesStr}`;
+    // 🆕 1.5단계: 캐시 확인 (약품명 기반 글로벌 키)
+    const medicineNamesForCache = medicines.map((m) => m?.name).filter(Boolean);
+    const cacheKey = this.buildGlobalMedicineCacheKey(
+      "full",
+      medicineNamesForCache,
+      userProfile,
+    );
+    const ageGroup = this.getAgeGroup(userProfile?.age);
 
     console.log(`[약물 분석 캐시] 캐시 키: ${cacheKey}`);
 
@@ -1598,6 +1653,9 @@ JSON 형식으로만 응답:
     const analysisResult = await geminiClient.analyzeAllDrugInteractions(
       drugDetails,
       userProfile,
+      {
+        existingDrugNames: medicineNamesForCache,
+      },
     );
 
     console.log(`[약물 상관관계 분석] 완료`);
@@ -1697,7 +1755,11 @@ JSON 형식으로만 응답:
       await client.from("medicine_analysis_cache").insert({
         cache_key: cacheKey,
         user_id: userId,
-        medicine_ids: medicineIds,
+        medicine_ids: medicines
+          .map((m) => m.id)
+          .filter(Boolean)
+          .sort()
+          .join(","),
         age: userProfile?.age,
         gender: userProfile?.gender,
         analysis_result: finalResult,
@@ -1730,7 +1792,8 @@ JSON 형식으로만 응답:
 
     const client = this.supabaseService.getClient();
     // 1단계: 복용 중인 모든 약물 조회 (인메모리 캐시 사용)
-    const currentMedicines = await this.supabaseService.getUserMedicines(userId);
+    const currentMedicines =
+      await this.supabaseService.getUserMedicines(userId);
     const current = currentMedicines || [];
 
     if (current.length === 0) {
@@ -1950,11 +2013,22 @@ JSON 형식으로만 응답:
     userId: string,
     sendEvent: (event: string, data: any) => void,
     userProfile?: { age?: number; gender?: string; diseases?: string[] },
-    overrideMedicineNames?: string[],
+    request?: {
+      medicineNames?: string[];
+      existingMedicineNames?: string[];
+      newMedicineNames?: string[];
+    },
   ) {
-    const isAdHoc = overrideMedicineNames && overrideMedicineNames.length > 0;
+    const overrideMedicineNames = request?.medicineNames || [];
+    const requestedExistingMedicineNames = request?.existingMedicineNames || [];
+    const requestedNewMedicineNames = request?.newMedicineNames || [];
+    const isAdHoc =
+      overrideMedicineNames.length > 0 ||
+      requestedExistingMedicineNames.length > 0 ||
+      requestedNewMedicineNames.length > 0;
+
     console.log(
-      `[약물 상관관계 스트리밍 분석] 사용자 ${userId} 분석 시작 (${isAdHoc ? `임시 ${overrideMedicineNames.length}개` : "등록 약물"})`,
+      `[약물 상관관계 스트리밍 분석] 사용자 ${userId} 분석 시작 (${isAdHoc ? "분리 분석" : "등록 약물"})`,
     );
 
     // 시작 이벤트
@@ -1963,8 +2037,7 @@ JSON 형식으로만 응답:
       stages: [
         "약물 목록 조회",
         "캐시 확인",
-        "공공데이터 수집",
-        "약물 정보 AI 분석",
+        "약물 정보 정규화",
         "약물 상호작용 AI 분석",
       ],
     });
@@ -1976,28 +2049,79 @@ JSON 형식으로만 응답:
         name: "약물 목록 조회",
         status: "in-progress",
         message: isAdHoc
-          ? "입력된 약물 정보를 불러오는 중..."
+          ? "분석 대상 약물 정보를 정리하는 중..."
           : "등록된 약물 정보를 불러오는 중...",
       });
 
-      let medicines: any[];
+      let registeredMedicines: any[];
       const client = this.supabaseService.getClient();
 
-      if (isAdHoc) {
-        // 텍스트 입력 임시 분석: DB 조회 없이 이름만으로 분석 객체 생성
-        medicines = overrideMedicineNames.map((name, idx) => ({
-          id: `adhoc_${idx}`,
+      const data = await this.supabaseService.getUserMedicines(userId);
+      registeredMedicines = data ?? [];
+
+      const medicineByNormalizedName = new Map<string, any>();
+      registeredMedicines.forEach((medicine: any) => {
+        const normalized = this.normalizeMedicineName(medicine?.name);
+        if (normalized && !medicineByNormalizedName.has(normalized)) {
+          medicineByNormalizedName.set(normalized, medicine);
+        }
+      });
+
+      const toMedicineEntity = (name: string, fallbackIndex: number) => {
+        const normalized = this.normalizeMedicineName(name);
+        const matched = medicineByNormalizedName.get(normalized);
+        if (matched) return matched;
+
+        return {
+          id: `adhoc_${fallbackIndex}`,
           name,
           dosage: "1회 분량",
           frequency: "1일 권장 횟수",
           qr_code_data: null,
           is_active: true,
-        }));
-      } else {
-        // 인메모리 캐시를 통한 조회
-        const data = await this.supabaseService.getUserMedicines(userId);
-        medicines = data ?? [];
-      }
+        };
+      };
+
+      const normalizedUniqueNames = (names: string[]) =>
+        Array.from(
+          new Set(
+            (names || [])
+              .map((name) => String(name || "").trim())
+              .filter(Boolean)
+              .map((name) => this.normalizeMedicineName(name)),
+          ),
+        );
+
+      const hasSeparatedPayload =
+        requestedExistingMedicineNames.length > 0 ||
+        requestedNewMedicineNames.length > 0;
+
+      const existingNames = hasSeparatedPayload
+        ? normalizedUniqueNames(requestedExistingMedicineNames)
+        : [];
+      const newNames = hasSeparatedPayload
+        ? normalizedUniqueNames(requestedNewMedicineNames)
+        : normalizedUniqueNames(overrideMedicineNames);
+
+      const existingMedicines = hasSeparatedPayload
+        ? existingNames.map((name, idx) => toMedicineEntity(name, idx))
+        : [];
+
+      const newMedicines = newNames.map((name, idx) =>
+        toMedicineEntity(name, existingMedicines.length + idx),
+      );
+
+      const medicines = hasSeparatedPayload
+        ? [...existingMedicines, ...newMedicines]
+        : newMedicines.length > 0
+          ? newMedicines
+          : registeredMedicines;
+
+      const resolvedExistingMedicines = hasSeparatedPayload
+        ? existingMedicines
+        : newMedicines.length > 0
+          ? []
+          : registeredMedicines;
 
       if (!medicines || medicines.length === 0) {
         sendEvent("stage", {
@@ -2015,7 +2139,7 @@ JSON 형식으로만 응답:
       sendEvent("stage", {
         stage: 1,
         status: "complete",
-        message: `${medicines.length}개 약물 조회 완료`,
+        message: `${medicines.length}개 약물 조회 완료 (기존 ${resolvedExistingMedicines.length} / 신규 ${newMedicines.length})`,
       });
 
       // 2단계: 캐시 확인 (임시 분석은 캐시 스킵)
@@ -2023,60 +2147,57 @@ JSON 형식으로만 응답:
         stage: 2,
         name: "캐시 확인",
         status: "in-progress",
-        message: isAdHoc
-          ? "임시 분석 - 캐시 미사용"
-          : "이전 분석 결과를 확인하는 중...",
+        message: "글로벌 캐시를 확인하는 중...",
       });
 
-      // 캐시 키 생성: 약품 ID 정렬 + 연령대(10세 단위) + 성별
-      const medicineIds = medicines
-        .map((m) => m.id)
-        .sort()
-        .join(",");
+      const analysisType: "full" | "single" | "existing" | "delta" =
+        newMedicines.length > 0 && resolvedExistingMedicines.length > 0
+          ? "delta"
+          : newMedicines.length === 1
+            ? "single"
+            : newMedicines.length > 1
+              ? "full"
+              : "existing";
 
-      // 연령대 그룹화 함수 (10세 단위)
-      const getAgeGroup = (age?: number): string => {
-        if (!age) return "unknown";
-        if (age < 20) return "10대";
-        if (age < 30) return "20대";
-        if (age < 40) return "30대";
-        if (age < 50) return "40대";
-        if (age < 60) return "50대";
-        if (age < 70) return "60대";
-        return "70대+";
-      };
+      const focusMedicine =
+        newMedicines.length > 0
+          ? newMedicines
+              .map((m) => m?.name)
+              .filter(Boolean)
+              .sort()
+              .join(",")
+          : undefined;
 
-      const ageGroup = getAgeGroup(userProfile?.age);
+      const medicineNamesForCache = medicines
+        .map((m) => m?.name)
+        .filter(Boolean);
+      const cacheKey = this.buildGlobalMedicineCacheKey(
+        analysisType,
+        medicineNamesForCache,
+        userProfile,
+        focusMedicine,
+      );
+      const ageGroup = this.getAgeGroup(userProfile?.age);
       const genderStr = userProfile?.gender || "none";
-      const diseasesStr = Array.isArray(userProfile?.diseases)
-        ? userProfile.diseases
-            .map((d) => String(d || "").trim())
-            .filter(Boolean)
-            .sort()
-            .join("|") || "none"
-        : "none";
-      const cacheKey = `${medicineIds}_${ageGroup}_${genderStr}_${diseasesStr}`;
 
-      // 임시 분석(ad-hoc)은 캐시 조회/저장 스킵
+      console.log(
+        `[약물 분석 캐시] 캐시 키: ${cacheKey.substring(0, 16)}... (type=${analysisType})`,
+      );
+
       let cachedAnalysis: any = null;
-      if (!isAdHoc) {
-        console.log(
-          `[약물 분석 캐시] 캐시 키: ${cacheKey} (연령대: ${ageGroup}, 질병: ${diseasesStr})`,
-        );
+      const { data: fullCachedData } = await client
+        .from("medicine_analysis_cache")
+        .select("*")
+        .eq("cache_key", cacheKey)
+        .gte(
+          "created_at",
+          new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
+        )
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .single();
 
-        const { data } = await client
-          .from("medicine_analysis_cache")
-          .select("*")
-          .eq("cache_key", cacheKey)
-          .gte(
-            "created_at",
-            new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
-          ) // 180일(6개월) 이내
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .single();
-        cachedAnalysis = data;
-      }
+      cachedAnalysis = fullCachedData;
 
       if (cachedAnalysis) {
         console.log(`[약물 분석 캐시] 캐시 적중! 저장된 결과 반환`);
@@ -2103,7 +2224,7 @@ JSON 형식으로만 응답:
       sendEvent("stage", {
         stage: 2,
         status: "complete",
-        message: "캐시 없음 - 새로 분석합니다",
+        message: "캐시 없음 - 새로 분석을 시작합니다",
       });
 
       // 3단계: 약물 기본 정보 및 요약 데이터 로드 (DB 즉각 재사용)
@@ -2111,7 +2232,7 @@ JSON 형식으로만 응답:
         stage: 3,
         name: "약물 정보 로드",
         status: "in-progress",
-        message: "등록된 약물의 요약 정보를 불러옵니다...",
+        message: "신규/기존 약물 컨텍스트를 준비합니다...",
       });
 
       const drugDetails = medicines.map((medicine: any) => {
@@ -2219,6 +2340,12 @@ JSON 형식으로만 응답:
       const analysisResult: any = await geminiClient.analyzeAllDrugInteractions(
         drugDetails,
         userProfile,
+        {
+          existingDrugNames: resolvedExistingMedicines
+            .map((m) => m?.name)
+            .filter(Boolean),
+          newDrugNames: newMedicines.map((m) => m?.name).filter(Boolean),
+        },
       );
 
       // 네트워크 도표용 interactions 변환
@@ -2276,6 +2403,10 @@ JSON 형식으로만 응답:
       // 최종 결과 데이터 구성
       const finalResult = {
         totalMedicines: medicines.length,
+        existingMedicines: resolvedExistingMedicines
+          .map((m) => m?.name)
+          .filter(Boolean),
+        newMedicines: newMedicines.map((m) => m?.name).filter(Boolean),
         medicines: medicines.map((m, idx) => ({
           id: m.id,
           name: m.name,
@@ -2300,113 +2431,132 @@ JSON 형식으로만 응답:
       const sectionConditions = { ageGroup, gender: genderStr };
       const dataSources = ["식품의약품안전처 e약은요 API", "Gemini AI 분석"];
 
-      if (!isAdHoc) {
-        // 1. 안전도 (약물 조합만)
-        this.supabaseService
-          .saveMedicineSectionCache(
-            "safety",
-            medicineNames,
-            {},
-            {
-              overallSafety: analysisResult.overallSafety,
-              overallScore: analysisResult.overallScore,
-              scoreReason: analysisResult.scoreReason,
-            },
-            dataSources,
-          )
-          .catch((e) =>
-            console.warn("[MedicineSectionCache] safety 저장 실패:", e.message),
-          );
+      // 1. 안전도 (약물 조합만)
+      this.supabaseService
+        .saveMedicineSectionCache(
+          "safety",
+          medicineNames,
+          {},
+          {
+            overallSafety: analysisResult.overallSafety,
+            overallScore: analysisResult.overallScore,
+            scoreReason: analysisResult.scoreReason,
+          },
+          dataSources,
+          {
+            analysisType,
+            focusMedicineName: focusMedicine,
+          },
+        )
+        .catch((e) =>
+          console.warn("[MedicineSectionCache] safety 저장 실패:", e.message),
+        );
 
-        // 2. 상호작용 (약물 조합만)
-        this.supabaseService
-          .saveMedicineSectionCache(
-            "interactions",
-            medicineNames,
-            {},
-            {
-              keyInteractions: analysisResult.keyInteractions || [],
-              dangerousCombinations: analysisResult.dangerousCombinations || [],
-              cautionCombinations: analysisResult.cautionCombinations || [],
-              synergisticEffects: analysisResult.synergisticEffects || [],
-            },
-            dataSources,
-          )
-          .catch((e) =>
-            console.warn(
-              "[MedicineSectionCache] interactions 저장 실패:",
-              e.message,
-            ),
-          );
+      // 2. 상호작용 (약물 조합만)
+      this.supabaseService
+        .saveMedicineSectionCache(
+          "interactions",
+          medicineNames,
+          {},
+          {
+            keyInteractions: analysisResult.keyInteractions || [],
+            dangerousCombinations: analysisResult.dangerousCombinations || [],
+            cautionCombinations: analysisResult.cautionCombinations || [],
+            synergisticEffects: analysisResult.synergisticEffects || [],
+          },
+          dataSources,
+          {
+            analysisType,
+            focusMedicineName: focusMedicine,
+          },
+        )
+        .catch((e) =>
+          console.warn(
+            "[MedicineSectionCache] interactions 저장 실패:",
+            e.message,
+          ),
+        );
 
-        // 3. 복용 가이드 (약물 + 연령대)
-        this.supabaseService
-          .saveMedicineSectionCache(
-            "guide",
-            medicineNames,
-            { ageGroup },
-            {
-              actionGuide: analysisResult.actionGuide || [],
-            },
-            dataSources,
-          )
-          .catch((e) =>
-            console.warn("[MedicineSectionCache] guide 저장 실패:", e.message),
-          );
+      // 3. 복용 가이드 (약물 + 연령대)
+      this.supabaseService
+        .saveMedicineSectionCache(
+          "guide",
+          medicineNames,
+          { ageGroup },
+          {
+            actionGuide: analysisResult.actionGuide || [],
+          },
+          dataSources,
+          {
+            analysisType,
+            focusMedicineName: focusMedicine,
+          },
+        )
+        .catch((e) =>
+          console.warn("[MedicineSectionCache] guide 저장 실패:", e.message),
+        );
 
-        // 4. 대안 추천 (약물 + 연령대)
-        this.supabaseService
-          .saveMedicineSectionCache(
-            "alternatives",
-            medicineNames,
-            { ageGroup },
-            {
-              alternatives: analysisResult.alternatives || [],
-            },
-            dataSources,
-          )
-          .catch((e) =>
-            console.warn(
-              "[MedicineSectionCache] alternatives 저장 실패:",
-              e.message,
-            ),
-          );
+      // 4. 대안 추천 (약물 + 연령대)
+      this.supabaseService
+        .saveMedicineSectionCache(
+          "alternatives",
+          medicineNames,
+          { ageGroup },
+          {
+            alternatives: analysisResult.alternatives || [],
+          },
+          dataSources,
+          {
+            analysisType,
+            focusMedicineName: focusMedicine,
+          },
+        )
+        .catch((e) =>
+          console.warn(
+            "[MedicineSectionCache] alternatives 저장 실패:",
+            e.message,
+          ),
+        );
 
-        // 5. 한줄 요약 (약물 + 연령대 + 성별)
-        this.supabaseService
-          .saveMedicineSectionCache(
-            "summary",
-            medicineNames,
-            sectionConditions,
-            {
-              actionSummary: analysisResult.actionSummary,
-              summary: analysisResult.summary,
-            },
-            dataSources,
-          )
-          .catch((e) =>
-            console.warn(
-              "[MedicineSectionCache] summary 저장 실패:",
-              e.message,
-            ),
-          );
+      // 5. 한줄 요약 (약물 + 연령대 + 성별)
+      this.supabaseService
+        .saveMedicineSectionCache(
+          "summary",
+          medicineNames,
+          sectionConditions,
+          {
+            actionSummary: analysisResult.actionSummary,
+            summary: analysisResult.summary,
+          },
+          dataSources,
+          {
+            analysisType,
+            focusMedicineName: focusMedicine,
+          },
+        )
+        .catch((e) =>
+          console.warn("[MedicineSectionCache] summary 저장 실패:", e.message),
+        );
 
-        // 기존 전체 분석 결과 캐시 저장 (연령대로 저장) - 호환성 유지
-        try {
-          await client.from("medicine_analysis_cache").insert({
-            cache_key: cacheKey,
-            user_id: userId,
-            medicine_ids: medicineIds,
-            age: userProfile?.age,
-            gender: userProfile?.gender,
-            analysis_result: finalResult,
-            created_at: new Date().toISOString(),
-          });
-          console.log(`[약물 분석 캐시] 결과 저장 완료 (연령대: ${ageGroup})`);
-        } catch (cacheError) {
-          console.error(`[약물 분석 캐시] 저장 실패:`, cacheError);
-        }
-      } // end if (!isAdHoc)
+      // 전체 분석 결과 캐시 저장
+      try {
+        await client.from("medicine_analysis_cache").insert({
+          cache_key: cacheKey,
+          user_id: userId,
+          medicine_ids: medicines
+            .map((m) => m.id)
+            .filter(Boolean)
+            .sort()
+            .join(","),
+          age: userProfile?.age,
+          gender: userProfile?.gender,
+          analysis_result: finalResult,
+          created_at: new Date().toISOString(),
+        });
+        console.log(`[약물 분석 캐시] 결과 저장 완료 (연령대: ${ageGroup})`);
+      } catch (cacheError) {
+        console.error(`[약물 분석 캐시] 저장 실패:`, cacheError);
+      }
 
       // 최종 결과 전송
       sendEvent("result", {

@@ -18,6 +18,8 @@ const MedicineQuickResult = () => {
     analysisData,
     inputImage,
     medicines: currentMedicines,
+    existingMedicines,
+    newMedicines,
   } = location.state || {};
 
   const [isSharing, setIsSharing] = useState(false);
@@ -74,31 +76,14 @@ const MedicineQuickResult = () => {
     }
   }, [analysisData, navigate]);
 
-  const verifiedList = analysisData?.verifiedMedicines || [];
-  const allMedicinesForAnalysis = (() => {
-    const merged = [];
-    const seenNames = new Set();
-
-    const pushIfUnique = (entry) => {
-      const name =
-        entry?.apiMatch?.itemName ||
-        entry?.detectedName ||
-        entry?.name ||
-        entry?.item_name ||
-        "";
-
-      const normalized = String(name).trim().toLowerCase();
-      if (!normalized || seenNames.has(normalized)) return;
-
-      seenNames.add(normalized);
-      merged.push(entry);
-    };
-
-    verifiedList.forEach(pushIfUnique);
-    (currentMedicines || []).forEach(pushIfUnique);
-
-    return merged;
-  })();
+  const verifiedList =
+    (newMedicines && newMedicines.length > 0
+      ? newMedicines
+      : analysisData?.verifiedMedicines) || [];
+  const existingList =
+    (existingMedicines && existingMedicines.length > 0
+      ? existingMedicines
+      : currentMedicines) || [];
 
   const quickCheckNames = verifiedList
     .map((med) => med.apiMatch?.itemName || med.detectedName)
@@ -156,12 +141,11 @@ const MedicineQuickResult = () => {
       : "간단 상호작용 결과를 불러오지 못했습니다.");
 
   const handleDetailClick = () => {
-    // MedicineAnalysis가 기대하는 형식으로 state 전달
-    // location.state.analysisResult OR location.state.medicines (배열)
     navigate("/medicine/analysis", {
       state: {
         analysisResult: analysisData?.detailedAnalysis || null,
-        medicines: allMedicinesForAnalysis,
+        existingMedicines: existingList,
+        newMedicines: verifiedList,
         inputImage,
         useStreaming: !analysisData?.detailedAnalysis, // 상세 분석 데이터가 없으면 스트리밍
       },

@@ -213,6 +213,8 @@ export class MedicineController {
       age?: number;
       gender?: string;
       diseases?: string[];
+      existingMedicineNames?: string[];
+      newMedicineNames?: string[];
       medicineNames?: string[];
     },
     @Res() res: Response,
@@ -228,8 +230,17 @@ export class MedicineController {
       Array.isArray(body.medicineNames) && body.medicineNames.length > 0
         ? body.medicineNames
         : undefined;
+    const existingMedicineNames =
+      Array.isArray(body.existingMedicineNames) &&
+      body.existingMedicineNames.length > 0
+        ? body.existingMedicineNames
+        : undefined;
+    const newMedicineNames =
+      Array.isArray(body.newMedicineNames) && body.newMedicineNames.length > 0
+        ? body.newMedicineNames
+        : undefined;
     console.log(
-      `[Medicine Stream] 스트리밍 분석 시작 - deviceId: ${deviceId}, userId: ${userId}, override: ${overrideMedicineNames?.length ?? 0}개`,
+      `[Medicine Stream] 스트리밍 분석 시작 - deviceId: ${deviceId}, userId: ${userId}, override: ${overrideMedicineNames?.length ?? 0}개, existing: ${existingMedicineNames?.length ?? 0}개, new: ${newMedicineNames?.length ?? 0}개`,
     );
 
     // SSE 헤더 설정
@@ -250,7 +261,11 @@ export class MedicineController {
         userId,
         sendEvent,
         userProfile,
-        overrideMedicineNames,
+        {
+          medicineNames: overrideMedicineNames,
+          existingMedicineNames,
+          newMedicineNames,
+        },
       );
 
       // 완료 이벤트 전송

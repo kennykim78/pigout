@@ -558,9 +558,15 @@ export class SupabaseService {
       ageGroup?: string;
       gender?: string;
     },
+    cacheOptions?: {
+      analysisType?: "single" | "delta" | "full" | "existing";
+      focusMedicineName?: string;
+    },
   ): string {
     const sortedMedicines = [...medicineNames].sort().join(",").toLowerCase();
-    let raw = `medicine_${sectionType}|${sortedMedicines}`;
+    let raw = `medicine_${sectionType}|${
+      cacheOptions?.analysisType || "full"
+    }|${(cacheOptions?.focusMedicineName || "none").toLowerCase()}|${sortedMedicines}`;
 
     // 섹션별 조건 추가
     switch (sectionType) {
@@ -596,12 +602,17 @@ export class SupabaseService {
       ageGroup?: string;
       gender?: string;
     },
+    cacheOptions?: {
+      analysisType?: "single" | "delta" | "full" | "existing";
+      focusMedicineName?: string;
+    },
   ): Promise<any | null> {
     try {
       const cacheKey = this.generateMedicineSectionCacheKey(
         sectionType,
         medicineNames,
         conditions,
+        cacheOptions,
       );
 
       const { data, error } = await this.supabase
@@ -653,12 +664,17 @@ export class SupabaseService {
     },
     sectionData: any,
     dataSources: string[] = [],
+    cacheOptions?: {
+      analysisType?: "single" | "delta" | "full" | "existing";
+      focusMedicineName?: string;
+    },
   ): Promise<void> {
     try {
       const cacheKey = this.generateMedicineSectionCacheKey(
         sectionType,
         medicineNames,
         conditions,
+        cacheOptions,
       );
 
       const expiresAt = new Date();

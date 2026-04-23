@@ -402,7 +402,11 @@ export const analyzeInteractionByTiming = (medicines, interactions) => {
 // 🆕 복용 중인 모든 약물 상관관계 종합 분석 (스트리밍)
 export const analyzeAllMedicinesStream = (
   callbacks: StreamingCallbacks,
-  overrideMedicineNames?: string[],
+  medicineContext?: {
+    medicineNames?: string[];
+    existingMedicineNames?: string[];
+    newMedicineNames?: string[];
+  },
 ): { abort: () => void } => {
   console.log("[analyzeAllMedicinesStream] 함수 호출됨");
 
@@ -427,8 +431,23 @@ export const analyzeAllMedicinesStream = (
   } catch (e) {
     // ignore parse failure
   }
-  if (overrideMedicineNames && overrideMedicineNames.length > 0) {
-    requestBody.medicineNames = overrideMedicineNames;
+  if (
+    medicineContext?.medicineNames &&
+    medicineContext.medicineNames.length > 0
+  ) {
+    requestBody.medicineNames = medicineContext.medicineNames;
+  }
+  if (
+    medicineContext?.existingMedicineNames &&
+    medicineContext.existingMedicineNames.length > 0
+  ) {
+    requestBody.existingMedicineNames = medicineContext.existingMedicineNames;
+  }
+  if (
+    medicineContext?.newMedicineNames &&
+    medicineContext.newMedicineNames.length > 0
+  ) {
+    requestBody.newMedicineNames = medicineContext.newMedicineNames;
   }
 
   console.log("[Medicine SSE] 스트리밍 분석 요청:", { deviceId, userProfile });

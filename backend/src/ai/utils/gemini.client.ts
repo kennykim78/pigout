@@ -1861,6 +1861,7 @@ JSON 출력:
   async analyzeAllDrugInteractions(
     drugDetails: any[],
     userProfile?: { age?: number; gender?: string; diseases?: string[] },
+    context?: { existingDrugNames?: string[]; newDrugNames?: string[] },
   ): Promise<{
     overallSafety: "safe" | "caution" | "danger";
     overallScore: number;
@@ -1881,11 +1882,31 @@ JSON 출력:
       benefit: string;
       description: string;
     }>;
+    newDrugAnalysis?: {
+      focusDrug: string;
+      efficacy: string;
+      sideEffects: string;
+      precautions: string;
+    };
+    crossInteractions?: Array<{
+      newDrug: string;
+      existingDrug: string;
+      riskLevel: "safe" | "caution" | "danger";
+      note: string;
+    }>;
     summary: string;
     recommendations: string[];
   }> {
     try {
       const drugNames = drugDetails.map((d) => d.name).join(", ");
+      const existingDrugNames = Array.from(
+        new Set((context?.existingDrugNames || []).filter(Boolean)),
+      );
+      const newDrugNames = Array.from(
+        new Set((context?.newDrugNames || []).filter(Boolean)),
+      );
+      const hasDeltaFocus =
+        existingDrugNames.length > 0 && newDrugNames.length > 0;
 
       // 환자 정보 추가
       let patientInfo = "";
@@ -1896,6 +1917,18 @@ JSON 출력:
       if (userProfile?.diseases && userProfile.diseases.length > 0) {
         patientInfo += `- 기저질환: ${userProfile.diseases.join(", ")}\n`;
       }
+
+      const focusPrompt = hasDeltaFocus
+        ? `
+**현재 복용 중인 기존 약:** ${existingDrugNames.join(", ")}
+**신규 추가 약:** ${newDrugNames.join(", ")}
+
+중요: 신규 약 중심 분석 모드입니다. 아래 항목을 반드시 포함하세요.
+1) 신규 약 단독 효능/부작용/주의사항
+2) 신규 약과 기존 복용약 각각의 상호작용
+3) 신규 약 추가 시 전체 위험도 변화
+`
+        : "";
 
       const prompt = `# Role Definition
 당신은 약물 상호작용 분석에 특화된 의료 정보 AI입니다.
@@ -1931,6 +1964,7 @@ JSON 출력:
 
 # Input Data
 **복용 중인 약물 목록:** ${drugNames}${patientInfo}
+${focusPrompt}
 
 **약물 정보 (핵심 기능 요약본):**
 ${JSON.stringify(drugDetails, null, 2)}
@@ -1950,6 +1984,22 @@ ${JSON.stringify(drugDetails, null, 2)}
       "drugs": ["약물A", "약물B"],
       "description": "왜 위험/주의인지 1문장 설명",
       "icon": "❗" | "⚠️" | "🔄"
+    }
+  ],
+
+  "newDrugAnalysis": {
+    "focusDrug": "신규 약 이름",
+    "efficacy": "핵심 효능",
+    "sideEffects": "주요 부작용",
+    "precautions": "복용 주의사항"
+  },
+
+  "crossInteractions": [
+    {
+      "newDrug": "신규 약 이름",
+      "existingDrug": "기존 약 이름",
+      "riskLevel": "safe" | "caution" | "danger",
+      "note": "해당 조합의 핵심 설명"
     }
   ],
 
@@ -2010,7 +2060,8 @@ ${JSON.stringify(drugDetails, null, 2)}
 1. **내용 풍부화**: 등록된 약물이 적거나 상호작용이 없더라도 'wellnessGuide'와 'recommendations'를 통해 유용한 건강 정보를 충분히 제공하세요.
 2. **영양제 추천 명확화**: 'alternatives'의 'alternative' 필드에는 "비타민C", "오메가3", "마그네슘" 처럼 **핵심 성분명**만 적으세요. 문장으로 쓰지 마세요.
 3. **긍정적 피드백**: 문제가 없는 경우 "관리가 아주 잘 되고 있습니다" 같은 긍정적 멘트를 포함하세요.
-4. JSON 형식으로만 응답하세요.`;
+4. 신규 약 중심 모드일 때는 'newDrugAnalysis'와 'crossInteractions'를 반드시 채우세요.
+5. JSON 형식으로만 응답하세요.`;
 
       let rawText: string;
       let lastError: any;
@@ -3418,7 +3469,7 @@ ${interactions.substring(0, 500)}
       const cal = parseFloat(nutrition?.calories) || 0;
       if (cal > 0) {
         // 1회 권장 칼로리 ~300kcal 기준으로 그램 역산
-        const estGrams = Math.round((300 / cal) * 100 / 10) * 10; // 10g 단위 반올림
+        const estGrams = Math.round(((300 / cal) * 100) / 10) * 10; // 10g 단위 반올림
         baseAmount = Math.max(50, Math.min(estGrams, 400)); // 50~400g 범위 제한
         baseUnit = "g";
       } else {
