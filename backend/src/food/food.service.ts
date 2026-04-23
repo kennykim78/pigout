@@ -2314,12 +2314,13 @@ export class FoodService {
         medicineNames,
         "full",
       );
+      const cacheScore = finalAnalysis.suitabilityScore ?? 75;
       cachePromises.push(
         this.supabaseService
           .saveCachedAnalysis({
             cacheKey,
             foodName: normalizedFoodName,
-            score,
+            score: cacheScore,
             analysis: finalAnalysis.summary || "",
             detailedAnalysis,
             diseases,
