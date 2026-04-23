@@ -1861,7 +1861,11 @@ JSON 출력:
   async analyzeAllDrugInteractions(
     drugDetails: any[],
     userProfile?: { age?: number; gender?: string; diseases?: string[] },
-    context?: { existingDrugNames?: string[]; newDrugNames?: string[] },
+    context?: {
+      existingDrugNames?: string[];
+      newDrugNames?: string[];
+      existingBaselineSummary?: string;
+    },
   ): Promise<{
     overallSafety: "safe" | "caution" | "danger";
     overallScore: number;
@@ -1907,6 +1911,9 @@ JSON 출력:
       );
       const hasDeltaFocus =
         existingDrugNames.length > 0 && newDrugNames.length > 0;
+      const existingBaselineSummary = String(
+        context?.existingBaselineSummary || "",
+      ).trim();
 
       // 환자 정보 추가
       let patientInfo = "";
@@ -1927,6 +1934,15 @@ JSON 출력:
 1) 신규 약 단독 효능/부작용/주의사항
 2) 신규 약과 기존 복용약 각각의 상호작용
 3) 신규 약 추가 시 전체 위험도 변화
+`
+        : "";
+
+      const baselinePrompt = existingBaselineSummary
+        ? `
+**기존 복용약 사전 분석 요약(참고):**
+${existingBaselineSummary}
+
+위 요약을 컨텍스트로 활용하되, 이번 출력은 신규 약 중심 분석을 우선하세요.
 `
         : "";
 
@@ -1965,6 +1981,7 @@ JSON 출력:
 # Input Data
 **복용 중인 약물 목록:** ${drugNames}${patientInfo}
 ${focusPrompt}
+${baselinePrompt}
 
 **약물 정보 (핵심 기능 요약본):**
 ${JSON.stringify(drugDetails, null, 2)}

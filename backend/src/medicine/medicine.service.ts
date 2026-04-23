@@ -1760,6 +1760,7 @@ JSON 형식으로만 응답:
           .filter(Boolean)
           .sort()
           .join(","),
+        analysis_type: "full",
         age: userProfile?.age,
         gender: userProfile?.gender,
         analysis_result: finalResult,
@@ -2235,7 +2236,7 @@ JSON 형식으로만 응답:
         message: "신규/기존 약물 컨텍스트를 준비합니다...",
       });
 
-      const drugDetails = medicines.map((medicine: any) => {
+      const buildDrugDetail = (medicine: any) => {
         let qrData: any = {};
         try {
           qrData = medicine.qr_code_data
@@ -2268,9 +2269,9 @@ JSON 형식으로만 응답:
               "병용 상호작용 정보 부족",
           },
         };
-      });
+      };
 
-      const analyzedMedicineInfo = medicines.map((medicine: any) => {
+      const buildAnalyzedMedicineInfo = (medicine: any) => {
         let qrData: any = {};
         try {
           qrData = medicine.qr_code_data
@@ -2313,13 +2314,119 @@ JSON 형식으로만 응답:
           components: qrData.components || [],
           dataCompleteness: "ai_enhanced" as const,
         };
-      });
+      };
+
+      const drugDetails = medicines.map(buildDrugDetail);
+      const analyzedMedicineInfo = medicines.map(buildAnalyzedMedicineInfo);
 
       sendEvent("stage", {
         stage: 3,
         status: "complete",
         message: `약물 정보 로드 완료`,
       });
+
+      // 3.5단계: 섹션 캐시 번들 재사용 시도
+      const sectionConditions = { ageGroup, gender: genderStr };
+      const cacheOptions = {
+        analysisType,
+        focusMedicineName: focusMedicine,
+      };
+
+      const [
+        cachedSafety,
+        cachedInteractions,
+        cachedGuide,
+        cachedAlternatives,
+        cachedSummary,
+      ] = await Promise.all([
+        this.supabaseService.getMedicineSectionCache(
+          "safety",
+          medicineNamesForCache,
+          {},
+          cacheOptions,
+        ),
+        this.supabaseService.getMedicineSectionCache(
+          "interactions",
+          medicineNamesForCache,
+          {},
+          cacheOptions,
+        ),
+        this.supabaseService.getMedicineSectionCache(
+          "guide",
+          medicineNamesForCache,
+          { ageGroup },
+          cacheOptions,
+        ),
+        this.supabaseService.getMedicineSectionCache(
+          "alternatives",
+          medicineNamesForCache,
+          { ageGroup },
+          cacheOptions,
+        ),
+        this.supabaseService.getMedicineSectionCache(
+          "summary",
+          medicineNamesForCache,
+          sectionConditions,
+          cacheOptions,
+        ),
+      ]);
+
+      const hasSectionBundle =
+        !!cachedSafety &&
+        !!cachedInteractions &&
+        !!cachedGuide &&
+        !!cachedAlternatives &&
+        !!cachedSummary;
+
+      if (hasSectionBundle) {
+        const sectionAnalysis = {
+          overallSafety: cachedSafety.overallSafety,
+          overallScore: cachedSafety.overallScore,
+          scoreReason: cachedSafety.scoreReason,
+          keyInteractions: cachedInteractions.keyInteractions || [],
+          dangerousCombinations: cachedInteractions.dangerousCombinations || [],
+          cautionCombinations: cachedInteractions.cautionCombinations || [],
+          synergisticEffects: cachedInteractions.synergisticEffects || [],
+          actionGuide: cachedGuide.actionGuide || [],
+          alternatives: cachedAlternatives.alternatives || [],
+          actionSummary: cachedSummary.actionSummary,
+          summary: cachedSummary.summary,
+          interactions: [],
+        };
+
+        const finalResultFromSections = {
+          totalMedicines: medicines.length,
+          existingMedicines: resolvedExistingMedicines
+            .map((m) => m?.name)
+            .filter(Boolean),
+          newMedicines: newMedicines.map((m) => m?.name).filter(Boolean),
+          medicines: medicines.map((m, idx) => ({
+            id: m.id,
+            name: m.name,
+            dosage: m.dosage,
+            frequency: m.frequency,
+            analyzedInfo: analyzedMedicineInfo[idx],
+          })),
+          analysis: sectionAnalysis,
+          dataSources: ["Section Global Cache"],
+        };
+
+        sendEvent("stage", {
+          stage: 4,
+          status: "complete",
+          message: "섹션 캐시 재사용으로 분석을 완료했습니다",
+        });
+
+        sendEvent("result", {
+          success: true,
+          fromCache: true,
+          fromSectionCache: true,
+          data: finalResultFromSections,
+        });
+
+        console.log(`[약물 상관관계 스트리밍 분석] 섹션 캐시로 완료`);
+        return;
+      }
 
       // 4단계: 약물 상호작용 AI 분석
       sendEvent("stage", {
@@ -2336,15 +2443,102 @@ JSON 형식으로만 응답:
       }
 
       const geminiClient = new GeminiClient(geminiApiKey);
+      const existingMedicineNames = resolvedExistingMedicines
+        .map((m) => m?.name)
+        .filter(Boolean);
+
+      let existingBaselineAnalysis: any = null;
+
+      if (analysisType === "delta" && existingMedicineNames.length > 0) {
+        const existingOnlyCacheKey = this.buildGlobalMedicineCacheKey(
+          "existing",
+          existingMedicineNames,
+          userProfile,
+        );
+
+        const { data: existingOnlyCached } = await client
+          .from("medicine_analysis_cache")
+          .select("*")
+          .eq("cache_key", existingOnlyCacheKey)
+          .gte(
+            "created_at",
+            new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
+          )
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .single();
+
+        if (existingOnlyCached?.analysis_result?.analysis) {
+          existingBaselineAnalysis =
+            existingOnlyCached.analysis_result.analysis;
+          console.log("[약물 분석 캐시] existing baseline 캐시 적중");
+        } else {
+          const existingDrugDetails =
+            resolvedExistingMedicines.map(buildDrugDetail);
+          if (existingDrugDetails.length > 0) {
+            const generatedExistingBaseline =
+              await geminiClient.analyzeAllDrugInteractions(
+                existingDrugDetails,
+                userProfile,
+                {
+                  existingDrugNames: existingMedicineNames,
+                },
+              );
+
+            existingBaselineAnalysis = generatedExistingBaseline;
+
+            const existingFinalResult = {
+              totalMedicines: resolvedExistingMedicines.length,
+              existingMedicines: existingMedicineNames,
+              newMedicines: [],
+              medicines: resolvedExistingMedicines.map((m) => ({
+                id: m.id,
+                name: m.name,
+                dosage: m.dosage,
+                frequency: m.frequency,
+                analyzedInfo: buildAnalyzedMedicineInfo(m),
+              })),
+              analysis: {
+                ...generatedExistingBaseline,
+                interactions: [],
+              },
+              dataSources: ["Gemini AI 분석"],
+            };
+
+            await client.from("medicine_analysis_cache").insert({
+              cache_key: existingOnlyCacheKey,
+              user_id: userId,
+              medicine_ids: resolvedExistingMedicines
+                .map((m) => m.id)
+                .filter(Boolean)
+                .sort()
+                .join(","),
+              analysis_type: "existing",
+              age: userProfile?.age,
+              gender: userProfile?.gender,
+              analysis_result: existingFinalResult,
+              created_at: new Date().toISOString(),
+            });
+          }
+        }
+      }
+
+      const existingBaselineSummary = existingBaselineAnalysis
+        ? [
+            existingBaselineAnalysis.summary,
+            existingBaselineAnalysis.actionSummary,
+          ]
+            .filter(Boolean)
+            .join("\n")
+        : undefined;
 
       const analysisResult: any = await geminiClient.analyzeAllDrugInteractions(
         drugDetails,
         userProfile,
         {
-          existingDrugNames: resolvedExistingMedicines
-            .map((m) => m?.name)
-            .filter(Boolean),
+          existingDrugNames: existingMedicineNames,
           newDrugNames: newMedicines.map((m) => m?.name).filter(Boolean),
+          existingBaselineSummary,
         },
       );
 
@@ -2395,7 +2589,7 @@ JSON 형식으로만 응답:
       });
 
       sendEvent("stage", {
-        stage: 5,
+        stage: 4,
         status: "complete",
         message: "약물 상호작용 분석 완료",
       });
@@ -2428,7 +2622,6 @@ JSON 형식으로만 응답:
 
       // 🆕 섹션별 글로벌 캐시 저장 (비동기) - 임시 분석은 스킵
       const medicineNames = medicines.map((m) => m.name);
-      const sectionConditions = { ageGroup, gender: genderStr };
       const dataSources = ["식품의약품안전처 e약은요 API", "Gemini AI 분석"];
 
       // 1. 안전도 (약물 조합만)
@@ -2548,6 +2741,7 @@ JSON 형식으로만 응답:
             .filter(Boolean)
             .sort()
             .join(","),
+          analysis_type: analysisType,
           age: userProfile?.age,
           gender: userProfile?.gender,
           analysis_result: finalResult,
