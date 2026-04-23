@@ -2114,6 +2114,7 @@ ${JSON.stringify(drugDetails, null, 2)}
           console.warn(
             "[analyzeAllDrugInteractions] 모든 시도 실패 - 안전 기본 응답 반환",
           );
+          const fallbackNewDrug = newDrugNames[0] || null;
           return {
             overallSafety: "caution" as const,
             overallScore: 70,
@@ -2137,6 +2138,20 @@ ${JSON.stringify(drugDetails, null, 2)}
                   ]
                 : [],
             synergisticEffects: [],
+            ...(fallbackNewDrug
+              ? {
+                  newDrugAnalysis: {
+                    focusDrug: fallbackNewDrug,
+                    efficacy:
+                      "AI 분석 서비스 일시 중단으로 효능 정보를 불러올 수 없습니다. 잠시 후 다시 시도하거나 약사에게 문의하세요.",
+                    sideEffects:
+                      "부작용 정보를 불러올 수 없습니다. 복용 중 이상 반응 발생 시 즉시 전문가와 상담하세요.",
+                    precautions:
+                      "기존 복용약과의 병용 시 이상 반응을 우선 확인하세요. 전문가와 상담 후 복용을 결정하세요.",
+                  },
+                  crossInteractions: [],
+                }
+              : {}),
             summary: `${drugDetails.length}개 약물의 상호작용 분석이 일시적으로 불가능합니다. 안전한 복용을 위해 의사 또는 약사와 상담하시기 바랍니다.`,
             recommendations: [
               "각 약물의 복용 시간을 최소 2시간 이상 간격으로 조절하세요.",

@@ -38,7 +38,8 @@ export class MedicineService {
       .toLowerCase()
       .trim()
       .replace(/\([^)]*\)/g, " ")
-      .replace(/\s+/g, " ");
+      .replace(/\s+/g, " ")
+      .trim(); // 괄호 제거 후 남은 앞뒤 공백 제거
   }
 
   private buildGlobalMedicineCacheKey(
