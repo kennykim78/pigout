@@ -2387,6 +2387,10 @@ JSON 형식으로만 응답:
           dangerousCombinations: cachedInteractions.dangerousCombinations || [],
           cautionCombinations: cachedInteractions.cautionCombinations || [],
           synergisticEffects: cachedInteractions.synergisticEffects || [],
+          newDrugAnalysis: cachedInteractions.newDrugAnalysis || null,
+          crossInteractions: cachedInteractions.crossInteractions || [],
+          wellnessGuide: cachedInteractions.wellnessGuide || [],
+          recommendations: cachedInteractions.recommendations || [],
           actionGuide: cachedGuide.actionGuide || [],
           alternatives: cachedAlternatives.alternatives || [],
           actionSummary: cachedSummary.actionSummary,
@@ -2476,49 +2480,57 @@ JSON 형식으로만 응답:
           const existingDrugDetails =
             resolvedExistingMedicines.map(buildDrugDetail);
           if (existingDrugDetails.length > 0) {
-            const generatedExistingBaseline =
-              await geminiClient.analyzeAllDrugInteractions(
-                existingDrugDetails,
-                userProfile,
-                {
-                  existingDrugNames: existingMedicineNames,
+            try {
+              const generatedExistingBaseline =
+                await geminiClient.analyzeAllDrugInteractions(
+                  existingDrugDetails,
+                  userProfile,
+                  {
+                    existingDrugNames: existingMedicineNames,
+                  },
+                );
+
+              existingBaselineAnalysis = generatedExistingBaseline;
+
+              const existingFinalResult = {
+                totalMedicines: resolvedExistingMedicines.length,
+                existingMedicines: existingMedicineNames,
+                newMedicines: [],
+                medicines: resolvedExistingMedicines.map((m) => ({
+                  id: m.id,
+                  name: m.name,
+                  dosage: m.dosage,
+                  frequency: m.frequency,
+                  analyzedInfo: buildAnalyzedMedicineInfo(m),
+                })),
+                analysis: {
+                  ...generatedExistingBaseline,
+                  interactions: [],
                 },
+                dataSources: ["Gemini AI 분석"],
+              };
+
+              await client.from("medicine_analysis_cache").insert({
+                cache_key: existingOnlyCacheKey,
+                user_id: userId,
+                medicine_ids: resolvedExistingMedicines
+                  .map((m) => m.id)
+                  .filter(Boolean)
+                  .sort()
+                  .join(","),
+                analysis_type: "existing",
+                age: userProfile?.age,
+                gender: userProfile?.gender,
+                analysis_result: existingFinalResult,
+                created_at: new Date().toISOString(),
+              });
+            } catch (baselineError) {
+              console.warn(
+                "[약물 분석 캐시] existing baseline 생성 실패 - 컨텍스트 없이 계속 진행:",
+                baselineError?.message,
               );
-
-            existingBaselineAnalysis = generatedExistingBaseline;
-
-            const existingFinalResult = {
-              totalMedicines: resolvedExistingMedicines.length,
-              existingMedicines: existingMedicineNames,
-              newMedicines: [],
-              medicines: resolvedExistingMedicines.map((m) => ({
-                id: m.id,
-                name: m.name,
-                dosage: m.dosage,
-                frequency: m.frequency,
-                analyzedInfo: buildAnalyzedMedicineInfo(m),
-              })),
-              analysis: {
-                ...generatedExistingBaseline,
-                interactions: [],
-              },
-              dataSources: ["Gemini AI 분석"],
-            };
-
-            await client.from("medicine_analysis_cache").insert({
-              cache_key: existingOnlyCacheKey,
-              user_id: userId,
-              medicine_ids: resolvedExistingMedicines
-                .map((m) => m.id)
-                .filter(Boolean)
-                .sort()
-                .join(","),
-              analysis_type: "existing",
-              age: userProfile?.age,
-              gender: userProfile?.gender,
-              analysis_result: existingFinalResult,
-              created_at: new Date().toISOString(),
-            });
+              // baseline 실패해도 메인 분석은 계속 진행 (existingBaselineAnalysis = null 유지)
+            }
           }
         }
       }
@@ -2645,7 +2657,7 @@ JSON 형식으로만 응답:
           console.warn("[MedicineSectionCache] safety 저장 실패:", e.message),
         );
 
-      // 2. 상호작용 (약물 조합만)
+      // 2. 상호작용 (약물 조합만) - newDrugAnalysis/crossInteractions/wellnessGuide/recommendations 포함
       this.supabaseService
         .saveMedicineSectionCache(
           "interactions",
@@ -2656,6 +2668,10 @@ JSON 형식으로만 응답:
             dangerousCombinations: analysisResult.dangerousCombinations || [],
             cautionCombinations: analysisResult.cautionCombinations || [],
             synergisticEffects: analysisResult.synergisticEffects || [],
+            newDrugAnalysis: analysisResult.newDrugAnalysis || null,
+            crossInteractions: analysisResult.crossInteractions || [],
+            wellnessGuide: analysisResult.wellnessGuide || [],
+            recommendations: analysisResult.recommendations || [],
           },
           dataSources,
           {
