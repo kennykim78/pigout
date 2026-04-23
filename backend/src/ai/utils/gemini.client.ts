@@ -99,6 +99,7 @@ export class GeminiClient {
     model: string,
     parts: any[],
     apiKey?: string,
+    timeoutMs: number = 30000,
   ): Promise<string> {
     // Rate limiting 적용
     await this.throttleRequest();
@@ -107,7 +108,7 @@ export class GeminiClient {
     if (!key) throw new Error("GEMINI_API_KEY not set");
     const url = `${this.getBaseUrl()}/models/${model}:generateContent?key=${key}`;
     const body = { contents: [{ parts }] };
-    const resp = await axios.post(url, body, { timeout: 30000 });
+    const resp = await axios.post(url, body, { timeout: timeoutMs });
     const data: GenerateContentResponse = resp.data;
     const text =
       data.candidates?.[0]?.content?.parts
@@ -2083,26 +2084,30 @@ ${JSON.stringify(drugDetails, null, 2)}
       let rawText: string;
       let lastError: any;
 
-      // 🔄 재시도 로직: 503/429 에러 시 최대 3회 재시도 (지수 백오프)
+      // 🔄 재시도 로직: 503/429/타임아웃 에러 시 최대 3회 재시도 (지수 백오프)
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           console.log(`[analyzeAllDrugInteractions] 시도 ${attempt}/3`);
+          // 약물 상호작용 분석은 프롬프트가 크므로 120초 타임아웃 사용
           rawText = await this.callWithRestApi("gemini-2.5-flash", [
             { text: prompt },
-          ]);
+          ], undefined, 120000);
           break; // 성공 시 루프 종료
         } catch (apiError: any) {
           lastError = apiError;
           const status = apiError.response?.status || apiError.status;
+          const isTimeout =
+            apiError.code === "ECONNABORTED" ||
+            (apiError.message || "").includes("timeout");
           console.error(
             `[analyzeAllDrugInteractions] 시도 ${attempt} 실패:`,
             status,
             apiError.message,
           );
 
-          // 503 (Service Unavailable) 또는 429 (Rate Limit) 에러 시 재시도
-          if ((status === 503 || status === 429) && attempt < 3) {
-            const waitTime = Math.pow(2, attempt) * 1000; // 2초, 4초, 8초
+          // 503/429/타임아웃 에러 시 재시도
+          if ((status === 503 || status === 429 || isTimeout) && attempt < 3) {
+            const waitTime = Math.pow(2, attempt) * 1000; // 2초, 4초
             console.warn(
               `[analyzeAllDrugInteractions] ${waitTime}ms 대기 후 재시도...`,
             );
