@@ -653,6 +653,91 @@ export class SupabaseService {
   }
 
   /**
+   * 약물 섹션 캐시 배치 조회 (단일 쿼리)
+   */
+  async getMedicineSectionCacheBatch(
+    requests: Array<{
+      sectionType: string;
+      medicineNames: string[];
+      conditions: {
+        ageGroup?: string;
+        gender?: string;
+      };
+    }>,
+    cacheOptions?: {
+      analysisType?: "single" | "delta" | "full" | "existing";
+      focusMedicineName?: string;
+    },
+  ): Promise<Record<string, any | null>> {
+    const result: Record<string, any | null> = {};
+
+    try {
+      if (!requests || requests.length === 0) {
+        return result;
+      }
+
+      const keyMeta = requests.map((request) => {
+        const cacheKey = this.generateMedicineSectionCacheKey(
+          request.sectionType,
+          request.medicineNames,
+          request.conditions,
+          cacheOptions,
+        );
+        return {
+          sectionType: request.sectionType,
+          cacheKey,
+        };
+      });
+
+      const cacheKeys = keyMeta.map((item) => item.cacheKey);
+
+      const { data, error } = await this.supabase
+        .from("section_cache")
+        .select("id, cache_key, hit_count, section_data")
+        .in("cache_key", cacheKeys)
+        .gt("expires_at", new Date().toISOString());
+
+      if (error || !data) {
+        keyMeta.forEach((item) => {
+          result[item.sectionType] = null;
+        });
+        return result;
+      }
+
+      const cacheByKey = new Map<string, any>();
+      data.forEach((row: any) => cacheByKey.set(row.cache_key, row));
+
+      keyMeta.forEach((item) => {
+        const row = cacheByKey.get(item.cacheKey);
+        result[item.sectionType] = row?.section_data || null;
+
+        if (row?.id) {
+          this.supabase
+            .from("section_cache")
+            .update({
+              hit_count: (row.hit_count || 0) + 1,
+              last_hit_at: new Date().toISOString(),
+            })
+            .eq("id", row.id)
+            .then(() =>
+              console.log(
+                `[MedicineSectionCache] ✅ 배치 캐시 히트: ${item.sectionType}`,
+              ),
+            );
+        }
+      });
+
+      return result;
+    } catch (error) {
+      console.warn(`[MedicineSectionCache] 배치 조회 실패:`, error.message);
+      requests?.forEach((request) => {
+        result[request.sectionType] = null;
+      });
+      return result;
+    }
+  }
+
+  /**
    * 약물 섹션별 캐시 저장 (90일 만료)
    */
   async saveMedicineSectionCache(

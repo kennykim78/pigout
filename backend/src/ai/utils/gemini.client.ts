@@ -1947,6 +1947,21 @@ ${existingBaselineSummary}
 `
         : "";
 
+      const compactDrugDetails = hasDeltaFocus
+        ? drugDetails.map((detail) => {
+            const isNewDrug = newDrugNames.includes(detail?.name);
+            if (isNewDrug) {
+              return detail;
+            }
+            return {
+              name: detail?.name,
+              dosage: detail?.dosage,
+              frequency: detail?.frequency,
+              summary: "기존 복용약",
+            };
+          })
+        : drugDetails;
+
       const prompt = `# Role Definition
 당신은 약물 상호작용 분석에 특화된 의료 정보 AI입니다.
 
@@ -1985,7 +2000,7 @@ ${focusPrompt}
 ${baselinePrompt}
 
 **약물 정보 (핵심 기능 요약본):**
-${JSON.stringify(drugDetails, null, 2)}
+${JSON.stringify(compactDrugDetails, null, 2)}
 
 ---
 
@@ -2089,9 +2104,12 @@ ${JSON.stringify(drugDetails, null, 2)}
         try {
           console.log(`[analyzeAllDrugInteractions] 시도 ${attempt}/3`);
           // 약물 상호작용 분석은 프롬프트가 크므로 120초 타임아웃 사용
-          rawText = await this.callWithRestApi("gemini-2.5-flash", [
-            { text: prompt },
-          ], undefined, 120000);
+          rawText = await this.callWithRestApi(
+            "gemini-2.5-flash",
+            [{ text: prompt }],
+            undefined,
+            120000,
+          );
           break; // 성공 시 루프 종료
         } catch (apiError: any) {
           lastError = apiError;

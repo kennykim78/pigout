@@ -1582,62 +1582,23 @@ JSON 형식으로만 응답:
         frequency: medicine.frequency || "1일 권장 횟수",
         summary: {
           efficacy:
-            aiInfo.efficacy ||
-            qrData.efcyQesitm?.substring(0, 150) ||
-            "정보 없음",
+            String(aiInfo.efficacy || qrData.efcyQesitm || "")
+              .replace(/\s+/g, " ")
+              .trim()
+              .substring(0, 60) || "정보 없음",
           precautions:
-            aiInfo.precautions ||
-            qrData.atpnWarnQesitm?.substring(0, 150) ||
-            qrData.atpnQesitm?.substring(0, 150) ||
-            "주의사항 확인 필요",
+            String(
+              aiInfo.precautions || qrData.atpnWarnQesitm || qrData.atpnQesitm || "",
+            )
+              .replace(/\s+/g, " ")
+              .trim()
+              .substring(0, 60) || "주의사항 확인 필요",
           interactions:
-            aiInfo.interactions ||
-            qrData.intrcQesitm?.substring(0, 150) ||
-            "병용 상호작용 정보 부족",
+            String(aiInfo.interactions || qrData.intrcQesitm || "")
+              .replace(/\s+/g, " ")
+              .trim()
+              .substring(0, 60) || "병용 상호작용 정보 부족",
         },
-      };
-    });
-
-    const analyzedMedicineInfo = medicines.map((medicine: any) => {
-      let qrData: any = {};
-      try {
-        qrData = medicine.qr_code_data ? JSON.parse(medicine.qr_code_data) : {};
-      } catch (e) {
-        // 무시
-      }
-
-      const aiInfo =
-        qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
-
-      return {
-        name: medicine.name,
-        efficacy:
-          aiInfo.efficacy ||
-          qrData.efcyQesitm?.substring(0, 200) ||
-          "정보 없음",
-        usage:
-          aiInfo.usage ||
-          qrData.useMethodQesitm?.substring(0, 100) ||
-          "정보 없음",
-        sideEffects:
-          aiInfo.sideEffects ||
-          qrData.seQesitm?.substring(0, 100) ||
-          "정보 없음",
-        precautions:
-          aiInfo.precautions ||
-          qrData.atpnWarnQesitm?.substring(0, 100) ||
-          qrData.atpnQesitm?.substring(0, 100) ||
-          "정보 없음",
-        interactions:
-          aiInfo.interactions ||
-          qrData.intrcQesitm?.substring(0, 100) ||
-          "정보 없음",
-        storageMethod:
-          aiInfo.storageMethod ||
-          qrData.depositMethodQesitm?.substring(0, 50) ||
-          "보관법 정보 없음",
-        components: qrData.components || [],
-        dataCompleteness: "ai_enhanced" as const,
       };
     });
 
@@ -1731,13 +1692,9 @@ JSON 형식으로만 응답:
     const finalResult = {
       success: true,
       totalMedicines: medicines.length,
-      medicines: medicines.map((m, idx) => ({
+      medicines: medicines.map((m) => ({
         id: m.id,
         name: m.name,
-        dosage: m.dosage,
-        frequency: m.frequency,
-        // 🆕 AI 분석 약품 정보 추가
-        analyzedInfo: analyzedMedicineInfo[idx],
       })),
       analysis: {
         ...analysisResult,
@@ -2256,69 +2213,30 @@ JSON 형식으로만 응답:
           frequency: medicine.frequency || "1일 권장 횟수",
           summary: {
             efficacy:
-              aiInfo.efficacy ||
-              qrData.efcyQesitm?.substring(0, 150) ||
-              "정보 없음",
+              String(aiInfo.efficacy || qrData.efcyQesitm || "")
+                .replace(/\s+/g, " ")
+                .trim()
+                .substring(0, 60) || "정보 없음",
             precautions:
-              aiInfo.precautions ||
-              qrData.atpnWarnQesitm?.substring(0, 150) ||
-              qrData.atpnQesitm?.substring(0, 150) ||
-              "주의사항 확인 필요",
+              String(
+                aiInfo.precautions ||
+                  qrData.atpnWarnQesitm ||
+                  qrData.atpnQesitm ||
+                  "",
+              )
+                .replace(/\s+/g, " ")
+                .trim()
+                .substring(0, 60) || "주의사항 확인 필요",
             interactions:
-              aiInfo.interactions ||
-              qrData.intrcQesitm?.substring(0, 150) ||
-              "병용 상호작용 정보 부족",
+              String(aiInfo.interactions || qrData.intrcQesitm || "")
+                .replace(/\s+/g, " ")
+                .trim()
+                .substring(0, 60) || "병용 상호작용 정보 부족",
           },
         };
       };
 
-      const buildAnalyzedMedicineInfo = (medicine: any) => {
-        let qrData: any = {};
-        try {
-          qrData = medicine.qr_code_data
-            ? JSON.parse(medicine.qr_code_data)
-            : {};
-        } catch (e) {
-          // 무시
-        }
-
-        const aiInfo =
-          qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
-
-        return {
-          name: medicine.name,
-          efficacy:
-            aiInfo.efficacy ||
-            qrData.efcyQesitm?.substring(0, 200) ||
-            "정보 없음",
-          usage:
-            aiInfo.usage ||
-            qrData.useMethodQesitm?.substring(0, 100) ||
-            "정보 없음",
-          sideEffects:
-            aiInfo.sideEffects ||
-            qrData.seQesitm?.substring(0, 100) ||
-            "정보 없음",
-          precautions:
-            aiInfo.precautions ||
-            qrData.atpnWarnQesitm?.substring(0, 100) ||
-            qrData.atpnQesitm?.substring(0, 100) ||
-            "정보 없음",
-          interactions:
-            aiInfo.interactions ||
-            qrData.intrcQesitm?.substring(0, 100) ||
-            "정보 없음",
-          storageMethod:
-            aiInfo.storageMethod ||
-            qrData.depositMethodQesitm?.substring(0, 50) ||
-            "보관법 정보 없음",
-          components: qrData.components || [],
-          dataCompleteness: "ai_enhanced" as const,
-        };
-      };
-
       const drugDetails = medicines.map(buildDrugDetail);
-      const analyzedMedicineInfo = medicines.map(buildAnalyzedMedicineInfo);
 
       sendEvent("stage", {
         stage: 3,
@@ -2333,44 +2251,42 @@ JSON 형식으로만 응답:
         focusMedicineName: focusMedicine,
       };
 
-      const [
-        cachedSafety,
-        cachedInteractions,
-        cachedGuide,
-        cachedAlternatives,
-        cachedSummary,
-      ] = await Promise.all([
-        this.supabaseService.getMedicineSectionCache(
-          "safety",
-          medicineNamesForCache,
-          {},
-          cacheOptions,
-        ),
-        this.supabaseService.getMedicineSectionCache(
-          "interactions",
-          medicineNamesForCache,
-          {},
-          cacheOptions,
-        ),
-        this.supabaseService.getMedicineSectionCache(
-          "guide",
-          medicineNamesForCache,
-          { ageGroup },
-          cacheOptions,
-        ),
-        this.supabaseService.getMedicineSectionCache(
-          "alternatives",
-          medicineNamesForCache,
-          { ageGroup },
-          cacheOptions,
-        ),
-        this.supabaseService.getMedicineSectionCache(
-          "summary",
-          medicineNamesForCache,
-          sectionConditions,
-          cacheOptions,
-        ),
-      ]);
+      const sectionCacheMap = await this.supabaseService.getMedicineSectionCacheBatch(
+        [
+          {
+            sectionType: "safety",
+            medicineNames: medicineNamesForCache,
+            conditions: {},
+          },
+          {
+            sectionType: "interactions",
+            medicineNames: medicineNamesForCache,
+            conditions: {},
+          },
+          {
+            sectionType: "guide",
+            medicineNames: medicineNamesForCache,
+            conditions: { ageGroup },
+          },
+          {
+            sectionType: "alternatives",
+            medicineNames: medicineNamesForCache,
+            conditions: { ageGroup },
+          },
+          {
+            sectionType: "summary",
+            medicineNames: medicineNamesForCache,
+            conditions: sectionConditions,
+          },
+        ],
+        cacheOptions,
+      );
+
+      const cachedSafety = sectionCacheMap["safety"];
+      const cachedInteractions = sectionCacheMap["interactions"];
+      const cachedGuide = sectionCacheMap["guide"];
+      const cachedAlternatives = sectionCacheMap["alternatives"];
+      const cachedSummary = sectionCacheMap["summary"];
 
       const hasSectionBundle =
         !!cachedSafety &&
@@ -2405,12 +2321,9 @@ JSON 형식으로만 응답:
             .map((m) => m?.name)
             .filter(Boolean),
           newMedicines: newMedicines.map((m) => m?.name).filter(Boolean),
-          medicines: medicines.map((m, idx) => ({
+          medicines: medicines.map((m) => ({
             id: m.id,
             name: m.name,
-            dosage: m.dosage,
-            frequency: m.frequency,
-            analyzedInfo: analyzedMedicineInfo[idx],
           })),
           analysis: sectionAnalysis,
           dataSources: ["Section Global Cache"],
@@ -2500,9 +2413,6 @@ JSON 형식으로만 응답:
                 medicines: resolvedExistingMedicines.map((m) => ({
                   id: m.id,
                   name: m.name,
-                  dosage: m.dosage,
-                  frequency: m.frequency,
-                  analyzedInfo: buildAnalyzedMedicineInfo(m),
                 })),
                 analysis: {
                   ...generatedExistingBaseline,
@@ -2614,12 +2524,9 @@ JSON 형식으로만 응답:
           .map((m) => m?.name)
           .filter(Boolean),
         newMedicines: newMedicines.map((m) => m?.name).filter(Boolean),
-        medicines: medicines.map((m, idx) => ({
+        medicines: medicines.map((m) => ({
           id: m.id,
           name: m.name,
-          dosage: m.dosage,
-          frequency: m.frequency,
-          analyzedInfo: analyzedMedicineInfo[idx],
         })),
         analysis: {
           ...analysisResult,

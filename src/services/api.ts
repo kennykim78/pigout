@@ -276,11 +276,38 @@ export const searchUnified = async (keyword: string, limit?: number) => {
   }
 };
 
+// 약물 목록 요청 캐시 (짧은 페이지 이동 구간 중복 요청 방지)
+let medicineListCache: {
+  activeOnly: boolean;
+  data: any;
+  timestamp: number;
+} | null = null;
+const MEDICINE_LIST_CACHE_TTL = 30_000;
+
+export const invalidateMedicineCache = () => {
+  medicineListCache = null;
+};
+
 // 내 약 목록 조회
 export const getMyMedicines = async (activeOnly: boolean = true) => {
+  if (
+    medicineListCache &&
+    medicineListCache.activeOnly === activeOnly &&
+    Date.now() - medicineListCache.timestamp < MEDICINE_LIST_CACHE_TTL
+  ) {
+    return medicineListCache.data;
+  }
+
   const response = await apiClient.get("/medicine/my-list", {
     params: { active: activeOnly },
   });
+
+  medicineListCache = {
+    activeOnly,
+    data: response.data,
+    timestamp: Date.now(),
+  };
+
   return response.data;
 };
 
@@ -318,12 +345,14 @@ export const analyzeQuickMedicineCompatibility = async (
 // 약 기록 수정
 export const updateMedicine = async (id: string, updates: any) => {
   const response = await apiClient.patch(`/medicine/${id}`, updates);
+  invalidateMedicineCache();
   return response.data;
 };
 
 // 약 기록 삭제
 export const deleteMedicine = async (id: string) => {
   const response = await apiClient.delete(`/medicine/${id}`);
+  invalidateMedicineCache();
   return response.data;
 };
 
@@ -343,6 +372,7 @@ export const addMedicine = async (medicineData: {
   isHealthFood?: boolean;
 }) => {
   const response = await apiClient.post("/medicine/add", medicineData);
+  invalidateMedicineCache();
   return response.data;
 };
 
