@@ -365,6 +365,7 @@ const MedicineAnalysis = () => {
                 med.apiMatch?.itemName ||
                 med.itemName ||
                 med.item_name ||
+                med.name ||
                 med.detectedName;
               return (
                 <div

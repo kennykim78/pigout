@@ -100,6 +100,11 @@ export class GeminiClient {
     parts: any[],
     apiKey?: string,
     timeoutMs: number = 30000,
+    generationConfig?: {
+      responseMimeType?: string;
+      temperature?: number;
+      maxOutputTokens?: number;
+    },
   ): Promise<string> {
     // Rate limiting 적용
     await this.throttleRequest();
@@ -107,7 +112,10 @@ export class GeminiClient {
     const key = apiKey || this.getCurrentApiKey();
     if (!key) throw new Error("GEMINI_API_KEY not set");
     const url = `${this.getBaseUrl()}/models/${model}:generateContent?key=${key}`;
-    const body = { contents: [{ parts }] };
+    const body = {
+      contents: [{ parts }],
+      ...(generationConfig ? { generationConfig } : {}),
+    };
     const resp = await axios.post(url, body, { timeout: timeoutMs });
     const data: GenerateContentResponse = resp.data;
     const text =
@@ -1918,31 +1926,18 @@ JSON 출력:
       let patientInfo = "";
       if (userProfile && userProfile.age && userProfile.gender) {
         const genderKo = userProfile.gender === "male" ? "남성" : "여성";
-        patientInfo = `\n\n**환자 정보:**\n- 나이: ${userProfile.age}세\n- 성별: ${genderKo}\n`;
+        patientInfo = `환자:${userProfile.age}세 ${genderKo}`;
       }
       if (userProfile?.diseases && userProfile.diseases.length > 0) {
-        patientInfo += `- 기저질환: ${userProfile.diseases.join(", ")}\n`;
+        patientInfo += `${patientInfo ? " | " : ""}질환:${userProfile.diseases.join(",")}`;
       }
 
       const focusPrompt = hasDeltaFocus
-        ? `
-**현재 복용 중인 기존 약:** ${existingDrugNames.join(", ")}
-**신규 추가 약:** ${newDrugNames.join(", ")}
-
-중요: 신규 약 중심 분석 모드입니다. 아래 항목을 반드시 포함하세요.
-1) 신규 약 단독 효능/부작용/주의사항
-2) 신규 약과 기존 복용약 각각의 상호작용
-3) 신규 약 추가 시 전체 위험도 변화
-`
+        ? `delta모드 기존약:${existingDrugNames.join(",")} 신규약:${newDrugNames.join(",")} 신규약 중심으로 newDrugAnalysis,crossInteractions를 반드시 포함.`
         : "";
 
       const baselinePrompt = existingBaselineSummary
-        ? `
-**기존 복용약 사전 분석 요약(참고):**
-${existingBaselineSummary}
-
-위 요약을 컨텍스트로 활용하되, 이번 출력은 신규 약 중심 분석을 우선하세요.
-`
+        ? `기존약요약:${existingBaselineSummary}`
         : "";
 
       const compactDrugDetails = hasDeltaFocus
@@ -1953,40 +1948,47 @@ ${existingBaselineSummary}
             }
             return {
               name: detail?.name,
-              dosage: detail?.dosage,
-              frequency: detail?.frequency,
+              meta: detail?.meta,
               summary: "기존 복용약",
             };
           })
         : drugDetails;
 
-      const prompt = `# Role Definition
-당신은 약물 상호작용 분석에 특화된 의료 정보 AI입니다.
+      const promptDrugPayload = compactDrugDetails.map((detail) => {
+        if (detail?.summary === "기존 복용약") {
+          return {
+            n: detail?.name,
+            b: detail?.meta?.baseName,
+            c: detail?.meta?.classTags || [],
+            r: detail?.meta?.riskTags || [],
+            t: "existing",
+          };
+        }
 
-다음 조건을 반드시 지켜서 분석하세요:
-1. 과도한 의학적 단정이나 진단은 하지 않습니다.
-2. 실제 사용자가 행동에 참고할 수 있는 정보 위주로 작성합니다.
-3. 복잡한 설명은 피하고, 각 항목은 1~2문장으로 간결하게 작성합니다.
-4. 모든 분석은 약물 간 상호작용을 중심으로 하되, 생활 속 조정 방법을 포함합니다.
+        return {
+          n: detail?.name,
+          b: detail?.meta?.baseName,
+          c: detail?.meta?.classTags || [],
+          r: detail?.meta?.riskTags || [],
+          d: detail?.dosage,
+          f: detail?.frequency,
+          e: detail?.summary?.efficacy,
+          p: detail?.summary?.precautions,
+          i: detail?.summary?.interactions,
+        };
+      });
 
----
+      const prompt = `약물 상호작용 분석 AI입니다. 진단처럼 단정하지 말고, 사용자가 바로 이해할 수 있게 1~2문장씩 간결하게 작성하세요.
 
-# 분석 관점
-약리(흡수·대사·배설 충돌) / 생활(복용 시간·횟수 조정) / 리스크(완전 중단보다 조정 우선) 3가지 관점으로 분석.
-
----
-
-# Input Data
-**복용 중인 약물 목록:** ${drugNames}${patientInfo}
+분석관점: 약리 충돌, 복용 시간/횟수 조정, 리스크 최소화.
+입력약물:${drugNames}${patientInfo ? ` | ${patientInfo}` : ""}
 ${focusPrompt}
 ${baselinePrompt}
 
-**약물 정보 (핵심 기능 요약본):**
-${JSON.stringify(compactDrugDetails, null, 2)}
+약물데이터 스키마: n=이름, b=기준명, c=분류태그[], r=주의태그[], d=용량, f=복용횟수, e=효능, p=주의사항, i=상호작용, t=기존복용약.
+약물데이터:${JSON.stringify(promptDrugPayload)}
 
----
-
-# Output Format (정확히 이 형식으로 작성)
+아래 JSON 형식으로만 응답하세요.
 
 {
   "overallSafety": "safe" | "caution" | "danger",
@@ -2034,13 +2036,8 @@ ${JSON.stringify(compactDrugDetails, null, 2)}
   "summary": "전체 약물 복용에 대한 종합 평가 (2-3문장)"
 }
 
----
 
-# 중요 규칙
-1. 상호작용이 없어도 actionGuide와 foodGuide를 통해 유용한 건강 정보를 제공하세요.
-2. 문제가 없는 경우 "관리가 아주 잘 되고 있습니다" 같은 긍정적 멘트를 포함하세요.
-3. 신규 약 중심 모드일 때는 'newDrugAnalysis'와 'crossInteractions'를 반드시 채우세요.
-4. JSON 형식으로만 응답하세요.`;
+규칙: 상호작용이 없어도 actionGuide와 foodGuide는 채우고, 문제가 없으면 긍정 멘트를 포함하세요. delta모드면 newDrugAnalysis와 crossInteractions를 반드시 채우세요.`;
 
       let rawText: string;
       let lastError: any;
@@ -2055,6 +2052,11 @@ ${JSON.stringify(compactDrugDetails, null, 2)}
             [{ text: prompt }],
             undefined,
             120000,
+            {
+              responseMimeType: "application/json",
+              temperature: 0.2,
+              maxOutputTokens: 900,
+            },
           );
           break; // 성공 시 루프 종료
         } catch (apiError: any) {

@@ -42,6 +42,153 @@ export class MedicineService {
       .trim(); // 괄호 제거 후 남은 앞뒤 공백 제거
   }
 
+  private compactMedicineText(
+    value: any,
+    fallback: string,
+    maxLength: number = 40,
+  ): string {
+    return (
+      String(value || "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .substring(0, maxLength) || fallback
+    );
+  }
+
+  private buildMedicineBaseName(medicine: any, qrData: any): string {
+    return (
+      String(qrData.itemName || medicine.name || "")
+        .replace(/\([^)]*\)/g, " ")
+        .replace(/\b\d+(?:\.\d+)?\s*(mg|mcg|g|ml|iu)\b/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim() || String(medicine.name || "").trim()
+    );
+  }
+
+  private extractKeywordTags(
+    source: string,
+    tagMap: Record<string, string>,
+  ): string[] {
+    const normalized = String(source || "").toLowerCase();
+    return Array.from(
+      new Set(
+        Object.entries(tagMap)
+          .filter(([keyword]) => normalized.includes(keyword))
+          .map(([, tag]) => tag),
+      ),
+    ).slice(0, 4);
+  }
+
+  private buildMedicineClassTags(
+    medicine: any,
+    qrData: any,
+    aiInfo: any,
+  ): string[] {
+    const classSource = [
+      medicine.drug_class,
+      aiInfo.efficacy,
+      qrData.efcyQesitm,
+      qrData.useMethodQesitm,
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    const explicitClass = String(medicine.drug_class || "").trim();
+    const inferredTags = this.extractKeywordTags(classSource, {
+      혈압: "혈압약",
+      고혈압: "혈압약",
+      협심증: "심혈관",
+      콜레스테롤: "지질약",
+      고지혈증: "지질약",
+      당뇨: "당뇨약",
+      혈당: "당뇨약",
+      통증: "진통",
+      소염: "소염",
+      염증: "소염",
+      위산: "위장약",
+      위장: "위장약",
+      위궤양: "위장약",
+      알레르기: "항히스타민",
+      항생: "항생제",
+      감염: "항생제",
+      수면: "수면",
+      불안: "정신신경",
+    });
+
+    return Array.from(
+      new Set([explicitClass, ...inferredTags].filter(Boolean)),
+    ).slice(0, 4);
+  }
+
+  private buildMedicineRiskTags(qrData: any, aiInfo: any): string[] {
+    const riskSource = [
+      aiInfo.precautions,
+      aiInfo.interactions,
+      qrData.atpnWarnQesitm,
+      qrData.atpnQesitm,
+      qrData.intrcQesitm,
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    return this.extractKeywordTags(riskSource, {
+      자몽: "자몽주의",
+      알코올: "알코올주의",
+      술: "알코올주의",
+      출혈: "출혈주의",
+      졸음: "졸림주의",
+      졸리: "졸림주의",
+      어지러: "어지럼주의",
+      위장: "위장주의",
+      신장: "신장주의",
+      간: "간주의",
+      칼륨: "고칼륨주의",
+      카페인: "카페인주의",
+      항응고: "항응고주의",
+      임신: "임신주의",
+    });
+  }
+
+  private buildDrugDetail(medicine: any) {
+    let qrData: any = {};
+    try {
+      qrData = medicine.qr_code_data ? JSON.parse(medicine.qr_code_data) : {};
+    } catch (e) {
+      // 무시
+    }
+
+    const aiInfo =
+      qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
+    const baseName = this.buildMedicineBaseName(medicine, qrData);
+    const classTags = this.buildMedicineClassTags(medicine, qrData, aiInfo);
+    const riskTags = this.buildMedicineRiskTags(qrData, aiInfo);
+
+    return {
+      name: medicine.name,
+      dosage: medicine.dosage || "1회 분량",
+      frequency: medicine.frequency || "1일 권장 횟수",
+      meta: {
+        baseName,
+        classTags,
+        riskTags,
+      },
+      summary: {
+        efficacy: this.compactMedicineText(
+          aiInfo.efficacy || qrData.efcyQesitm,
+          "정보 없음",
+        ),
+        precautions: this.compactMedicineText(
+          aiInfo.precautions || qrData.atpnWarnQesitm || qrData.atpnQesitm,
+          "주의사항 확인 필요",
+        ),
+        interactions: this.compactMedicineText(
+          aiInfo.interactions || qrData.intrcQesitm,
+          "병용 상호작용 정보 부족",
+        ),
+      },
+    };
+  }
+
   private buildGlobalMedicineCacheKey(
     analysisType: "full" | "single" | "existing" | "delta",
     medicineNames: string[],
@@ -1564,46 +1711,9 @@ JSON 형식으로만 응답:
 
     // 2단계: 각 약물의 요약 정보 추출 (DB 데이터 즉시 재사용)
     console.log(`[약물 상관관계 분석] 2단계: DB 요약 데이터 로드...`);
-    const drugDetails = medicines.map((medicine: any) => {
-      let qrData: any = {};
-      try {
-        qrData = medicine.qr_code_data ? JSON.parse(medicine.qr_code_data) : {};
-      } catch (e) {
-        // 무시
-      }
-
-      // 백그라운드에서 요약된 데이터 추출
-      const aiInfo =
-        qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
-
-      return {
-        name: medicine.name,
-        dosage: medicine.dosage || "1회 분량",
-        frequency: medicine.frequency || "1일 권장 횟수",
-        summary: {
-          efficacy:
-            String(aiInfo.efficacy || qrData.efcyQesitm || "")
-              .replace(/\s+/g, " ")
-              .trim()
-              .substring(0, 60) || "정보 없음",
-          precautions:
-            String(
-              aiInfo.precautions ||
-                qrData.atpnWarnQesitm ||
-                qrData.atpnQesitm ||
-                "",
-            )
-              .replace(/\s+/g, " ")
-              .trim()
-              .substring(0, 60) || "주의사항 확인 필요",
-          interactions:
-            String(aiInfo.interactions || qrData.intrcQesitm || "")
-              .replace(/\s+/g, " ")
-              .trim()
-              .substring(0, 60) || "병용 상호작용 정보 부족",
-        },
-      };
-    });
+    const drugDetails = medicines.map((medicine: any) =>
+      this.buildDrugDetail(medicine),
+    );
 
     console.log(`[약물 상관관계 분석] 3단계: 약물 상호작용 AI 단일 분석...`);
 
@@ -2153,49 +2263,9 @@ JSON 형식으로만 응답:
         message: "신규/기존 약물 컨텍스트를 준비합니다...",
       });
 
-      const buildDrugDetail = (medicine: any) => {
-        let qrData: any = {};
-        try {
-          qrData = medicine.qr_code_data
-            ? JSON.parse(medicine.qr_code_data)
-            : {};
-        } catch (e) {
-          // 무시
-        }
-
-        const aiInfo =
-          qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
-
-        return {
-          name: medicine.name,
-          dosage: medicine.dosage || "1회 분량",
-          frequency: medicine.frequency || "1일 권장 횟수",
-          summary: {
-            efficacy:
-              String(aiInfo.efficacy || qrData.efcyQesitm || "")
-                .replace(/\s+/g, " ")
-                .trim()
-                .substring(0, 60) || "정보 없음",
-            precautions:
-              String(
-                aiInfo.precautions ||
-                  qrData.atpnWarnQesitm ||
-                  qrData.atpnQesitm ||
-                  "",
-              )
-                .replace(/\s+/g, " ")
-                .trim()
-                .substring(0, 60) || "주의사항 확인 필요",
-            interactions:
-              String(aiInfo.interactions || qrData.intrcQesitm || "")
-                .replace(/\s+/g, " ")
-                .trim()
-                .substring(0, 60) || "병용 상호작용 정보 부족",
-          },
-        };
-      };
-
-      const drugDetails = medicines.map(buildDrugDetail);
+      const drugDetails = medicines.map((medicine: any) =>
+        this.buildDrugDetail(medicine),
+      );
 
       sendEvent("stage", {
         stage: 3,
@@ -2341,8 +2411,12 @@ JSON 형식으로만 응답:
         // 캐시 미스 시 추가 AI 호출 없이 baseline=null로 계속 진행
       }
 
-      const existingBaselineSummary =
-        existingBaselineAnalysis?.summary || undefined;
+      const existingBaselineSummary = existingBaselineAnalysis?.summary
+        ? String(existingBaselineAnalysis.summary)
+            .replace(/\s+/g, " ")
+            .trim()
+            .substring(0, 120)
+        : undefined;
 
       const analysisResult: any = await geminiClient.analyzeAllDrugInteractions(
         drugDetails,
