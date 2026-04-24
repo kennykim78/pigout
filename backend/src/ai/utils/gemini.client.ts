@@ -169,7 +169,10 @@ export class GeminiClient {
       }
     }
 
-    console.error("[Gemini] JSON 객체를 찾을 수 없음:", cleaned.substring(0, 300));
+    console.error(
+      "[Gemini] JSON 객체를 찾을 수 없음:",
+      cleaned.substring(0, 300),
+    );
     throw new Error("No JSON object found in model response");
   }
 
@@ -1889,6 +1892,77 @@ JSON 출력:
   }
 
   /**
+   * AI 단축 키 응답을 프론트엔드용 전체 키로 복원 + icon 추가
+   * AI가 단축 키로 응답하면 이 함수로 확장한다.
+   */
+  private expandInteractionResult(raw: any, firstNewDrug: string | null) {
+    const kiIconMap: Record<string, string> = {
+      danger: "❗",
+      caution: "⚠️",
+      absorption: "🔄",
+      metabolism: "🔄",
+    };
+    const agIconMap: Record<string, string> = {
+      timing: "⏰",
+      avoid: "🚫",
+      dosage: "👍",
+    };
+    const naRaw = raw.na ?? raw.newDrugAnalysis;
+    const fgRaw = raw.fg ?? raw.foodGuide;
+    return {
+      overallSafety: (raw.os ?? raw.overallSafety ?? "caution") as
+        | "safe"
+        | "caution"
+        | "danger",
+      overallScore: raw.sc ?? raw.overallScore ?? 70,
+      scoreReason: raw.sr ?? raw.scoreReason,
+      keyInteractions: (raw.ki ?? raw.keyInteractions ?? []).map((k: any) => {
+        const type = k.t ?? k.type ?? "caution";
+        return {
+          type,
+          drugs: k.dr ?? k.drugs ?? [],
+          description: k.de ?? k.description ?? "",
+          icon: kiIconMap[type] ?? "⚠️",
+        };
+      }),
+      newDrugAnalysis: naRaw
+        ? {
+            focusDrug: naRaw.fd ?? naRaw.focusDrug ?? "",
+            efficacy: naRaw.ef ?? naRaw.efficacy ?? "",
+            sideEffects: naRaw.se ?? naRaw.sideEffects ?? "",
+            precautions: naRaw.pr ?? naRaw.precautions ?? "",
+          }
+        : undefined,
+      crossInteractions: (raw.ci ?? raw.crossInteractions ?? []).map(
+        (c: any) => ({
+          newDrug: c.nd ?? c.newDrug ?? firstNewDrug ?? "",
+          existingDrug: c.ed ?? c.existingDrug ?? "",
+          riskLevel: (c.rl ?? c.riskLevel ?? "safe") as
+            | "safe"
+            | "caution"
+            | "danger",
+          note: c.no ?? c.note ?? "",
+        }),
+      ),
+      actionGuide: (raw.ag ?? raw.actionGuide ?? []).map((a: any) => {
+        const type = a.t ?? a.type ?? "avoid";
+        return {
+          type,
+          icon: agIconMap[type] ?? "💊",
+          action: a.ac ?? a.action ?? "",
+        };
+      }),
+      foodGuide: fgRaw
+        ? {
+            recommend: fgRaw.rc ?? fgRaw.recommend ?? "",
+            caution: fgRaw.ca ?? fgRaw.caution ?? "",
+          }
+        : undefined,
+      summary: raw.su ?? raw.summary ?? "",
+    };
+  }
+
+  /**
    * 복용 중인 모든 약물 간 상호작용 종합 분석
    */
   async analyzeAllDrugInteractions(
@@ -2012,56 +2086,10 @@ ${baselinePrompt}
 약물데이터 스키마: n=이름, b=기준명, c=분류태그[], r=주의태그[], d=용량, f=복용횟수, e=효능, p=주의사항, i=상호작용, t=기존복용약.
 약물데이터:${JSON.stringify(promptDrugPayload)}
 
-아래 JSON 형식으로만 응답하세요.
+아래 단축키 JSON으로만 응답:
+{"os":"safe|caution|danger","sc":0-100,"sr":"이유1줄","ki":[{"t":"danger|caution|absorption|metabolism","dr":["약A","약B"],"de":"설명1문장"}],"na":{"fd":"신규약","ef":"효능","se":"부작용","pr":"주의"},"ci":[{"nd":"신규약","ed":"기존약","rl":"safe|caution|danger","no":"핵심설명"}],"ag":[{"t":"timing|avoid|dosage","ac":"행동1문장"}],"fg":{"rc":"권장","ca":"주의"},"su":"종합1-2문장"}
 
-{
-  "overallSafety": "safe" | "caution" | "danger",
-  "overallScore": 0-100,
-  "scoreReason": "점수 산정 이유 (1줄)",
-  
-  "keyInteractions": [
-    {
-      "type": "danger" | "caution" | "absorption" | "metabolism",
-      "drugs": ["약물A", "약물B"],
-      "description": "왜 위험/주의인지 1문장 설명",
-      "icon": "❗" | "⚠️" | "🔄"
-    }
-  ],
-
-  "newDrugAnalysis": {
-    "focusDrug": "신규 약 이름",
-    "efficacy": "핵심 효능",
-    "sideEffects": "주요 부작용",
-    "precautions": "복용 주의사항"
-  },
-
-  "crossInteractions": [
-    {
-      "newDrug": "신규 약 이름",
-      "existingDrug": "기존 약 이름",
-      "riskLevel": "safe" | "caution" | "danger",
-      "note": "해당 조합의 핵심 설명"
-    }
-  ],
-
-  "actionGuide": [
-    {
-      "type": "timing" | "avoid" | "dosage",
-      "icon": "⏰" | "🚫" | "👍",
-      "action": "구체적인 행동 가이드 (1문장)"
-    }
-  ],
-
-  "foodGuide": {
-    "recommend": "권장 음식/습관 (1문장)",
-    "caution": "피해야 할 음식/습관 (1문장)"
-  },
-
-  "summary": "전체 약물 복용에 대한 종합 평가 (2-3문장)"
-}
-
-
-규칙: 상호작용이 없어도 actionGuide와 foodGuide는 채우고, 문제가 없으면 긍정 멘트를 포함하세요. delta모드면 newDrugAnalysis와 crossInteractions를 반드시 채우세요.`;
+규칙: ki최대3개,ci최대5개,ag최대3개. 상호작용 없어도 ag/fg는 긍정 멘트 포함. delta모드면 na,ci 반드시 포함.`;
 
       let rawText: string;
       let lastError: any;
@@ -2133,10 +2161,13 @@ ${baselinePrompt}
             {
               responseMimeType: "application/json",
               temperature: 0.2,
-              maxOutputTokens: 3000,
+              maxOutputTokens: 2000,
             },
           );
-          return this.extractJsonObject(rawText);
+          return this.expandInteractionResult(
+            this.extractJsonObject(rawText),
+            newDrugNames[0] || null,
+          );
         } catch (apiError: any) {
           lastError = apiError;
           const message = String(apiError?.message || "");
