@@ -370,7 +370,7 @@ export class MedicineService {
       console.log(`[약품 검색] ${results.length}건 검색됨, 캐시 저장 완료`);
       return results;
     } catch (error) {
-      console.error("[약품 검색] 오류:", error.message);
+      console.error("[약품 검색] 오류:", (error as Error).message);
       throw error;
     }
   }
@@ -516,7 +516,7 @@ export class MedicineService {
       console.log(`[건강기능식품 검색] 결과 없음`);
       return [];
     } catch (error) {
-      console.error("[건강기능식품 검색] 오류:", error.message);
+      console.error("[건강기능식품 검색] 오류:", (error as Error).message);
       throw error;
     }
   }
@@ -663,7 +663,7 @@ export class MedicineService {
         healthFoodResults: [],
       };
     } catch (error) {
-      console.error("[통합 검색] 오류:", error.message);
+      console.error("[통합 검색] 오류:", (error as Error).message);
       throw error;
     }
   }
@@ -772,7 +772,10 @@ JSON 형식으로만 응답:
 
       return parsed;
     } catch (error) {
-      console.warn("[키워드 분류] AI 분류 실패, 폴백 사용:", error.message);
+      console.warn(
+        "[키워드 분류] AI 분류 실패, 폴백 사용:",
+        (error as Error).message,
+      );
       const fallback = this.classifyKeywordFallback(keyword);
       this.keywordClassificationCache.set(normalizedKeyword, {
         result: fallback,
@@ -1094,7 +1097,7 @@ JSON 형식으로만 응답:
         },
       };
     } catch (error) {
-      console.error("[약품 이미지 분석] 오류:", error.message);
+      console.error("[약품 이미지 분석] 오류:", (error as Error).message);
       throw error;
     }
   }
@@ -1259,7 +1262,9 @@ JSON 형식으로만 응답:
           }
         }
       } catch (e) {
-        console.warn(`⚠️ [백그라운드] 상세정보 조회 실패 (무시): ${e.message}`);
+        console.warn(
+          `⚠️ [백그라운드] 상세정보 조회 실패 (무시): ${(e as Error).message}`,
+        );
       }
     }
 
@@ -1282,7 +1287,7 @@ JSON 형식으로만 응답:
         );
       }
     } catch (e) {
-      console.warn(`⚠️ [백그라운드] AI 분석 실패:`, e.message);
+      console.warn(`⚠️ [백그라운드] AI 분석 실패:`, (e as Error).message);
     }
 
     // 3. DB 업데이트
@@ -1577,7 +1582,7 @@ JSON 형식으로만 응답:
       } catch (err) {
         console.warn(
           `[updateMedicineRecord] qr_code_data 파싱 실패:`,
-          err.message,
+          (err as Error).message,
         );
       }
 
