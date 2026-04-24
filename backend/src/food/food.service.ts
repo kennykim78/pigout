@@ -180,7 +180,8 @@ function parseServingSize(serving: any): { amount: number; unit: string } {
       unit: serving.unit || "g",
     };
   }
-  if (!serving || typeof serving !== "string") return { amount: 100, unit: "g" };
+  if (!serving || typeof serving !== "string")
+    return { amount: 100, unit: "g" };
   // "소량 (0.5인분)" 패턴 - 괄호 안 숫자 추출
   const parenMatch = serving.match(/\((\d+(?:\.\d+)?)\s*([^\d\s)]+)\)/);
   if (parenMatch) {
