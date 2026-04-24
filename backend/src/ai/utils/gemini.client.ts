@@ -1909,14 +1909,20 @@ JSON 출력:
     };
     const naRaw = raw.na ?? raw.newDrugAnalysis;
     const fgRaw = raw.fg ?? raw.foodGuide;
-    return {
-      overallSafety: (raw.os ?? raw.overallSafety ?? "caution") as
-        | "safe"
-        | "caution"
-        | "danger",
-      overallScore: raw.sc ?? raw.overallScore ?? 70,
-      scoreReason: raw.sr ?? raw.scoreReason,
-      keyInteractions: (raw.ki ?? raw.keyInteractions ?? []).map((k: any) => {
+    const toTagText = (value: any, fallback: string) => {
+      const text = String(value || "")
+        .replace(/\s+/g, " ")
+        .replace(/[.;]+/g, ",")
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean)
+        .slice(0, 4)
+        .join(", ");
+      return text || fallback;
+    };
+
+    const keyInteractions = (raw.ki ?? raw.keyInteractions ?? []).map(
+      (k: any) => {
         const type = k.t ?? k.type ?? "caution";
         return {
           type,
@@ -1924,13 +1930,68 @@ JSON 출력:
           description: k.de ?? k.description ?? "",
           icon: kiIconMap[type] ?? "⚠️",
         };
-      }),
+      },
+    );
+
+    const actionGuide = (raw.ag ?? raw.actionGuide ?? []).map((a: any) => {
+      const type = a.t ?? a.type ?? "avoid";
+      return {
+        type,
+        icon: agIconMap[type] ?? "💊",
+        action: a.ac ?? a.action ?? "",
+      };
+    });
+
+    // 복구/축약 응답에서 timing이 누락되면 항상 최소 1개는 제공한다.
+    if (!actionGuide.some((g: any) => g.type === "timing")) {
+      actionGuide.unshift({
+        type: "timing",
+        icon: "⏰",
+        action:
+          "공복/식후 여부를 약별 지시에 맞춰 분리 복용하고, 신규 약은 기존 약과 2시간 간격을 우선 권장합니다.",
+      });
+    }
+
+    const overallSafety = (raw.os ?? raw.overallSafety ?? "caution") as
+      | "safe"
+      | "caution"
+      | "danger";
+    const scoreReason = raw.sr ?? raw.scoreReason;
+    let summary = String(raw.su ?? raw.summary ?? "").trim();
+    if (summary.length < 24) {
+      const interactionHint =
+        keyInteractions.length > 0
+          ? `주요 상호작용 ${keyInteractions.length}건이 확인되어`
+          : "중대한 상호작용은 제한적으로 확인되며";
+      const safetyHint =
+        overallSafety === "danger"
+          ? "고위험 조합으로 분류됩니다."
+          : overallSafety === "caution"
+            ? "주의 복용이 필요합니다."
+            : "비교적 안전 범주로 판단됩니다.";
+      summary = `${interactionHint} ${safetyHint} ${scoreReason || "복용 간격과 이상반응 여부를 함께 모니터링하세요."}`;
+    }
+
+    return {
+      overallSafety,
+      overallScore: raw.sc ?? raw.overallScore ?? 70,
+      scoreReason,
+      keyInteractions,
       newDrugAnalysis: naRaw
         ? {
             focusDrug: naRaw.fd ?? naRaw.focusDrug ?? "",
-            efficacy: naRaw.ef ?? naRaw.efficacy ?? "",
-            sideEffects: naRaw.se ?? naRaw.sideEffects ?? "",
-            precautions: naRaw.pr ?? naRaw.precautions ?? "",
+            efficacy: toTagText(
+              naRaw.ef ?? naRaw.efficacy,
+              "효능 정보 요약 필요",
+            ),
+            sideEffects: toTagText(
+              naRaw.se ?? naRaw.sideEffects,
+              "부작용 관찰 필요",
+            ),
+            precautions: toTagText(
+              naRaw.pr ?? naRaw.precautions,
+              "병용 복용 주의",
+            ),
           }
         : undefined,
       crossInteractions: (raw.ci ?? raw.crossInteractions ?? []).map(
@@ -1944,21 +2005,14 @@ JSON 출력:
           note: c.no ?? c.note ?? "",
         }),
       ),
-      actionGuide: (raw.ag ?? raw.actionGuide ?? []).map((a: any) => {
-        const type = a.t ?? a.type ?? "avoid";
-        return {
-          type,
-          icon: agIconMap[type] ?? "💊",
-          action: a.ac ?? a.action ?? "",
-        };
-      }),
+      actionGuide,
       foodGuide: fgRaw
         ? {
             recommend: fgRaw.rc ?? fgRaw.recommend ?? "",
             caution: fgRaw.ca ?? fgRaw.caution ?? "",
           }
         : undefined,
-      summary: raw.su ?? raw.summary ?? "",
+      summary,
     };
   }
 
@@ -2152,6 +2206,8 @@ ${baselinePrompt}
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           console.log(`[analyzeAllDrugInteractions] 시도 ${attempt}/3`);
+          const adaptiveMaxOutputTokens =
+            attempt === 1 ? 2000 : attempt === 2 ? 2600 : 3000;
           // 약물 상호작용 분석은 프롬프트가 크므로 120초 타임아웃 사용
           rawText = await this.callWithRestApi(
             "gemini-2.5-flash",
@@ -2161,7 +2217,7 @@ ${baselinePrompt}
             {
               responseMimeType: "application/json",
               temperature: 0.2,
-              maxOutputTokens: 2000,
+              maxOutputTokens: adaptiveMaxOutputTokens,
             },
           );
           return this.expandInteractionResult(

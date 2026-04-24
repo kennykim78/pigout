@@ -47,6 +47,26 @@ const MOCK_MED_DATA = {
   },
 };
 
+const toTagList = (value) =>
+  String(value || "")
+    .split(/[,/|]/)
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .slice(0, 4);
+
+const getActionGuideLabel = (type) => {
+  if (type === "timing") return "시간 가이드";
+  if (type === "dosage") return "용량 가이드";
+  return "복용 팁";
+};
+
+const getActionGuideMaterialIcon = (guide) => {
+  if (guide?.icon === "⏰" || guide?.type === "timing") return "schedule";
+  if (guide?.icon === "🚫" || guide?.type === "avoid") return "block";
+  if (guide?.icon === "👍" || guide?.type === "dosage") return "monitoring";
+  return "medication";
+};
+
 const MedicineAnalysis = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -403,19 +423,71 @@ const MedicineAnalysis = () => {
                     .join(", ")}
                 </div>
                 <div>
-                  <span className="font-bold text-on-surface">효능:</span>{" "}
-                  {newDrugAnalysis?.efficacy ||
-                    "신규 약 중심 요약 정보가 아직 생성되지 않았습니다."}
+                  <span className="font-bold text-on-surface block mb-2">
+                    효능 태그
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {toTagList(newDrugAnalysis?.efficacy).length > 0 ? (
+                      toTagList(newDrugAnalysis?.efficacy).map((tag, idx) => (
+                        <span
+                          key={`eff-${idx}`}
+                          className="px-3 py-1 rounded-full bg-tertiary-fixed/40 text-tertiary text-[12px] font-bold"
+                        >
+                          #{tag}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-[14px]">
+                        신규 약 중심 요약 정보가 아직 생성되지 않았습니다.
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div>
-                  <span className="font-bold text-on-surface">부작용:</span>{" "}
-                  {newDrugAnalysis?.sideEffects ||
-                    "주요 부작용 정보가 없으면 증상 발생 여부를 관찰하세요."}
+                  <span className="font-bold text-on-surface block mb-2">
+                    부작용 태그
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {toTagList(newDrugAnalysis?.sideEffects).length > 0 ? (
+                      toTagList(newDrugAnalysis?.sideEffects).map(
+                        (tag, idx) => (
+                          <span
+                            key={`se-${idx}`}
+                            className="px-3 py-1 rounded-full bg-error-container text-error text-[12px] font-bold"
+                          >
+                            #{tag}
+                          </span>
+                        ),
+                      )
+                    ) : (
+                      <span className="text-[14px]">
+                        주요 부작용 정보가 없으면 증상 발생 여부를 관찰하세요.
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div>
-                  <span className="font-bold text-on-surface">주의사항:</span>{" "}
-                  {newDrugAnalysis?.precautions ||
-                    "기존 복용약과의 병용 시 이상 반응을 우선 확인하세요."}
+                  <span className="font-bold text-on-surface block mb-2">
+                    주의사항 태그
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {toTagList(newDrugAnalysis?.precautions).length > 0 ? (
+                      toTagList(newDrugAnalysis?.precautions).map(
+                        (tag, idx) => (
+                          <span
+                            key={`pr-${idx}`}
+                            className="px-3 py-1 rounded-full bg-secondary-fixed text-secondary text-[12px] font-bold"
+                          >
+                            #{tag}
+                          </span>
+                        ),
+                      )
+                    ) : (
+                      <span className="text-[14px]">
+                        기존 복용약과의 병용 시 이상 반응을 우선 확인하세요.
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </section>
@@ -632,7 +704,7 @@ const MedicineAnalysis = () => {
                     <div className="flex flex-col items-center">
                       <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-1">
                         <span className="material-symbols-outlined text-primary text-[24px]">
-                          schedule
+                          {getActionGuideMaterialIcon(guide)}
                         </span>
                       </div>
                       {idx !== aData.actionGuide.length - 1 && (
@@ -641,7 +713,7 @@ const MedicineAnalysis = () => {
                     </div>
                     <div className="pt-2 pb-4">
                       <div className="text-[16px] font-bold text-on-surface mb-1">
-                        {guide.type === "timing" ? "시간 가이드" : "복용 팁"}
+                        {getActionGuideLabel(guide.type)}
                       </div>
                       <div className="text-[15px] font-medium text-on-surface-variant leading-relaxed">
                         {guide.action || guide.desc}
