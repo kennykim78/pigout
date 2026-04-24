@@ -419,27 +419,27 @@ const MedicineAnalysis = () => {
                 {efficacyTags.map((tag, idx) => (
                   <span
                     key={`eff-${idx}`}
-                    className="px-4 py-2 bg-tertiary-fixed text-on-tertiary-fixed rounded-2xl text-[15px] font-bold flex items-center gap-1"
+                    className="px-3 py-1.5 bg-tertiary-fixed text-on-tertiary-fixed rounded-full text-[14px] font-semibold"
                   >
-                    ✅ 효능 #{tag}
+                    #{tag}
                   </span>
                 ))}
 
                 {sideEffectTags.map((tag, idx) => (
                   <span
                     key={`se-${idx}`}
-                    className="px-4 py-2 bg-error-container text-on-error-container rounded-2xl text-[15px] font-bold flex items-center gap-1"
+                    className="px-3 py-1.5 bg-error-container text-on-error-container rounded-full text-[14px] font-semibold"
                   >
-                    ⚠️ 부작용 #{tag}
+                    #{tag}
                   </span>
                 ))}
 
                 {precautionTags.map((tag, idx) => (
                   <span
                     key={`pr-${idx}`}
-                    className="px-4 py-2 bg-secondary-fixed text-secondary rounded-2xl text-[15px] font-bold flex items-center gap-1"
+                    className="px-3 py-1.5 bg-secondary-fixed text-secondary rounded-full text-[14px] font-semibold"
                   >
-                    🛡️ 주의 #{tag}
+                    #{tag}
                   </span>
                 ))}
               </div>
