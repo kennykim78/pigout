@@ -126,6 +126,96 @@ export class GeminiClient {
     return text;
   }
 
+  private tryParseJson(text: string): any | null {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+
+  private balanceJsonDelimiters(text: string): string {
+    const closers: string[] = [];
+    let inString = false;
+    let isEscaped = false;
+    let balanced = "";
+
+    for (const char of text) {
+      balanced += char;
+
+      if (inString) {
+        if (isEscaped) {
+          isEscaped = false;
+          continue;
+        }
+
+        if (char === "\\") {
+          isEscaped = true;
+          continue;
+        }
+
+        if (char === '"') {
+          inString = false;
+        }
+        continue;
+      }
+
+      if (char === '"') {
+        inString = true;
+        continue;
+      }
+
+      if (char === "{") {
+        closers.push("}");
+      } else if (char === "[") {
+        closers.push("]");
+      } else if (
+        (char === "}" || char === "]") &&
+        closers.length > 0 &&
+        closers[closers.length - 1] === char
+      ) {
+        closers.pop();
+      }
+    }
+
+    if (inString) {
+      balanced += '"';
+    }
+
+    while (closers.length > 0) {
+      balanced += closers.pop();
+    }
+
+    return balanced.replace(/,\s*([}\]])/g, "$1");
+  }
+
+  private recoverPartialJson(partial: string): any | null {
+    let candidate = partial.trim();
+
+    for (let attempt = 0; attempt < 30 && candidate.length > 1; attempt++) {
+      const parsed = this.tryParseJson(this.balanceJsonDelimiters(candidate));
+      if (parsed) {
+        console.warn("[Gemini] 잘린 JSON 부분 복구 성공");
+        return parsed;
+      }
+
+      const trimPoint = Math.max(
+        candidate.lastIndexOf(","),
+        candidate.lastIndexOf("{"),
+        candidate.lastIndexOf("["),
+      );
+
+      if (trimPoint <= 0) {
+        break;
+      }
+
+      candidate = candidate.slice(0, trimPoint).trimEnd();
+      candidate = candidate.replace(/[,:]\s*$/, "").trimEnd();
+    }
+
+    return null;
+  }
+
   public extractJsonObject(raw: string): any {
     // Remove markdown code blocks if present
     let cleaned = raw.trim();
@@ -135,6 +225,17 @@ export class GeminiClient {
       .replace(/^```\s*/, "")
       .replace(/```\s*$/, "");
 
+    const firstJsonStart = [cleaned.indexOf("{"), cleaned.indexOf("[")]
+      .filter((index) => index !== -1)
+      .sort((left, right) => left - right)[0];
+
+    if (firstJsonStart !== undefined) {
+      const parsedDirect = this.tryParseJson(cleaned.slice(firstJsonStart));
+      if (parsedDirect) {
+        return parsedDirect;
+      }
+    }
+
     // Try to find complete JSON object
     const match = cleaned.match(/\{[\s\S]*\}/);
     if (match) {
@@ -142,6 +243,10 @@ export class GeminiClient {
         return JSON.parse(match[0]);
       } catch (e) {
         console.error("[Gemini] JSON 파싱 실패:", match[0].substring(0, 200));
+        const recovered = this.recoverPartialJson(match[0]);
+        if (recovered) {
+          return recovered;
+        }
         throw new Error("Failed to parse JSON: " + (e as Error).message);
       }
     }
@@ -150,22 +255,9 @@ export class GeminiClient {
     const openIdx = cleaned.indexOf("{");
     if (openIdx !== -1) {
       const partial = cleaned.slice(openIdx);
-      // Find the last complete top-level key-value by trimming to last comma or closing bracket
-      const lastCompleteEnd = Math.max(
-        partial.lastIndexOf(","),
-        partial.lastIndexOf("}"),
-        partial.lastIndexOf("]"),
-      );
-      if (lastCompleteEnd > 0) {
-        const trimmed = partial.slice(0, lastCompleteEnd);
-        const recovered = trimmed + "}"; // close the root object
-        try {
-          const result = JSON.parse(recovered);
-          console.warn("[Gemini] 잘린 JSON 부분 복구 성공");
-          return result;
-        } catch {
-          // recovery failed, fall through
-        }
+      const recovered = this.recoverPartialJson(partial);
+      if (recovered) {
+        return recovered;
       }
     }
 
