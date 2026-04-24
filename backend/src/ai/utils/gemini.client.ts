@@ -135,18 +135,42 @@ export class GeminiClient {
       .replace(/^```\s*/, "")
       .replace(/```\s*$/, "");
 
-    // Try to find JSON object
+    // Try to find complete JSON object
     const match = cleaned.match(/\{[\s\S]*\}/);
-    if (!match) {
-      console.error("[Gemini] JSON 객체를 찾을 수 없음:", cleaned);
-      throw new Error("No JSON object found in model response");
+    if (match) {
+      try {
+        return JSON.parse(match[0]);
+      } catch (e) {
+        console.error("[Gemini] JSON 파싱 실패:", match[0].substring(0, 200));
+        throw new Error("Failed to parse JSON: " + (e as Error).message);
+      }
     }
-    try {
-      return JSON.parse(match[0]);
-    } catch (e) {
-      console.error("[Gemini] JSON 파싱 실패:", match[0]);
-      throw new Error("Failed to parse JSON: " + (e as Error).message);
+
+    // No complete object found — try to recover truncated JSON
+    const openIdx = cleaned.indexOf("{");
+    if (openIdx !== -1) {
+      const partial = cleaned.slice(openIdx);
+      // Find the last complete top-level key-value by trimming to last comma or closing bracket
+      const lastCompleteEnd = Math.max(
+        partial.lastIndexOf(","),
+        partial.lastIndexOf("}"),
+        partial.lastIndexOf("]"),
+      );
+      if (lastCompleteEnd > 0) {
+        const trimmed = partial.slice(0, lastCompleteEnd);
+        const recovered = trimmed + "}"; // close the root object
+        try {
+          const result = JSON.parse(recovered);
+          console.warn("[Gemini] 잘린 JSON 부분 복구 성공");
+          return result;
+        } catch {
+          // recovery failed, fall through
+        }
+      }
     }
+
+    console.error("[Gemini] JSON 객체를 찾을 수 없음:", cleaned.substring(0, 300));
+    throw new Error("No JSON object found in model response");
   }
 
   public async generateText(prompt: string): Promise<string> {
@@ -2041,6 +2065,60 @@ ${baselinePrompt}
 
       let rawText: string;
       let lastError: any;
+      const buildSafeFallback = (status?: number) => {
+        const fallbackNewDrug = newDrugNames[0] || null;
+        return {
+          overallSafety: "caution" as const,
+          overallScore: 70,
+          scoreReason: "AI 분석 서비스 일시 중단",
+          keyInteractions:
+            drugDetails.length > 1
+              ? [
+                  {
+                    type: "caution",
+                    drugs: [
+                      drugDetails[0]?.name || "약물1",
+                      drugDetails[1]?.name || "약물2",
+                    ],
+                    description: `현재 AI 분석 서비스가 일시적으로 사용 불가능합니다 (${
+                      status === 503
+                        ? "서버 과부하"
+                        : status === 429
+                          ? "API 한도 초과"
+                          : "응답 형식 오류"
+                    }). 안전을 위해 의사 또는 약사와 상담하세요.`,
+                    icon: "⚠️",
+                  },
+                ]
+              : [],
+          ...(fallbackNewDrug
+            ? {
+                newDrugAnalysis: {
+                  focusDrug: fallbackNewDrug,
+                  efficacy:
+                    "AI 분석 서비스 일시 중단으로 효능 정보를 불러올 수 없습니다. 잠시 후 다시 시도하거나 약사에게 문의하세요.",
+                  sideEffects:
+                    "부작용 정보를 불러올 수 없습니다. 복용 중 이상 반응 발생 시 즉시 전문가와 상담하세요.",
+                  precautions:
+                    "기존 복용약과의 병용 시 이상 반응을 우선 확인하세요. 전문가와 상담 후 복용을 결정하세요.",
+                },
+                crossInteractions: [],
+              }
+            : {}),
+          actionGuide: [
+            {
+              type: "avoid",
+              icon: "🚫",
+              action: "복용 전 반드시 의료 전문가와 상담하세요.",
+            },
+          ],
+          foodGuide: {
+            recommend: "충분한 수분 섭취를 유지하세요.",
+            caution: "알코올 및 고카페인 음료는 자제하세요.",
+          },
+          summary: `${drugDetails.length}개 약물의 상호작용 분석이 일시적으로 불가능합니다. 안전한 복용을 위해 의사 또는 약사와 상담하시기 바랍니다.`,
+        };
+      };
 
       // 🔄 재시도 로직: 503/429/타임아웃 에러 시 최대 3회 재시도 (지수 백오프)
       for (let attempt = 1; attempt <= 3; attempt++) {
@@ -2055,27 +2133,34 @@ ${baselinePrompt}
             {
               responseMimeType: "application/json",
               temperature: 0.2,
-              maxOutputTokens: 900,
+              maxOutputTokens: 3000,
             },
           );
-          break; // 성공 시 루프 종료
+          return this.extractJsonObject(rawText);
         } catch (apiError: any) {
           lastError = apiError;
+          const message = String(apiError?.message || "");
           const status = apiError.response?.status || apiError.status;
           const isTimeout =
             apiError.code === "ECONNABORTED" ||
             (apiError.message || "").includes("timeout");
+          const isParseFailure =
+            message.includes("No JSON object found") ||
+            message.includes("Failed to parse JSON");
           console.error(
             `[analyzeAllDrugInteractions] 시도 ${attempt} 실패:`,
             status,
             apiError.message,
           );
 
-          // 503/429/타임아웃 에러 시 재시도
-          if ((status === 503 || status === 429 || isTimeout) && attempt < 3) {
+          // 503/429/타임아웃/JSON 파싱 실패 시 재시도
+          if (
+            (status === 503 || status === 429 || isTimeout || isParseFailure) &&
+            attempt < 3
+          ) {
             const waitTime = Math.pow(2, attempt) * 1000; // 2초, 4초
             console.warn(
-              `[analyzeAllDrugInteractions] ${waitTime}ms 대기 후 재시도...`,
+              `[analyzeAllDrugInteractions] ${waitTime}ms 대기 후 재시도...${isParseFailure ? " (JSON 파싱 실패)" : ""}`,
             );
             await new Promise((resolve) => setTimeout(resolve, waitTime));
             continue;
@@ -2085,62 +2170,14 @@ ${baselinePrompt}
           console.warn(
             "[analyzeAllDrugInteractions] 모든 시도 실패 - 안전 기본 응답 반환",
           );
-          const fallbackNewDrug = newDrugNames[0] || null;
-          return {
-            overallSafety: "caution" as const,
-            overallScore: 70,
-            scoreReason: "AI 분석 서비스 일시 중단",
-            keyInteractions:
-              drugDetails.length > 1
-                ? [
-                    {
-                      type: "caution",
-                      drugs: [
-                        drugDetails[0]?.name || "약물1",
-                        drugDetails[1]?.name || "약물2",
-                      ],
-                      description: `현재 AI 분석 서비스가 일시적으로 사용 불가능합니다 (${
-                        status === 503
-                          ? "서버 과부하"
-                          : status === 429
-                            ? "API 한도 초과"
-                            : "서비스 오류"
-                      }). 안전을 위해 의사 또는 약사와 상담하세요.`,
-                      icon: "⚠️",
-                    },
-                  ]
-                : [],
-            ...(fallbackNewDrug
-              ? {
-                  newDrugAnalysis: {
-                    focusDrug: fallbackNewDrug,
-                    efficacy:
-                      "AI 분석 서비스 일시 중단으로 효능 정보를 불러올 수 없습니다. 잠시 후 다시 시도하거나 약사에게 문의하세요.",
-                    sideEffects:
-                      "부작용 정보를 불러올 수 없습니다. 복용 중 이상 반응 발생 시 즉시 전문가와 상담하세요.",
-                    precautions:
-                      "기존 복용약과의 병용 시 이상 반응을 우선 확인하세요. 전문가와 상담 후 복용을 결정하세요.",
-                  },
-                  crossInteractions: [],
-                }
-              : {}),
-            actionGuide: [
-              {
-                type: "avoid",
-                icon: "🚫",
-                action: "복용 전 반드시 의료 전문가와 상담하세요.",
-              },
-            ],
-            foodGuide: {
-              recommend: "충분한 수분 섭취를 유지하세요.",
-              caution: "알코올 및 고카페인 음료는 자제하세요.",
-            },
-            summary: `${drugDetails.length}개 약물의 상호작용 분석이 일시적으로 불가능합니다. 안전한 복용을 위해 의사 또는 약사와 상담하시기 바랍니다.`,
-          };
+          return buildSafeFallback(status);
         }
       }
 
-      return this.extractJsonObject(rawText);
+      // 타입 안정성을 위해 루프 종료 후에도 안전 기본 응답 제공
+      return buildSafeFallback(
+        lastError?.response?.status || lastError?.status,
+      );
     } catch (error) {
       console.error("AI 약물 상호작용 분석 실패:", error);
       throw new Error(`AI drug interaction analysis failed: ${error.message}`);
