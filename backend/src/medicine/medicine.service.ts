@@ -345,11 +345,21 @@ export class MedicineService {
         `[약품 검색] AI 데이터 필터링 후: ${realResults.length}건 (실제 약품)`,
       );
 
-      // 전체 결과 반환 (200개 제한 제거)
+      // 실제 의약품이 없을 때만 AI fallback 결과를 허용한다.
+      const aiFallbackResults = uniqueResults.filter((item: any) =>
+        isAIGenerated(item),
+      );
       let finalResults = realResults;
 
+      if (finalResults.length === 0 && aiFallbackResults.length > 0) {
+        finalResults = aiFallbackResults;
+        console.log(
+          `[약품 검색] ⚠️ 실제 약품 검색 결과 없음 - AI fallback ${finalResults.length}건 반환`,
+        );
+      }
+
       if (!finalResults || finalResults.length === 0) {
-        console.log(`[약품 검색] ⚠️ 실제 약품 검색 결과 없음 - 빈 배열 반환`);
+        console.log(`[약품 검색] ⚠️ 검색 결과 없음 - 빈 배열 반환`);
         return [];
       }
 
@@ -358,6 +368,8 @@ export class MedicineService {
         itemSeq: item.itemSeq,
         itemName: item.itemName,
         entpName: item.entpName,
+        _isAIGenerated: item._isAIGenerated === true,
+        _source: item._source,
         // 상세 정보는 등록 시점에 API로 조회
       }));
 
@@ -1123,8 +1135,28 @@ JSON 형식으로만 응답:
     const itemName = medicineData.itemName || medicineData.name;
     const entpName = medicineData.entpName || medicineData.manufacturer;
     const itemSeq = medicineData.itemSeq;
+    const healthFoodKeywords = [
+      "비타민",
+      "영양제",
+      "유산균",
+      "오메가",
+      "프로바이오틱스",
+      "루테인",
+      "밀크씨슬",
+      "칼슘",
+      "마그네슘",
+      "아연",
+      "홍삼",
+    ];
+    const looksLikeHealthFood = healthFoodKeywords.some((keyword) =>
+      String(itemName || "").includes(keyword),
+    );
     const isHealthFood =
-      medicineData.isHealthFood || medicineData._isHealthFunctionalFood;
+      medicineData.isHealthFood ||
+      medicineData._isHealthFunctionalFood ||
+      looksLikeHealthFood;
+    const isAIGenerated = medicineData._isAIGenerated === true;
+    const source = medicineData._source || null;
 
     console.log(
       `[약 등록(Fast Track)] ${itemName} (${entpName}) - 기본 저장 후 백그라운드 분석 시작`,
@@ -1137,6 +1169,8 @@ JSON 형식으로만 응답:
       itemName,
       entpName,
       _isHealthFunctionalFood: isHealthFood,
+      _isAIGenerated: isAIGenerated,
+      _source: source,
       _analysisStatus: "pending", // 분석 대기 상태
     };
 
@@ -1200,8 +1234,28 @@ JSON 형식으로만 응답:
     const itemName = medicineData.itemName || medicineData.name;
     const entpName = medicineData.entpName || medicineData.manufacturer;
     const itemSeq = medicineData.itemSeq;
+    const healthFoodKeywords = [
+      "비타민",
+      "영양제",
+      "유산균",
+      "오메가",
+      "프로바이오틱스",
+      "루테인",
+      "밀크씨슬",
+      "칼슘",
+      "마그네슘",
+      "아연",
+      "홍삼",
+    ];
+    const looksLikeHealthFood = healthFoodKeywords.some((keyword) =>
+      String(itemName || "").includes(keyword),
+    );
     const isHealthFood =
-      medicineData.isHealthFood || medicineData._isHealthFunctionalFood;
+      medicineData.isHealthFood ||
+      medicineData._isHealthFunctionalFood ||
+      looksLikeHealthFood;
+    const isAIGenerated = medicineData._isAIGenerated === true;
+    const source = medicineData._source || null;
 
     console.log(
       `🔄 [백그라운드 분석 시작] ID: ${recordId}, Name: ${itemName} - 상세 조회 및 AI 분석`,
@@ -1317,6 +1371,8 @@ JSON 형식으로만 응답:
       itemName: itemName,
       entpName: entpName,
       _isHealthFunctionalFood: isHealthFood,
+      _isAIGenerated: isAIGenerated,
+      _source: source,
 
       // 상세 정보
       efcyQesitm: detailedData.efcyQesitm || null,
@@ -1483,6 +1539,9 @@ JSON 형식으로만 응답:
         seQesitm,
         depositMethodQesitm,
         qrCodeData: record.qr_code_data,
+        _isHealthFunctionalFood: qrData._isHealthFunctionalFood === true,
+        _isAIGenerated: qrData._isAIGenerated === true,
+        _source: qrData._source || null,
         isActive: record.is_active,
         createdAt: record.created_at,
         updatedAt: record.updated_at,

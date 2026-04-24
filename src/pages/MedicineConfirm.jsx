@@ -21,6 +21,31 @@ const MedicineConfirm = () => {
   const [editName, setEditName] = useState("");
   const [isAdding, setIsAdding] = useState(false);
 
+  const HEALTH_FOOD_KEYWORDS = [
+    "비타민",
+    "영양제",
+    "유산균",
+    "오메가",
+    "프로바이오틱스",
+    "루테인",
+    "밀크씨슬",
+    "칼슘",
+    "마그네슘",
+    "아연",
+    "홍삼",
+  ];
+
+  const looksLikeHealthFood = (value) => {
+    const text = String(value || "");
+    return HEALTH_FOOD_KEYWORDS.some((keyword) => text.includes(keyword));
+  };
+
+  const resolveIsHealthFood = (med, itemName) =>
+    med?.isHealthFood === true ||
+    med?._isHealthFunctionalFood === true ||
+    med?.apiMatch?._isHealthFunctionalFood === true ||
+    looksLikeHealthFood(itemName);
+
   useEffect(() => {
     if (!analysisData) {
       navigate(-1);
@@ -81,7 +106,11 @@ const MedicineConfirm = () => {
           itemName,
           entpName,
           itemSeq,
-          isHealthFood: false,
+          isHealthFood: resolveIsHealthFood(med, itemName),
+          _isAIGenerated:
+            med._isAIGenerated === true ||
+            med?.apiMatch?._isAIGenerated === true,
+          _source: med._source || med?.apiMatch?._source,
         });
         successCount++;
       } catch (err) {

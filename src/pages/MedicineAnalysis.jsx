@@ -67,6 +67,25 @@ const getActionGuideMaterialIcon = (guide) => {
   return "medication";
 };
 
+const HEALTH_FOOD_KEYWORDS = [
+  "비타민",
+  "영양제",
+  "유산균",
+  "오메가",
+  "프로바이오틱스",
+  "루테인",
+  "밀크씨슬",
+  "칼슘",
+  "마그네슘",
+  "아연",
+  "홍삼",
+];
+
+const looksLikeHealthFood = (value) => {
+  const text = String(value || "");
+  return HEALTH_FOOD_KEYWORDS.some((keyword) => text.includes(keyword));
+};
+
 const MedicineAnalysis = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -322,6 +341,23 @@ const MedicineAnalysis = () => {
     ? medicines
     : [...displayExistingMedicines, ...displayNewMedicines];
 
+  const hasAiGeneratedMedicine = displayMedicines.some(
+    (med) =>
+      med?._isAIGenerated === true || med?.apiMatch?._isAIGenerated === true,
+  );
+  const hasNonDrugLikeMedicine = displayMedicines.some((med) => {
+    const name =
+      med?.apiMatch?.itemName ||
+      med?.itemName ||
+      med?.name ||
+      med?.detectedName;
+    return (
+      med?._isHealthFunctionalFood === true ||
+      med?.apiMatch?._isHealthFunctionalFood === true ||
+      looksLikeHealthFood(name)
+    );
+  });
+
   const newDrugAnalysis = aData.newDrugAnalysis || null;
   const crossInteractions = aData.crossInteractions || [];
   const interactionList = aData.keyInteractions || [];
@@ -381,6 +417,17 @@ const MedicineAnalysis = () => {
       {/* Main Content */}
       {!isStreaming && aData && (
         <main className="max-w-md mx-auto px-5 pt-4 space-y-6">
+          {(hasAiGeneratedMedicine || hasNonDrugLikeMedicine) && (
+            <section className="rounded-2xl border border-error/30 bg-error-container px-4 py-3 text-on-error-container">
+              <p className="text-[13px] font-semibold leading-relaxed">
+                {hasAiGeneratedMedicine
+                  ? "AI 생성 또는 비의약품(일반식품/건강기능식품)이 포함되어 있어 분석은 참고용입니다."
+                  : "비의약품(일반식품/건강기능식품)이 포함되어 있어 분석은 참고용입니다."}
+                증상이 있거나 병용 복용 전에는 전문가 확인이 필요합니다.
+              </p>
+            </section>
+          )}
+
           {/* Medicine Pills Chips */}
           <section className="flex flex-wrap gap-2 mb-2">
             {displayMedicines.map((med, idx) => {

@@ -294,7 +294,15 @@ const Medicine = () => {
                 itemName: topMatch.itemName,
                 entpName: topMatch.entpName || "",
                 itemSeq: topMatch.itemSeq || "",
+                _isAIGenerated: topMatch._isAIGenerated === true,
+                _source: topMatch._source,
+                _isHealthFunctionalFood:
+                  topMatch._isHealthFunctionalFood === true,
               },
+              _isAIGenerated: topMatch._isAIGenerated === true,
+              _source: topMatch._source,
+              _isHealthFunctionalFood:
+                topMatch._isHealthFunctionalFood === true,
             },
           ]
         : [{ detectedName: keyword, apiMatch: null }];

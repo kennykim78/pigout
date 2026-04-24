@@ -35,6 +35,35 @@ const MedicineAdd = () => {
   const galleryInputRef = useRef(null);
   const stageIntervalRef = useRef(null);
 
+  const HEALTH_FOOD_KEYWORDS = [
+    "비타민",
+    "영양제",
+    "유산균",
+    "오메가",
+    "프로바이오틱스",
+    "루테인",
+    "밀크씨슬",
+    "칼슘",
+    "마그네슘",
+    "아연",
+    "홍삼",
+  ];
+
+  const looksLikeHealthFood = (value) => {
+    const text = String(value || "");
+    return HEALTH_FOOD_KEYWORDS.some((keyword) => text.includes(keyword));
+  };
+
+  const resolveIsHealthFood = (medicine, fallback = false) => {
+    if (fallback) return true;
+    if (medicine?.isHealthFood === true) return true;
+    if (medicine?._isHealthFunctionalFood === true) return true;
+    if (medicine?.apiMatch?._isHealthFunctionalFood === true) return true;
+    return looksLikeHealthFood(
+      medicine?.itemName || medicine?.detectedName || medicine?.name,
+    );
+  };
+
   const TEXT_ANALYSIS_MESSAGES = [
     { name: "입력하신 내용을 확인하고 있습니다.", icon: "📝" },
     { name: "내용을 면밀하게 분석중입니다.", icon: "🔍" },
@@ -140,7 +169,9 @@ const MedicineAdd = () => {
         intrcQesitm: medicine.intrcQesitm,
         seQesitm: medicine.seQesitm,
         depositMethodQesitm: medicine.depositMethodQesitm,
-        isHealthFood: isHealthFood,
+        isHealthFood: resolveIsHealthFood(medicine, isHealthFood),
+        _isAIGenerated: medicine._isAIGenerated === true,
+        _source: medicine._source,
       });
 
       // reload medicines to show in tag list
@@ -172,7 +203,9 @@ const MedicineAdd = () => {
     const itemName = prompt("등록하실 제품명을 입력해주세요.");
     if (!itemName || !itemName.trim()) return;
 
-    const entpName = prompt("제조사명을 입력해주세요. (건너뛰려면 취소 또는 공백)") || "(정보 없음)";
+    const entpName =
+      prompt("제조사명을 입력해주세요. (건너뛰려면 취소 또는 공백)") ||
+      "(정보 없음)";
 
     await handleAddMedicine({ itemName, entpName, itemSeq: "" }, false);
     alert(`'${itemName}' 제품이 성공적으로 등록되었습니다.`);
@@ -330,7 +363,12 @@ const MedicineAdd = () => {
             onClick={() => setShowImageSourceModal(true)}
             className="w-full h-[58px] bg-white border-2 border-secondary/20 rounded-2xl flex items-center justify-center gap-3 text-[16px] font-bold text-on-surface shadow-sm hover:bg-secondary-fixed-dim/10 transition-all active:scale-95"
           >
-            <span className="material-symbols-outlined text-secondary text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>photo_camera</span>
+            <span
+              className="material-symbols-outlined text-secondary text-[24px]"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+            >
+              photo_camera
+            </span>
             카메라/이미지로 약 등록하기
           </button>
         </section>
@@ -386,6 +424,14 @@ const MedicineAdd = () => {
           <section className="flex flex-col gap-4 w-full">
             <h2 className="text-[18px] font-bold px-6 mb-1">검색 결과</h2>
 
+            {medicineResults.some((item) => item?._isAIGenerated) && (
+              <div className="mx-6 rounded-2xl border border-tertiary/30 bg-tertiary-fixed/25 px-4 py-3 text-[13px] text-on-surface">
+                일부 결과는 <span className="font-bold">AI 생성</span>{" "}
+                정보입니다. 등록/분석 전에 실제 제품 정보를 한 번 더
+                확인해주세요.
+              </div>
+            )}
+
             {searchErrorMessage && (
               <p className="px-6 text-error font-medium">
                 {searchErrorMessage}
@@ -397,14 +443,17 @@ const MedicineAdd = () => {
               healthFoodResults.length === 0 && (
                 <div className="px-6 flex flex-col gap-4">
                   <p className="text-on-surface-variant">
-                    검색 결과가 없습니다. 아래 버튼을 통해 제품을 직접 등록하거나 촬영하여 등록할 수 있습니다.
+                    검색 결과가 없습니다. 아래 버튼을 통해 제품을 직접
+                    등록하거나 촬영하여 등록할 수 있습니다.
                   </p>
                   <div className="flex flex-col gap-3">
                     <button
                       onClick={handleManualRegister}
                       className="w-full h-[56px] bg-white border border-surface-variant rounded-2xl flex items-center justify-center gap-2 text-[15px] font-bold text-on-surface shadow-sm hover:bg-surface-container transition-colors active:scale-95"
                     >
-                      <span className="material-symbols-outlined text-secondary">edit_note</span>
+                      <span className="material-symbols-outlined text-secondary">
+                        edit_note
+                      </span>
                       제품명으로 직접등록 하기
                     </button>
                   </div>
@@ -427,6 +476,11 @@ const MedicineAdd = () => {
                         <p className="text-[13px] text-on-surface-variant line-clamp-1">
                           {item.entpName}
                         </p>
+                        {item?._isAIGenerated && (
+                          <span className="mt-2 inline-flex items-center rounded-full bg-tertiary-fixed px-2.5 py-1 text-[11px] font-bold text-on-tertiary-fixed">
+                            AI 생성
+                          </span>
+                        )}
                       </div>
                     </div>
                     <button
@@ -472,6 +526,11 @@ const MedicineAdd = () => {
                         <p className="text-[13px] text-on-surface-variant line-clamp-1">
                           {item.entpName}
                         </p>
+                        {item?._isAIGenerated && (
+                          <span className="mt-2 inline-flex items-center rounded-full bg-tertiary-fixed px-2.5 py-1 text-[11px] font-bold text-on-tertiary-fixed">
+                            AI 생성
+                          </span>
+                        )}
                       </div>
                     </div>
                     <button
@@ -515,7 +574,13 @@ const MedicineAdd = () => {
                 itemName: med.itemName,
                 entpName: med.entpName || "",
                 itemSeq: med.itemSeq || "",
+                _isAIGenerated: med._isAIGenerated === true,
+                _source: med._source,
+                _isHealthFunctionalFood: med._isHealthFunctionalFood === true,
               },
+              _isAIGenerated: med._isAIGenerated === true,
+              _source: med._source,
+              _isHealthFunctionalFood: med._isHealthFunctionalFood === true,
             }));
             navigate("/medicine/analysis", {
               state: {
