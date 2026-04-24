@@ -1895,7 +1895,11 @@ JSON 출력:
    * AI 단축 키 응답을 프론트엔드용 전체 키로 복원 + icon 추가
    * AI가 단축 키로 응답하면 이 함수로 확장한다.
    */
-  private expandInteractionResult(raw: any, firstNewDrug: string | null) {
+  private expandInteractionResult(
+    raw: any,
+    firstNewDrug: string | null,
+    fallbackNewDrugDetail?: any,
+  ) {
     const kiIconMap: Record<string, string> = {
       danger: "❗",
       caution: "⚠️",
@@ -1972,28 +1976,42 @@ JSON 출력:
       summary = `${interactionHint} ${safetyHint} ${scoreReason || "복용 간격과 이상반응 여부를 함께 모니터링하세요."}`;
     }
 
+    const synthesizedNewDrugAnalysis =
+      naRaw || firstNewDrug || fallbackNewDrugDetail
+        ? {
+            focusDrug:
+              naRaw?.fd ??
+              naRaw?.focusDrug ??
+              firstNewDrug ??
+              fallbackNewDrugDetail?.name ??
+              "",
+            efficacy: toTagText(
+              naRaw?.ef ??
+                naRaw?.efficacy ??
+                fallbackNewDrugDetail?.summary?.efficacy,
+              "효능 정보 요약 필요",
+            ),
+            sideEffects: toTagText(
+              naRaw?.se ??
+                naRaw?.sideEffects ??
+                fallbackNewDrugDetail?.summary?.interactions,
+              "부작용 관찰 필요",
+            ),
+            precautions: toTagText(
+              naRaw?.pr ??
+                naRaw?.precautions ??
+                fallbackNewDrugDetail?.summary?.precautions,
+              "병용 복용 주의",
+            ),
+          }
+        : undefined;
+
     return {
       overallSafety,
       overallScore: raw.sc ?? raw.overallScore ?? 70,
       scoreReason,
       keyInteractions,
-      newDrugAnalysis: naRaw
-        ? {
-            focusDrug: naRaw.fd ?? naRaw.focusDrug ?? "",
-            efficacy: toTagText(
-              naRaw.ef ?? naRaw.efficacy,
-              "효능 정보 요약 필요",
-            ),
-            sideEffects: toTagText(
-              naRaw.se ?? naRaw.sideEffects,
-              "부작용 관찰 필요",
-            ),
-            precautions: toTagText(
-              naRaw.pr ?? naRaw.precautions,
-              "병용 복용 주의",
-            ),
-          }
-        : undefined,
+      newDrugAnalysis: synthesizedNewDrugAnalysis,
       crossInteractions: (raw.ci ?? raw.crossInteractions ?? []).map(
         (c: any) => ({
           newDrug: c.nd ?? c.newDrug ?? firstNewDrug ?? "",
@@ -2130,6 +2148,10 @@ JSON 출력:
         };
       });
 
+      const fallbackNewDrugDetail = promptDrugPayload.find((detail) =>
+        newDrugNames.includes(detail?.n),
+      );
+
       const prompt = `약물 상호작용 분석 AI입니다. 진단처럼 단정하지 말고, 사용자가 바로 이해할 수 있게 1~2문장씩 간결하게 작성하세요.
 
 분석관점: 약리 충돌, 복용 시간/횟수 조정, 리스크 최소화.
@@ -2223,6 +2245,7 @@ ${baselinePrompt}
           return this.expandInteractionResult(
             this.extractJsonObject(rawText),
             newDrugNames[0] || null,
+            fallbackNewDrugDetail,
           );
         } catch (apiError: any) {
           lastError = apiError;

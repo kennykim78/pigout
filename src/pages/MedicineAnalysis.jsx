@@ -325,6 +325,9 @@ const MedicineAnalysis = () => {
   const newDrugAnalysis = aData.newDrugAnalysis || null;
   const crossInteractions = aData.crossInteractions || [];
   const interactionList = aData.keyInteractions || [];
+  const efficacyTags = toTagList(newDrugAnalysis?.efficacy);
+  const sideEffectTags = toTagList(newDrugAnalysis?.sideEffects);
+  const precautionTags = toTagList(newDrugAnalysis?.precautions);
 
   return (
     <div className="bg-surface-container-low text-on-surface min-h-screen pb-12 font-body">
@@ -407,89 +410,48 @@ const MedicineAnalysis = () => {
           </section>
 
           {displayNewMedicines.length > 0 && (
-            <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
-              <div className="flex items-center gap-2 mb-4">
-                <span className="text-2xl">📋</span>
-                <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
-                  신규 약품 분석 리포트
-                </h2>
+            <section className="bg-surface rounded-3xl p-6 shadow-sm border border-outline-variant/30">
+              <h2 className="text-[20px] font-extrabold mb-5 flex items-center gap-2 text-on-surface font-headline">
+                신규약품 분석
+              </h2>
+
+              <div className="flex flex-wrap gap-2">
+                {efficacyTags.map((tag, idx) => (
+                  <span
+                    key={`eff-${idx}`}
+                    className="px-4 py-2 bg-tertiary-fixed text-on-tertiary-fixed rounded-2xl text-[15px] font-bold flex items-center gap-1"
+                  >
+                    ✅ 효능 #{tag}
+                  </span>
+                ))}
+
+                {sideEffectTags.map((tag, idx) => (
+                  <span
+                    key={`se-${idx}`}
+                    className="px-4 py-2 bg-error-container text-on-error-container rounded-2xl text-[15px] font-bold flex items-center gap-1"
+                  >
+                    ⚠️ 부작용 #{tag}
+                  </span>
+                ))}
+
+                {precautionTags.map((tag, idx) => (
+                  <span
+                    key={`pr-${idx}`}
+                    className="px-4 py-2 bg-secondary-fixed text-secondary rounded-2xl text-[15px] font-bold flex items-center gap-1"
+                  >
+                    🛡️ 주의 #{tag}
+                  </span>
+                ))}
               </div>
-              <div className="space-y-3 text-[15px] text-on-surface-variant leading-relaxed">
-                <div>
-                  <span className="font-bold text-on-surface">대상 약:</span>{" "}
-                  {displayNewMedicines
-                    .map((m) => m?.name || m?.itemName || m?.item_name)
-                    .filter(Boolean)
-                    .join(", ")}
-                </div>
-                <div>
-                  <span className="font-bold text-on-surface block mb-2">
-                    효능 태그
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {toTagList(newDrugAnalysis?.efficacy).length > 0 ? (
-                      toTagList(newDrugAnalysis?.efficacy).map((tag, idx) => (
-                        <span
-                          key={`eff-${idx}`}
-                          className="px-3 py-1 rounded-full bg-tertiary-fixed/40 text-tertiary text-[12px] font-bold"
-                        >
-                          #{tag}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-[14px]">
-                        신규 약 중심 요약 정보가 아직 생성되지 않았습니다.
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <span className="font-bold text-on-surface block mb-2">
-                    부작용 태그
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {toTagList(newDrugAnalysis?.sideEffects).length > 0 ? (
-                      toTagList(newDrugAnalysis?.sideEffects).map(
-                        (tag, idx) => (
-                          <span
-                            key={`se-${idx}`}
-                            className="px-3 py-1 rounded-full bg-error-container text-error text-[12px] font-bold"
-                          >
-                            #{tag}
-                          </span>
-                        ),
-                      )
-                    ) : (
-                      <span className="text-[14px]">
-                        주요 부작용 정보가 없으면 증상 발생 여부를 관찰하세요.
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <span className="font-bold text-on-surface block mb-2">
-                    주의사항 태그
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {toTagList(newDrugAnalysis?.precautions).length > 0 ? (
-                      toTagList(newDrugAnalysis?.precautions).map(
-                        (tag, idx) => (
-                          <span
-                            key={`pr-${idx}`}
-                            className="px-3 py-1 rounded-full bg-secondary-fixed text-secondary text-[12px] font-bold"
-                          >
-                            #{tag}
-                          </span>
-                        ),
-                      )
-                    ) : (
-                      <span className="text-[14px]">
-                        기존 복용약과의 병용 시 이상 반응을 우선 확인하세요.
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
+
+              {efficacyTags.length === 0 &&
+                sideEffectTags.length === 0 &&
+                precautionTags.length === 0 && (
+                  <p className="text-[14px] text-on-surface-variant mt-2">
+                    신규 약 분석 태그를 생성 중입니다. 잠시 후 다시
+                    확인해주세요.
+                  </p>
+                )}
             </section>
           )}
 

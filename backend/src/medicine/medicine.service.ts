@@ -87,6 +87,8 @@ export class MedicineService {
     const classSource = [
       medicine.drug_class,
       aiInfo.efficacy,
+      medicine.efcyQesitm,
+      medicine.useMethodQesitm,
       qrData.efcyQesitm,
       qrData.useMethodQesitm,
     ]
@@ -120,10 +122,17 @@ export class MedicineService {
     ).slice(0, 4);
   }
 
-  private buildMedicineRiskTags(qrData: any, aiInfo: any): string[] {
+  private buildMedicineRiskTags(
+    medicine: any,
+    qrData: any,
+    aiInfo: any,
+  ): string[] {
     const riskSource = [
       aiInfo.precautions,
       aiInfo.interactions,
+      medicine.atpnWarnQesitm,
+      medicine.atpnQesitm,
+      medicine.intrcQesitm,
       qrData.atpnWarnQesitm,
       qrData.atpnQesitm,
       qrData.intrcQesitm,
@@ -161,7 +170,7 @@ export class MedicineService {
       qrData.aiAnalyzedInfo || qrData.enhancedInfo?.summarizedInfo || {};
     const baseName = this.buildMedicineBaseName(medicine, qrData);
     const classTags = this.buildMedicineClassTags(medicine, qrData, aiInfo);
-    const riskTags = this.buildMedicineRiskTags(qrData, aiInfo);
+    const riskTags = this.buildMedicineRiskTags(medicine, qrData, aiInfo);
 
     return {
       name: medicine.name,
@@ -174,15 +183,19 @@ export class MedicineService {
       },
       summary: {
         efficacy: this.compactMedicineText(
-          aiInfo.efficacy || qrData.efcyQesitm,
+          aiInfo.efficacy || medicine.efcyQesitm || qrData.efcyQesitm,
           "정보 없음",
         ),
         precautions: this.compactMedicineText(
-          aiInfo.precautions || qrData.atpnWarnQesitm || qrData.atpnQesitm,
+          aiInfo.precautions ||
+            medicine.atpnWarnQesitm ||
+            medicine.atpnQesitm ||
+            qrData.atpnWarnQesitm ||
+            qrData.atpnQesitm,
           "주의사항 확인 필요",
         ),
         interactions: this.compactMedicineText(
-          aiInfo.interactions || qrData.intrcQesitm,
+          aiInfo.interactions || medicine.intrcQesitm || qrData.intrcQesitm,
           "병용 상호작용 정보 부족",
         ),
       },
@@ -2323,7 +2336,13 @@ JSON 형식으로만 응답:
         !!cachedGuide &&
         !!cachedSummary;
 
-      if (hasSectionBundle) {
+      const hasUsableDeltaNewDrugAnalysis =
+        analysisType !== "delta" ||
+        !!cachedInteractions?.newDrugAnalysis?.efficacy ||
+        !!cachedInteractions?.newDrugAnalysis?.sideEffects ||
+        !!cachedInteractions?.newDrugAnalysis?.precautions;
+
+      if (hasSectionBundle && hasUsableDeltaNewDrugAnalysis) {
         const sectionAnalysis = {
           overallSafety: cachedSafety.overallSafety,
           overallScore: cachedSafety.overallScore,
