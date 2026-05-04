@@ -18,16 +18,6 @@ const MOCK_MED_DATA = {
     overallScore: 72,
     scoreReason:
       "두 약물 혼합 시 혈당 저하 위험이 평소보다 약간 상승할 수 있습니다.",
-    keyInteractions: [
-      {
-        type: "caution",
-        icon: "⚠️",
-        drugs: ["메트포르민", "아스피린"],
-        description:
-          "공복 섭취 시 위장 점막 자극을 유발할 수 있으니 신경써주세요.",
-        riskLevel: "주의",
-      },
-    ],
     actionGuide: [
       {
         time: "아침 (식사 직후)",
@@ -224,10 +214,6 @@ const MedicineAnalysis = () => {
                   data.data.overallScore || analysis.overallScore;
                 analysis.scoreReason =
                   data.data.scoreReason || analysis.scoreReason;
-                break;
-              case "interactions":
-                analysis.keyInteractions =
-                  data.data.keyInteractions || analysis.keyInteractions;
                 break;
               case "guide":
                 analysis.actionGuide =
@@ -441,7 +427,6 @@ const MedicineAnalysis = () => {
 
   const newDrugAnalysis = aData.newDrugAnalysis || null;
   const crossInteractions = aData.crossInteractions || [];
-  const interactionList = aData.keyInteractions || [];
   const efficacyTags = toTagList(newDrugAnalysis?.efficacy);
   const sideEffectTags = toTagList(newDrugAnalysis?.sideEffects);
   const precautionTags = toTagList(newDrugAnalysis?.precautions);
@@ -756,76 +741,7 @@ const MedicineAnalysis = () => {
             </p>
           </section>
 
-          {/* 2. Risk Analysis by Component */}
-          {interactionList.length > 0 && (
-            <section className="space-y-4">
-              <div className="flex items-center gap-2 px-1">
-                <span className="text-2xl">⚠️</span>
-                <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
-                  성분 조합 분석
-                </h2>
-              </div>
-              <div className="grid grid-cols-1 gap-3">
-                {interactionList.map((interaction, idx) => (
-                  <div
-                    key={idx}
-                    className={`bg-surface-container-lowest p-5 rounded-[20px] shadow-sm border border-outline-variant/30 border-l-8 ${interaction.type === "danger" ? "border-l-error" : "border-l-[#FF8F00]"}`}
-                  >
-                    <div className="flex justify-between items-start mb-3">
-                      <h3 className="text-[17px] font-bold text-on-surface max-w-[70%] break-keep">
-                        {interaction.drugs?.join(" + ") || "조합 주의"}
-                      </h3>
-                      <span
-                        className={`px-3 py-1 rounded-full text-[13px] font-bold ${interaction.type === "danger" ? "bg-error-container text-on-error-container" : "bg-[#FFF8E1] text-[#F57F17]"}`}
-                      >
-                        위험도:{" "}
-                        {interaction.riskLevel ||
-                          (interaction.type === "danger" ? "높음" : "보통")}
-                      </span>
-                    </div>
-                    <p className="text-[15px] text-on-surface-variant font-medium leading-relaxed">
-                      {interaction.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* 3. Interaction Network (Simplified visual if needed, skip if empty) */}
-          {interactionList.length > 0 && (
-            <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
-              <div className="flex items-center gap-2 mb-6">
-                <span className="text-2xl">🕸️</span>
-                <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
-                  주의 구간
-                </h2>
-              </div>
-              <div className="flex justify-around items-center py-4 relative">
-                <div className="w-16 h-16 rounded-full bg-secondary-fixed flex items-center justify-center z-10 shadow-sm border border-outline-variant/50">
-                  <span className="material-symbols-outlined text-secondary text-[28px]">
-                    medical_services
-                  </span>
-                </div>
-                <div className="absolute h-1.5 w-1/2 bg-gradient-to-r from-[#FF8F00] to-error rounded-full opacity-60"></div>
-                <div className="w-16 h-16 rounded-full bg-error-container flex items-center justify-center z-10 shadow-sm border border-error/20">
-                  <span className="material-symbols-outlined text-error text-[28px]">
-                    warning
-                  </span>
-                </div>
-              </div>
-              <div className="text-center space-y-1 mt-4">
-                <div className="text-[16px] font-bold text-on-surface">
-                  의약품 간 병용 주의
-                </div>
-                <div className="text-[14px] font-medium text-on-surface-variant text-balance">
-                  전문가 상담 없이 임의로 혼합 복용하지 마세요
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* 4. Dosage Timing Guide */}
+          {/* 2. Dosage Timing Guide */}
           <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
             <div className="flex items-center gap-2 mb-6">
               <span className="text-2xl">⏰</span>
@@ -865,7 +781,7 @@ const MedicineAnalysis = () => {
             </div>
           </section>
 
-          {/* 5. Dosage Risk Analysis */}
+          {/* 3. Dosage Risk Analysis */}
           <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-2xl">⚖️</span>
@@ -878,7 +794,7 @@ const MedicineAnalysis = () => {
             </p>
           </section>
 
-          {/* 6. Food Correlation (If applicable) */}
+          {/* 4. Food Correlation (If applicable) */}
           <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-2xl">🥗</span>

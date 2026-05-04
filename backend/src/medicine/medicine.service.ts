@@ -11,6 +11,7 @@ import { NaverSearchClient } from "../ai/utils/naver-search.client";
 @Injectable()
 export class MedicineService {
   private readonly naverSearchClient: NaverSearchClient;
+  private legacyCacheCleanupDone = false;
 
   constructor(
     private readonly supabaseService: SupabaseService,
@@ -77,6 +78,41 @@ export class MedicineService {
           .map(([, tag]) => tag),
       ),
     ).slice(0, 4);
+  }
+
+  private stripLegacyAnalysisFields(analysisResult: any): {
+    analysisResult: any;
+    changed: boolean;
+  } {
+    const analysis = analysisResult?.analysis;
+    if (!analysis || typeof analysis !== "object") {
+      return { analysisResult, changed: false };
+    }
+
+    const sanitizedAnalysis = { ...analysis };
+    let changed = false;
+
+    if ("keyInteractions" in sanitizedAnalysis) {
+      delete sanitizedAnalysis.keyInteractions;
+      changed = true;
+    }
+
+    if ("interactions" in sanitizedAnalysis) {
+      delete sanitizedAnalysis.interactions;
+      changed = true;
+    }
+
+    if (!changed) {
+      return { analysisResult, changed: false };
+    }
+
+    return {
+      analysisResult: {
+        ...analysisResult,
+        analysis: sanitizedAnalysis,
+      },
+      changed: true,
+    };
   }
 
   private buildMedicineClassTags(
@@ -1812,27 +1848,7 @@ JSON 형식으로만 응답:
 
     console.log(`[약물 상관관계 분석] 완료`);
     console.log(
-      `  - 주의 상호작용: ${analysisResult.keyInteractions?.length || 0}개`,
-    );
-
-    // 네트워크 도표용 interactions 배열 변환 (keyInteractions 기반)
-    const interactions = [];
-
-    (analysisResult.keyInteractions || []).forEach((interaction: any) => {
-      const [name1, name2] = interaction.drugs || [];
-      const med1 = medicines.find((m) => m.name === name1);
-      const med2 = medicines.find((m) => m.name === name2);
-      if (med1 && med2) {
-        interactions.push({
-          medicines: [med1.id, med2.id],
-          riskLevel: interaction.type === "danger" ? "danger" : "caution",
-          description: interaction.description,
-        });
-      }
-    });
-
-    console.log(
-      `[약물 상관관계 분석] 네트워크 도표용 interactions 생성: ${interactions.length}개`,
+      `  - 기존 복용약 상호작용: ${analysisResult.crossInteractions?.length || 0}개`,
     );
 
     const finalResult = {
@@ -1842,10 +1858,7 @@ JSON 형식으로만 응답:
         id: m.id,
         name: m.name,
       })),
-      analysis: {
-        ...analysisResult,
-        interactions, // 네트워크 도표용 interactions
-      },
+      analysis: analysisResult,
       dataSources: [
         "식품의약품안전처 e약은요 API",
         "식품의약품안전처 의약품 낱알식별 정보",
@@ -2247,6 +2260,15 @@ JSON 형식으로만 응답:
         message: `${medicines.length}개 약물 조회 완료 (기존 ${resolvedExistingMedicines.length} / 신규 ${newMedicines.length})`,
       });
 
+      if (!this.legacyCacheCleanupDone) {
+        this.legacyCacheCleanupDone = true;
+        this.supabaseService
+          .cleanupLegacyMedicineInteractionArtifacts()
+          .catch((e) =>
+            console.warn("[CacheCleanup] 레거시 캐시 정리 실패:", e.message),
+          );
+      }
+
       // 2단계: 캐시 확인 (임시 분석은 캐시 스킵)
       sendEvent("stage", {
         stage: 2,
@@ -2305,6 +2327,17 @@ JSON 형식으로만 응답:
       cachedAnalysis = fullCachedData;
 
       if (cachedAnalysis) {
+        const sanitized = this.stripLegacyAnalysisFields(
+          cachedAnalysis.analysis_result,
+        );
+
+        if (sanitized.changed && cachedAnalysis.id) {
+          await client
+            .from("medicine_analysis_cache")
+            .update({ analysis_result: sanitized.analysisResult })
+            .eq("id", cachedAnalysis.id);
+        }
+
         console.log(`[약물 분석 캐시] 캐시 적중! 저장된 결과 반환`);
 
         sendEvent("stage", {
@@ -2317,7 +2350,7 @@ JSON 형식으로만 응답:
         sendEvent("result", {
           success: true,
           fromCache: true,
-          data: cachedAnalysis.analysis_result,
+          data: sanitized.analysisResult,
         });
 
         console.log(`[약물 상관관계 스트리밍 분석] 캐시로부터 완료`);
@@ -2406,13 +2439,11 @@ JSON 형식으로만 응답:
           overallSafety: cachedSafety.overallSafety,
           overallScore: cachedSafety.overallScore,
           scoreReason: cachedSafety.scoreReason,
-          keyInteractions: cachedInteractions.keyInteractions || [],
           newDrugAnalysis: cachedInteractions.newDrugAnalysis || null,
           crossInteractions: cachedInteractions.crossInteractions || [],
           actionGuide: cachedGuide.actionGuide || [],
           foodGuide: cachedSummary.foodGuide || null,
           summary: cachedSummary.summary,
-          interactions: [],
         };
 
         const finalResultFromSections = {
@@ -2511,22 +2542,6 @@ JSON 형식으로만 응답:
         },
       );
 
-      // 네트워크 도표용 interactions 변환 (keyInteractions 기반)
-      const interactions = [];
-
-      (analysisResult.keyInteractions || []).forEach((interaction: any) => {
-        const [name1, name2] = interaction.drugs || [];
-        const med1 = medicines.find((m) => m.name === name1);
-        const med2 = medicines.find((m) => m.name === name2);
-        if (med1 && med2) {
-          interactions.push({
-            medicines: [med1.id, med2.id],
-            riskLevel: interaction.type === "danger" ? "danger" : "caution",
-            description: interaction.description,
-          });
-        }
-      });
-
       sendEvent("stage", {
         stage: 4,
         status: "complete",
@@ -2544,10 +2559,7 @@ JSON 형식으로만 응답:
           id: m.id,
           name: m.name,
         })),
-        analysis: {
-          ...analysisResult,
-          interactions,
-        },
+        analysis: analysisResult,
         dataSources: [
           "식품의약품안전처 e약은요 API",
           "식품의약품안전처 의약품 낱알식별 정보",
@@ -2561,7 +2573,6 @@ JSON 형식으로만 응답:
       const dataSources = ["식품의약품안전처 e약은요 API", "Gemini AI 분석"];
 
       if (!(analysisResult as any)._isFallback) {
-
         // 1. 안전도 (약물 조합만)
         this.supabaseService
           .saveMedicineSectionCache(
@@ -2583,14 +2594,13 @@ JSON 형식으로만 응답:
             console.warn("[MedicineSectionCache] safety 저장 실패:", e.message),
           );
 
-        // 2. 상호작용 (약물 조합만) - newDrugAnalysis/crossInteractions 포함
+        // 2. 상호작용 (신규약 중심)
         this.supabaseService
           .saveMedicineSectionCache(
             "interactions",
             medicineNames,
             {},
             {
-              keyInteractions: analysisResult.keyInteractions || [],
               newDrugAnalysis: analysisResult.newDrugAnalysis || null,
               crossInteractions: analysisResult.crossInteractions || [],
             },
@@ -2643,7 +2653,10 @@ JSON 형식으로만 응답:
             },
           )
           .catch((e) =>
-            console.warn("[MedicineSectionCache] summary 저장 실패:", e.message),
+            console.warn(
+              "[MedicineSectionCache] summary 저장 실패:",
+              e.message,
+            ),
           );
 
         // 전체 분석 결과 캐시 저장

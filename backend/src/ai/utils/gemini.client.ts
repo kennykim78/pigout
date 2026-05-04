@@ -2017,18 +2017,6 @@ JSON 출력:
       return text || fallback;
     };
 
-    const keyInteractions = (raw.ki ?? raw.keyInteractions ?? []).map(
-      (k: any) => {
-        const type = k.t ?? k.type ?? "caution";
-        return {
-          type,
-          drugs: k.dr ?? k.drugs ?? [],
-          description: k.de ?? k.description ?? "",
-          icon: kiIconMap[type] ?? "⚠️",
-        };
-      },
-    );
-
     const actionGuide = (raw.ag ?? raw.actionGuide ?? []).map((a: any) => {
       const type = a.t ?? a.type ?? "avoid";
       return {
@@ -2053,11 +2041,22 @@ JSON 출력:
       | "caution"
       | "danger";
     const scoreReason = raw.sr ?? raw.scoreReason;
+    const crossInteractions = (raw.ci ?? raw.crossInteractions ?? []).map(
+      (c: any) => ({
+        newDrug: c.nd ?? c.newDrug ?? firstNewDrug ?? "",
+        existingDrug: c.ed ?? c.existingDrug ?? "",
+        riskLevel: (c.rl ?? c.riskLevel ?? "safe") as
+          | "safe"
+          | "caution"
+          | "danger",
+        note: c.no ?? c.note ?? "",
+      }),
+    );
     let summary = String(raw.su ?? raw.summary ?? "").trim();
     if (summary.length < 24) {
       const interactionHint =
-        keyInteractions.length > 0
-          ? `주요 상호작용 ${keyInteractions.length}건이 확인되어`
+        crossInteractions.length > 0
+          ? `기존 복용약과의 상호작용 ${crossInteractions.length}건이 확인되어`
           : "중대한 상호작용은 제한적으로 확인되며";
       const safetyHint =
         overallSafety === "danger"
@@ -2102,19 +2101,8 @@ JSON 출력:
       overallSafety,
       overallScore: raw.sc ?? raw.overallScore ?? 70,
       scoreReason,
-      keyInteractions,
       newDrugAnalysis: synthesizedNewDrugAnalysis,
-      crossInteractions: (raw.ci ?? raw.crossInteractions ?? []).map(
-        (c: any) => ({
-          newDrug: c.nd ?? c.newDrug ?? firstNewDrug ?? "",
-          existingDrug: c.ed ?? c.existingDrug ?? "",
-          riskLevel: (c.rl ?? c.riskLevel ?? "safe") as
-            | "safe"
-            | "caution"
-            | "danger",
-          note: c.no ?? c.note ?? "",
-        }),
-      ),
+      crossInteractions,
       actionGuide,
       foodGuide: fgRaw
         ? {
@@ -2141,12 +2129,6 @@ JSON 출력:
     overallSafety: "safe" | "caution" | "danger";
     overallScore: number;
     scoreReason?: string;
-    keyInteractions: Array<{
-      type: string;
-      drugs: string[];
-      description: string;
-      icon?: string;
-    }>;
     newDrugAnalysis?: {
       focusDrug: string;
       efficacy: string;
@@ -2250,9 +2232,9 @@ ${baselinePrompt}
 약물데이터:${JSON.stringify(promptDrugPayload)}
 
 아래 단축키 JSON으로만 응답:
-{"os":"safe|caution|danger","sc":0-100,"sr":"이유1줄","ki":[{"t":"danger|caution|absorption|metabolism","dr":["약A","약B"],"de":"설명1문장"}],"na":{"fd":"신규약","ef":"효능","se":"부작용","pr":"주의"},"ci":[{"nd":"신규약","ed":"기존약","rl":"safe|caution|danger","no":"핵심설명"}],"ag":[{"t":"timing|avoid|dosage","ac":"행동1문장"}],"fg":{"rc":"권장","ca":"주의"},"su":"종합1-2문장"}
+{"os":"safe|caution|danger","sc":0-100,"sr":"이유1줄","na":{"fd":"신규약","ef":"효능","se":"부작용","pr":"주의"},"ci":[{"nd":"신규약","ed":"기존약","rl":"safe|caution|danger","no":"핵심설명"}],"ag":[{"t":"timing|avoid|dosage","ac":"행동1문장"}],"fg":{"rc":"권장","ca":"주의"},"su":"종합1-2문장"}
 
-규칙: ki최대3개,ci최대5개,ag최대3개. 상호작용 없어도 ag/fg는 긍정 멘트 포함. delta모드면 na,ci 반드시 포함.`;
+규칙: ci최대5개,ag최대3개. 상호작용 없어도 ag/fg는 긍정 멘트 포함. delta모드면 na,ci 반드시 포함.`;
 
       let rawText: string;
       let lastError: any;
@@ -2263,26 +2245,6 @@ ${baselinePrompt}
           overallSafety: "caution" as const,
           overallScore: 70,
           scoreReason: "AI 분석 서비스 일시 중단",
-          keyInteractions:
-            drugDetails.length > 1
-              ? [
-                  {
-                    type: "caution",
-                    drugs: [
-                      drugDetails[0]?.name || "약물1",
-                      drugDetails[1]?.name || "약물2",
-                    ],
-                    description: `현재 AI 분석 서비스가 일시적으로 사용 불가능합니다 (${
-                      status === 503
-                        ? "서버 과부하"
-                        : status === 429
-                          ? "API 한도 초과"
-                          : "응답 형식 오류"
-                    }). 안전을 위해 의사 또는 약사와 상담하세요.`,
-                    icon: "⚠️",
-                  },
-                ]
-              : [],
           ...(fallbackNewDrug
             ? {
                 newDrugAnalysis: {

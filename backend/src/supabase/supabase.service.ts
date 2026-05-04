@@ -8,6 +8,30 @@ export class SupabaseService {
   private supabase: SupabaseClient;
   private medicineDetailCacheAvailable = true;
 
+  private sanitizeLegacyMedicineInteractionSectionData(sectionData: any): {
+    sectionData: any;
+    changed: boolean;
+  } {
+    if (!sectionData || typeof sectionData !== "object") {
+      return { sectionData, changed: false };
+    }
+
+    const sanitized = { ...sectionData };
+    let changed = false;
+
+    if ("keyInteractions" in sanitized) {
+      delete sanitized.keyInteractions;
+      changed = true;
+    }
+
+    if ("interactions" in sanitized) {
+      delete sanitized.interactions;
+      changed = true;
+    }
+
+    return { sectionData: sanitized, changed };
+  }
+
   constructor(private configService: ConfigService) {
     const supabaseUrl =
       this.configService.get<string>("SUPABASE_URL") ||
@@ -709,21 +733,43 @@ export class SupabaseService {
 
       keyMeta.forEach((item) => {
         const row = cacheByKey.get(item.cacheKey);
-        result[item.sectionType] = row?.section_data || null;
+        let sectionData = row?.section_data || null;
+        let hadLegacyFields = false;
+
+        if (item.sectionType === "interactions" && sectionData) {
+          const sanitized = this.sanitizeLegacyMedicineInteractionSectionData(
+            sectionData,
+          );
+          sectionData = sanitized.sectionData;
+          hadLegacyFields = sanitized.changed;
+        }
+
+        result[item.sectionType] = sectionData;
 
         if (row?.id) {
+          const updatePayload: any = {
+            hit_count: (row.hit_count || 0) + 1,
+            last_hit_at: new Date().toISOString(),
+          };
+
+          if (hadLegacyFields) {
+            updatePayload.section_data = sectionData;
+          }
+
           this.supabase
             .from("section_cache")
-            .update({
-              hit_count: (row.hit_count || 0) + 1,
-              last_hit_at: new Date().toISOString(),
-            })
+            .update(updatePayload)
             .eq("id", row.id)
-            .then(() =>
+            .then(() => {
+              if (hadLegacyFields) {
+                console.log(
+                  `[MedicineSectionCache] 레거시 필드 정리 완료: ${item.sectionType}`,
+                );
+              }
               console.log(
                 `[MedicineSectionCache] ✅ 배치 캐시 히트: ${item.sectionType}`,
-              ),
-            );
+              );
+            });
         }
       });
 
@@ -804,6 +850,97 @@ export class SupabaseService {
         error.message,
       );
     }
+  }
+
+  /**
+   * 레거시 약물 분석 캐시 필드(keyInteractions/interactions)를 정리한다.
+   * - section_cache( medicine_interactions )
+   * - medicine_analysis_cache( analysis_result.analysis )
+   */
+  async cleanupLegacyMedicineInteractionArtifacts(
+    batchSize: number = 500,
+  ): Promise<{
+    sectionCacheUpdated: number;
+    analysisCacheUpdated: number;
+  }> {
+    const result = { sectionCacheUpdated: 0, analysisCacheUpdated: 0 };
+
+    try {
+      const { data: sectionRows, error: sectionError } = await this.supabase
+        .from("section_cache")
+        .select("id, section_data")
+        .eq("section_type", "medicine_interactions")
+        .limit(batchSize);
+
+      if (!sectionError && sectionRows?.length) {
+        for (const row of sectionRows) {
+          const sanitized = this.sanitizeLegacyMedicineInteractionSectionData(
+            row.section_data,
+          );
+          if (!sanitized.changed) continue;
+
+          const { error } = await this.supabase
+            .from("section_cache")
+            .update({ section_data: sanitized.sectionData })
+            .eq("id", row.id);
+
+          if (!error) result.sectionCacheUpdated += 1;
+        }
+      }
+
+      const { data: analysisRows, error: analysisError } = await this.supabase
+        .from("medicine_analysis_cache")
+        .select("id, analysis_result")
+        .limit(batchSize);
+
+      if (!analysisError && analysisRows?.length) {
+        for (const row of analysisRows) {
+          const analysisResult = row.analysis_result;
+          const analysis = analysisResult?.analysis;
+
+          if (!analysis || typeof analysis !== "object") continue;
+
+          const sanitizedAnalysis = { ...analysis };
+          let changed = false;
+
+          if ("keyInteractions" in sanitizedAnalysis) {
+            delete sanitizedAnalysis.keyInteractions;
+            changed = true;
+          }
+          if ("interactions" in sanitizedAnalysis) {
+            delete sanitizedAnalysis.interactions;
+            changed = true;
+          }
+
+          if (!changed) continue;
+
+          const nextAnalysisResult = {
+            ...analysisResult,
+            analysis: sanitizedAnalysis,
+          };
+
+          const { error } = await this.supabase
+            .from("medicine_analysis_cache")
+            .update({ analysis_result: nextAnalysisResult })
+            .eq("id", row.id);
+
+          if (!error) result.analysisCacheUpdated += 1;
+        }
+      }
+    } catch (error) {
+      console.warn(
+        "[CacheCleanup] 레거시 약물 캐시 정리 실패:",
+        error.message,
+      );
+    }
+
+    if (result.sectionCacheUpdated > 0 || result.analysisCacheUpdated > 0) {
+      console.log(
+        `[CacheCleanup] 레거시 캐시 정리 완료: section_cache=${result.sectionCacheUpdated}, medicine_analysis_cache=${result.analysisCacheUpdated}`,
+      );
+    }
+
+    return result;
   }
 
   /**
