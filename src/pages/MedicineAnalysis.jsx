@@ -86,6 +86,84 @@ const looksLikeHealthFood = (value) => {
   return HEALTH_FOOD_KEYWORDS.some((keyword) => text.includes(keyword));
 };
 
+const normalizeInteractionRiskLevel = (riskLevel) => {
+  const normalized = String(riskLevel || "")
+    .trim()
+    .toLowerCase();
+
+  if (
+    normalized.includes("danger") ||
+    normalized.includes("high") ||
+    normalized.includes("위험") ||
+    normalized.includes("높음")
+  ) {
+    return "danger";
+  }
+
+  if (
+    normalized.includes("safe") ||
+    normalized.includes("low") ||
+    normalized.includes("안전") ||
+    normalized.includes("낮음")
+  ) {
+    return "safe";
+  }
+
+  if (
+    normalized.includes("caution") ||
+    normalized.includes("warn") ||
+    normalized.includes("주의") ||
+    normalized.includes("보통") ||
+    normalized.includes("중간")
+  ) {
+    return "caution";
+  }
+
+  return "neutral";
+};
+
+const getInteractionRiskStyle = (riskLevel) => {
+  const tone = normalizeInteractionRiskLevel(riskLevel);
+
+  if (tone === "danger") {
+    return {
+      cardClass: "border-[#ef9a9a] bg-[#fff1f1]",
+      badgeClass: "bg-[#d93025] text-white",
+      detailClass: "text-[#8c1d18]",
+      icon: "dangerous",
+      label: "위험",
+    };
+  }
+
+  if (tone === "caution") {
+    return {
+      cardClass: "border-[#ffd08a] bg-[#fff7e8]",
+      badgeClass: "bg-[#ff9800] text-white",
+      detailClass: "text-[#9a5b00]",
+      icon: "warning",
+      label: "주의",
+    };
+  }
+
+  if (tone === "safe") {
+    return {
+      cardClass: "border-[#8edcc4] bg-[#ecfbf6]",
+      badgeClass: "bg-[#0f9d7a] text-white",
+      detailClass: "text-[#0b6b53]",
+      icon: "verified",
+      label: "안전",
+    };
+  }
+
+  return {
+    cardClass: "border-outline-variant/30 bg-surface-container",
+    badgeClass: "bg-surface-variant text-on-surface-variant",
+    detailClass: "text-on-surface-variant",
+    icon: "info",
+    label: String(riskLevel || "확인 필요"),
+  };
+};
+
 const MedicineAnalysis = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -112,7 +190,8 @@ const MedicineAnalysis = () => {
   ]);
 
   const startStreamingAnalysis = async (medicineContext) => {
-    if (medicineContext !== undefined) lastMedicineContextRef.current = medicineContext;
+    if (medicineContext !== undefined)
+      lastMedicineContextRef.current = medicineContext;
     setIsStreaming(true);
     setStreamError(null);
 
@@ -366,6 +445,16 @@ const MedicineAnalysis = () => {
   const efficacyTags = toTagList(newDrugAnalysis?.efficacy);
   const sideEffectTags = toTagList(newDrugAnalysis?.sideEffects);
   const precautionTags = toTagList(newDrugAnalysis?.precautions);
+  const crossInteractionRiskCounts = crossInteractions.reduce(
+    (counts, item) => {
+      const tone = normalizeInteractionRiskLevel(item.riskLevel);
+      if (tone === "danger" || tone === "caution" || tone === "safe") {
+        counts[tone] += 1;
+      }
+      return counts;
+    },
+    { danger: 0, caution: 0, safe: 0 },
+  );
 
   return (
     <div className="bg-surface-container-low text-on-surface min-h-screen pb-12 font-body">
@@ -408,7 +497,9 @@ const MedicineAnalysis = () => {
             {streamError}
           </p>
           <button
-            onClick={() => startStreamingAnalysis(lastMedicineContextRef.current)}
+            onClick={() =>
+              startStreamingAnalysis(lastMedicineContextRef.current)
+            }
             className="px-6 py-2 bg-error text-on-error rounded-full font-bold"
           >
             다시 시도
@@ -508,30 +599,64 @@ const MedicineAnalysis = () => {
             (displayNewMedicines.length > 0 &&
               displayExistingMedicines.length > 0)) && (
             <section className="bg-surface-container-lowest p-6 rounded-[20px] shadow-sm border border-outline-variant/30">
-              <div className="flex items-center gap-2 mb-4">
-                <span className="text-2xl">⚠️</span>
-                <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
-                  기존 복용약과의 상호작용
-                </h2>
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">⚠️</span>
+                  <h2 className="text-[20px] font-extrabold text-on-surface font-headline">
+                    기존 복용약과의 상호작용
+                  </h2>
+                </div>
+                {crossInteractions.length > 0 && (
+                  <div className="flex flex-wrap justify-end gap-1.5">
+                    {crossInteractionRiskCounts.danger > 0 && (
+                      <span className="inline-flex px-2.5 py-1 rounded-full bg-[#d93025] text-white text-[12px] font-bold">
+                        위험 {crossInteractionRiskCounts.danger}
+                      </span>
+                    )}
+                    {crossInteractionRiskCounts.caution > 0 && (
+                      <span className="inline-flex px-2.5 py-1 rounded-full bg-[#ff9800] text-white text-[12px] font-bold">
+                        주의 {crossInteractionRiskCounts.caution}
+                      </span>
+                    )}
+                    {crossInteractionRiskCounts.safe > 0 && (
+                      <span className="inline-flex px-2.5 py-1 rounded-full bg-[#0f9d7a] text-white text-[12px] font-bold">
+                        안전 {crossInteractionRiskCounts.safe}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
               <div className="space-y-3">
                 {crossInteractions.length > 0 ? (
-                  crossInteractions.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-2xl border border-outline-variant/30 bg-surface-container p-4"
-                    >
-                      <div className="text-[15px] font-bold text-on-surface mb-1">
-                        {item.newDrug} ↔ {item.existingDrug}
+                  crossInteractions.map((item, idx) => {
+                    const riskStyle = getInteractionRiskStyle(item.riskLevel);
+
+                    return (
+                      <div
+                        key={idx}
+                        className={`rounded-2xl border p-4 shadow-[0_6px_18px_rgba(15,23,42,0.05)] ${riskStyle.cardClass}`}
+                      >
+                        <div className="flex items-start justify-between gap-3 mb-2">
+                          <div className="text-[15px] font-bold text-on-surface mb-1">
+                            {item.newDrug} ↔ {item.existingDrug}
+                          </div>
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold shrink-0 ${riskStyle.badgeClass}`}
+                          >
+                            <span className="material-symbols-outlined text-[15px]">
+                              {riskStyle.icon}
+                            </span>
+                            {riskStyle.label}
+                          </span>
+                        </div>
+                        <div
+                          className={`text-[14px] mb-2 leading-relaxed ${riskStyle.detailClass}`}
+                        >
+                          {item.note}
+                        </div>
                       </div>
-                      <div className="text-[14px] text-on-surface-variant mb-2">
-                        {item.note}
-                      </div>
-                      <span className="inline-flex px-3 py-1 rounded-full bg-secondary-fixed text-secondary text-[12px] font-bold">
-                        위험도: {item.riskLevel}
-                      </span>
-                    </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <p className="text-[15px] text-on-surface-variant">
                     신규 약과 기존 약 간 중대한 상호작용은 확인되지 않았습니다.
