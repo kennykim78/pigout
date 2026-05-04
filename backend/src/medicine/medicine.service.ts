@@ -2556,113 +2556,118 @@ JSON 형식으로만 응답:
         ],
       };
 
-      // 🆕 섹션별 글로벌 캐시 저장 (비동기) - 임시 분석은 스킵
+      // 🆕 섹션별 글로벌 캐시 저장 (비동기) - 임시 분석 및 fallback은 스킵
       const medicineNames = medicines.map((m) => m.name);
       const dataSources = ["식품의약품안전처 e약은요 API", "Gemini AI 분석"];
 
-      // 1. 안전도 (약물 조합만)
-      this.supabaseService
-        .saveMedicineSectionCache(
-          "safety",
-          medicineNames,
-          {},
-          {
-            overallSafety: analysisResult.overallSafety,
-            overallScore: analysisResult.overallScore,
-            scoreReason: analysisResult.scoreReason,
-          },
-          dataSources,
-          {
-            analysisType,
-            focusMedicineName: focusMedicine,
-          },
-        )
-        .catch((e) =>
-          console.warn("[MedicineSectionCache] safety 저장 실패:", e.message),
-        );
+      if (!(analysisResult as any)._isFallback) {
 
-      // 2. 상호작용 (약물 조합만) - newDrugAnalysis/crossInteractions 포함
-      this.supabaseService
-        .saveMedicineSectionCache(
-          "interactions",
-          medicineNames,
-          {},
-          {
-            keyInteractions: analysisResult.keyInteractions || [],
-            newDrugAnalysis: analysisResult.newDrugAnalysis || null,
-            crossInteractions: analysisResult.crossInteractions || [],
-          },
-          dataSources,
-          {
-            analysisType,
-            focusMedicineName: focusMedicine,
-          },
-        )
-        .catch((e) =>
-          console.warn(
-            "[MedicineSectionCache] interactions 저장 실패:",
-            e.message,
-          ),
-        );
+        // 1. 안전도 (약물 조합만)
+        this.supabaseService
+          .saveMedicineSectionCache(
+            "safety",
+            medicineNames,
+            {},
+            {
+              overallSafety: analysisResult.overallSafety,
+              overallScore: analysisResult.overallScore,
+              scoreReason: analysisResult.scoreReason,
+            },
+            dataSources,
+            {
+              analysisType,
+              focusMedicineName: focusMedicine,
+            },
+          )
+          .catch((e) =>
+            console.warn("[MedicineSectionCache] safety 저장 실패:", e.message),
+          );
 
-      // 3. 복용 가이드 (약물 + 연령대)
-      this.supabaseService
-        .saveMedicineSectionCache(
-          "guide",
-          medicineNames,
-          { ageGroup },
-          {
-            actionGuide: analysisResult.actionGuide || [],
-          },
-          dataSources,
-          {
-            analysisType,
-            focusMedicineName: focusMedicine,
-          },
-        )
-        .catch((e) =>
-          console.warn("[MedicineSectionCache] guide 저장 실패:", e.message),
-        );
+        // 2. 상호작용 (약물 조합만) - newDrugAnalysis/crossInteractions 포함
+        this.supabaseService
+          .saveMedicineSectionCache(
+            "interactions",
+            medicineNames,
+            {},
+            {
+              keyInteractions: analysisResult.keyInteractions || [],
+              newDrugAnalysis: analysisResult.newDrugAnalysis || null,
+              crossInteractions: analysisResult.crossInteractions || [],
+            },
+            dataSources,
+            {
+              analysisType,
+              focusMedicineName: focusMedicine,
+            },
+          )
+          .catch((e) =>
+            console.warn(
+              "[MedicineSectionCache] interactions 저장 실패:",
+              e.message,
+            ),
+          );
 
-      // 4. 한줄 요약 (약물 + 연령대 + 성별)
-      this.supabaseService
-        .saveMedicineSectionCache(
-          "summary",
-          medicineNames,
-          sectionConditions,
-          {
-            summary: analysisResult.summary,
-            foodGuide: analysisResult.foodGuide || null,
-          },
-          dataSources,
-          {
-            analysisType,
-            focusMedicineName: focusMedicine,
-          },
-        )
-        .catch((e) =>
-          console.warn("[MedicineSectionCache] summary 저장 실패:", e.message),
-        );
+        // 3. 복용 가이드 (약물 + 연령대)
+        this.supabaseService
+          .saveMedicineSectionCache(
+            "guide",
+            medicineNames,
+            { ageGroup },
+            {
+              actionGuide: analysisResult.actionGuide || [],
+            },
+            dataSources,
+            {
+              analysisType,
+              focusMedicineName: focusMedicine,
+            },
+          )
+          .catch((e) =>
+            console.warn("[MedicineSectionCache] guide 저장 실패:", e.message),
+          );
 
-      // 전체 분석 결과 캐시 저장
-      try {
-        await client.from("medicine_analysis_cache").insert({
-          cache_key: cacheKey,
-          user_id: userId,
-          medicine_ids: medicines
-            .map((m) => m.id)
-            .filter(Boolean)
-            .sort()
-            .join(","),
-          analysis_type: analysisType,
-          age: userProfile?.age,
-          gender: userProfile?.gender,
-          analysis_result: finalResult,
-          created_at: new Date().toISOString(),
-        });
-        console.log(`[약물 분석 캐시] 결과 저장 완료 (연령대: ${ageGroup})`);
-      } catch (cacheError) {
-        console.error(`[약물 분석 캐시] 저장 실패:`, cacheError);
+        // 4. 한줄 요약 (약물 + 연령대 + 성별)
+        this.supabaseService
+          .saveMedicineSectionCache(
+            "summary",
+            medicineNames,
+            sectionConditions,
+            {
+              summary: analysisResult.summary,
+              foodGuide: analysisResult.foodGuide || null,
+            },
+            dataSources,
+            {
+              analysisType,
+              focusMedicineName: focusMedicine,
+            },
+          )
+          .catch((e) =>
+            console.warn("[MedicineSectionCache] summary 저장 실패:", e.message),
+          );
+
+        // 전체 분석 결과 캐시 저장
+        try {
+          await client.from("medicine_analysis_cache").insert({
+            cache_key: cacheKey,
+            user_id: userId,
+            medicine_ids: medicines
+              .map((m) => m.id)
+              .filter(Boolean)
+              .sort()
+              .join(","),
+            analysis_type: analysisType,
+            age: userProfile?.age,
+            gender: userProfile?.gender,
+            analysis_result: finalResult,
+            created_at: new Date().toISOString(),
+          });
+          console.log(`[약물 분석 캐시] 결과 저장 완료 (연령대: ${ageGroup})`);
+        } catch (cacheError) {
+          console.error(`[약물 분석 캐시] 저장 실패:`, cacheError);
+        }
+      } else {
+        console.warn("[약물 분석 캐시] fallback 결과는 캐시하지 않음");
       }
 
       // 최종 결과 전송

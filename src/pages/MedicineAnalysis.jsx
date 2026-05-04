@@ -91,6 +91,7 @@ const MedicineAnalysis = () => {
   const location = useLocation();
   const abortRef = useRef(null);
   const resultRef = useRef(null);
+  const lastMedicineContextRef = useRef(null);
 
   const [medicines, setMedicines] = useState([]);
   const [existingMedicines, setExistingMedicines] = useState([]);
@@ -111,6 +112,7 @@ const MedicineAnalysis = () => {
   ]);
 
   const startStreamingAnalysis = async (medicineContext) => {
+    if (medicineContext !== undefined) lastMedicineContextRef.current = medicineContext;
     setIsStreaming(true);
     setStreamError(null);
 
@@ -406,7 +408,7 @@ const MedicineAnalysis = () => {
             {streamError}
           </p>
           <button
-            onClick={() => startStreamingAnalysis()}
+            onClick={() => startStreamingAnalysis(lastMedicineContextRef.current)}
             className="px-6 py-2 bg-error text-on-error rounded-full font-bold"
           >
             다시 시도

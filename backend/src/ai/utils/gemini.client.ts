@@ -2218,13 +2218,8 @@ JSON 출력:
 
       const promptDrugPayload = compactDrugDetails.map((detail) => {
         if (detail?.summary === "기존 복용약") {
-          return {
-            n: detail?.name,
-            b: detail?.meta?.baseName,
-            c: detail?.meta?.classTags || [],
-            r: detail?.meta?.riskTags || [],
-            t: "existing",
-          };
+          // delta 모드에서는 이름만 전달하여 입력 토큰을 절약
+          return { n: detail?.name, t: "existing" };
         }
 
         return {
@@ -2264,6 +2259,7 @@ ${baselinePrompt}
       const buildSafeFallback = (status?: number) => {
         const fallbackNewDrug = newDrugNames[0] || null;
         return {
+          _isFallback: true as const,
           overallSafety: "caution" as const,
           overallScore: 70,
           scoreReason: "AI 분석 서비스 일시 중단",
@@ -2320,8 +2316,17 @@ ${baselinePrompt}
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           console.log(`[analyzeAllDrugInteractions] 시도 ${attempt}/3`);
+          // 약물 수 기반 동적 토큰 산정: 기본 3000 + 약물당 400 + delta 보너스 800
+          const dynamicTokens = Math.min(
+            3000 + drugDetails.length * 400 + (hasDeltaFocus ? 800 : 0),
+            8192,
+          );
           const adaptiveMaxOutputTokens =
-            attempt === 1 ? 2000 : attempt === 2 ? 2600 : 3000;
+            attempt === 1
+              ? dynamicTokens
+              : attempt === 2
+                ? Math.min(Math.floor(dynamicTokens * 1.5), 8192)
+                : 8192;
           // 약물 상호작용 분석은 프롬프트가 크므로 120초 타임아웃 사용
           rawText = await this.callWithRestApi(
             "gemini-2.5-flash",
