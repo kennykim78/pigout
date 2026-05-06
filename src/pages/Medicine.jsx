@@ -569,6 +569,7 @@ const Medicine = () => {
                             })),
                           analysis: item.analysis || "",
                           detailedAnalysis: item.detailedAnalysis || null,
+                          quickCheck: item.quickCheck || null,
                         },
                         inputImage: item.inputImage || null,
                         medicines: item.currentMedicines || medicines || [],

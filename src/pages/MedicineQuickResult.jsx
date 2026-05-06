@@ -30,9 +30,58 @@ const MedicineQuickResult = () => {
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const [quickCheck, setQuickCheck] = useState({
     loading: false,
-    status: null,
-    message: "",
+    status: analysisData?.quickCheck?.status || null,
+    message: analysisData?.quickCheck?.message || "",
   });
+
+  const saveMedicineHistory = (quickCheckResult = null) => {
+    if (!analysisData || !analysisData.verifiedMedicines) {
+      return;
+    }
+
+    try {
+      const historyKey = "checkyak-medicine-history";
+      const existing = JSON.parse(localStorage.getItem(historyKey) || "[]");
+      const medicineNames = (analysisData.verifiedMedicines || [])
+        .map((m) => m.apiMatch?.itemName || m.detectedName)
+        .filter(Boolean);
+
+      if (medicineNames.length > 0) {
+        const currentMedicineSnapshot = (currentMedicines || []).map((med) => ({
+          id: med?.id,
+          name: med?.name || med?.itemName || med?.detectedName,
+          itemName: med?.itemName || med?.name || med?.detectedName,
+        }));
+
+        const newEntry = {
+          id: Date.now().toString(),
+          medicines: medicineNames,
+          analysis: analysisData.analysis || "",
+          verifiedMedicines: analysisData.verifiedMedicines || [],
+          detailedAnalysis: analysisData.detailedAnalysis || null,
+          quickCheck:
+            quickCheckResult ||
+            (analysisData?.quickCheck?.status
+              ? {
+                  status: analysisData.quickCheck.status,
+                  message: analysisData.quickCheck.message || "",
+                }
+              : null),
+          inputImage: inputImage || null,
+          currentMedicines: currentMedicineSnapshot,
+          createdAt: new Date().toISOString(),
+        };
+        // 중복 제거 후 최근 10개 유지
+        const filtered = existing.filter(
+          (e) => e.medicines.join(",") !== medicineNames.join(","),
+        );
+        const updated = [newEntry, ...filtered].slice(0, 10);
+        localStorage.setItem(historyKey, JSON.stringify(updated));
+      }
+    } catch (e) {
+      console.warn("[MedicineHistory] 저장 실패:", e);
+    }
+  };
 
   const HEALTH_FOOD_KEYWORDS = [
     "비타민",
@@ -65,40 +114,7 @@ const MedicineQuickResult = () => {
       return;
     }
     // #9: 약 분석 이력을 localStorage에 저장
-    try {
-      const historyKey = "checkyak-medicine-history";
-      const existing = JSON.parse(localStorage.getItem(historyKey) || "[]");
-      const medicineNames = (analysisData.verifiedMedicines || [])
-        .map((m) => m.apiMatch?.itemName || m.detectedName)
-        .filter(Boolean);
-
-      if (medicineNames.length > 0) {
-        const currentMedicineSnapshot = (currentMedicines || []).map((med) => ({
-          id: med?.id,
-          name: med?.name || med?.itemName || med?.detectedName,
-          itemName: med?.itemName || med?.name || med?.detectedName,
-        }));
-
-        const newEntry = {
-          id: Date.now().toString(),
-          medicines: medicineNames,
-          analysis: analysisData.analysis || "",
-          verifiedMedicines: analysisData.verifiedMedicines || [],
-          detailedAnalysis: analysisData.detailedAnalysis || null,
-          inputImage: inputImage || null,
-          currentMedicines: currentMedicineSnapshot,
-          createdAt: new Date().toISOString(),
-        };
-        // 중복 제거 후 최근 10개 유지
-        const filtered = existing.filter(
-          (e) => e.medicines.join(",") !== medicineNames.join(","),
-        );
-        const updated = [newEntry, ...filtered].slice(0, 10);
-        localStorage.setItem(historyKey, JSON.stringify(updated));
-      }
-    } catch (e) {
-      console.warn("[MedicineHistory] 저장 실패:", e);
-    }
+    saveMedicineHistory();
   }, [analysisData, navigate]);
 
   const verifiedList =
@@ -125,6 +141,15 @@ const MedicineQuickResult = () => {
       return;
     }
 
+    if (analysisData?.quickCheck?.status) {
+      setQuickCheck({
+        loading: false,
+        status: analysisData.quickCheck.status,
+        message: analysisData.quickCheck.message || "",
+      });
+      return;
+    }
+
     let cancelled = false;
 
     const runQuickCheck = async () => {
@@ -133,21 +158,32 @@ const MedicineQuickResult = () => {
         const result = await analyzeQuickMedicineCompatibility(quickCheckNames);
         if (cancelled) return;
 
-        setQuickCheck({
-          loading: false,
+        const resolvedQuickCheck = {
           status: result?.status || "good",
           message:
             result?.message ||
             "현재 복용약과 신규 약 사이에서 확인된 병용주의 정보가 없습니다.",
-        });
-      } catch (error) {
-        if (cancelled) return;
+        };
+
         setQuickCheck({
           loading: false,
+          status: resolvedQuickCheck.status,
+          message: resolvedQuickCheck.message,
+        });
+        saveMedicineHistory(resolvedQuickCheck);
+      } catch (error) {
+        if (cancelled) return;
+        const failedQuickCheck = {
           status: "unknown",
           message:
             "간단 분석에 실패했습니다. 자세히 보기에서 다시 확인해주세요.",
+        };
+        setQuickCheck({
+          loading: false,
+          status: failedQuickCheck.status,
+          message: failedQuickCheck.message,
         });
+        saveMedicineHistory(failedQuickCheck);
       }
     };
 
@@ -156,7 +192,7 @@ const MedicineQuickResult = () => {
     return () => {
       cancelled = true;
     };
-  }, [quickCheckKey]);
+  }, [quickCheckKey, analysisData?.quickCheck?.status]);
 
   const isWarning = quickCheck.status === "bad";
   const quickText =
@@ -377,7 +413,7 @@ const MedicineQuickResult = () => {
           >
             search
           </span>
-          자세히 보기
+          상세분석하기
         </button>
       </div>
 

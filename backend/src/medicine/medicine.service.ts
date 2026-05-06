@@ -1909,13 +1909,101 @@ JSON 형식으로만 응답:
     }
 
     const client = this.supabaseService.getClient();
+
+    const buildQuickCompatibilityCacheKey = (
+      currentMedicineNames: string[],
+      normalizedNewMedicineNames: string[],
+    ) => {
+      const normalizedCurrentNames = Array.from(
+        new Set(
+          (currentMedicineNames || [])
+            .map((name) => this.normalizeMedicineName(name))
+            .filter(Boolean),
+        ),
+      ).sort();
+
+      const normalizedNewNames = Array.from(
+        new Set(
+          (normalizedNewMedicineNames || [])
+            .map((name) => this.normalizeMedicineName(name))
+            .filter(Boolean),
+        ),
+      ).sort();
+
+      const ageGroup = this.getAgeGroup(userProfile?.age);
+      const genderStr = userProfile?.gender || "none";
+
+      const rawKey = [
+        "medicine-quick-compatibility",
+        normalizedCurrentNames.join(",") || "none",
+        normalizedNewNames.join(",") || "none",
+        ageGroup,
+        genderStr,
+      ].join("|");
+
+      return crypto.createHash("sha256").update(rawKey).digest("hex");
+    };
+
+    const saveQuickCompatibilityCache = async (
+      cacheKey: string,
+      currentMedicines: any[],
+      resultPayload: any,
+    ) => {
+      try {
+        await client.from("medicine_analysis_cache").insert({
+          cache_key: cacheKey,
+          user_id: userId,
+          medicine_ids: (currentMedicines || [])
+            .map((m: any) => m?.id)
+            .filter(Boolean)
+            .sort()
+            .join(","),
+          analysis_type: "quick",
+          age: userProfile?.age,
+          gender: userProfile?.gender,
+          analysis_result: resultPayload,
+          created_at: new Date().toISOString(),
+        });
+      } catch (cacheError) {
+        console.warn("[약물 퀵 호환성 캐시] 저장 실패 (무시):", cacheError);
+      }
+    };
+
     // 1단계: 복용 중인 모든 약물 조회 (인메모리 캐시 사용)
     const currentMedicines =
       await this.supabaseService.getUserMedicines(userId);
     const current = currentMedicines || [];
 
-    if (current.length === 0) {
+    const currentMedicineNames = current
+      .map((m: any) => m.name)
+      .filter(Boolean);
+    const cacheKey = buildQuickCompatibilityCacheKey(
+      currentMedicineNames,
+      cleanNames,
+    );
+
+    const { data: quickCachedData } = await client
+      .from("medicine_analysis_cache")
+      .select("analysis_result")
+      .eq("cache_key", cacheKey)
+      .eq("analysis_type", "quick")
+      .gte(
+        "created_at",
+        new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
+      )
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (quickCachedData?.analysis_result) {
       return {
+        ...quickCachedData.analysis_result,
+        fromCache: true,
+      };
+    }
+
+    if (current.length === 0) {
+      const noCurrentResult = {
         success: true,
         status: "good",
         overallSafety: "safe",
@@ -1927,6 +2015,9 @@ JSON 형식으로만 응답:
         cautionCount: 0,
         topRisk: null,
       };
+
+      await saveQuickCompatibilityCache(cacheKey, current, noCurrentResult);
+      return noCurrentResult;
     }
 
     const normalizeName = (value: string) =>
@@ -1971,9 +2062,6 @@ JSON 형식으로만 응답:
       );
     };
 
-    const currentMedicineNames = current
-      .map((m: any) => m.name)
-      .filter(Boolean);
     const risks = [];
     let coveredCurrentCount = 0;
     let hasSupplementLikeItem = cleanNames.some((name) =>
@@ -2079,7 +2167,7 @@ JSON 형식으로만 응답:
               userProfile,
             );
 
-          return {
+          const aiFallbackResult = {
             success: true,
             status: aiFallback.status === "good" ? "good" : "bad",
             overallSafety:
@@ -2104,11 +2192,18 @@ JSON 형식으로만 응답:
                     reason: aiFallback.reason || "",
                   },
           };
+
+          await saveQuickCompatibilityCache(
+            cacheKey,
+            current,
+            aiFallbackResult,
+          );
+          return aiFallbackResult;
         }
       }
     }
 
-    return {
+    const finalQuickResult = {
       success: true,
       status: topRisk ? "bad" : "good",
       overallSafety:
@@ -2122,6 +2217,9 @@ JSON 형식으로만 응답:
       cautionCount: caution.length,
       topRisk,
     };
+
+    await saveQuickCompatibilityCache(cacheKey, current, finalQuickResult);
+    return finalQuickResult;
   }
 
   /**
