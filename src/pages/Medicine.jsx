@@ -1,12 +1,15 @@
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAnalysisMessages } from "../hooks/useAnalysisMessages";
 import { useMedicineStore } from "../store/medicineStore";
 import {
   getMyMedicines,
   deleteMedicine,
   analyzeMedicineImage,
   searchMedicine,
+  getMedicineAnalysisHistory,
 } from "../services/api";
+import { compressImage } from "../utils/imageUtils";
 import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
 import checkyakCamera from "../assets/images/checkyak_camera.svg";
@@ -29,51 +32,8 @@ const Medicine = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showImageSourceModal, setShowImageSourceModal] = useState(false);
 
-  const [analysisStages, setAnalysisStages] = useState([]);
-  const [analysisProgress, setAnalysisProgress] = useState(0);
-  const stageIntervalRef = useRef(null);
+  const { analysisStages, analysisProgress, startMessageCycling, stopMessageCycling } = useAnalysisMessages();
   const [recentMedHistory, setRecentMedHistory] = useState([]);
-
-  const TEXT_ANALYSIS_MESSAGES = [
-    { name: "입력하신 내용을 확인하고 있습니다.", icon: "📝" },
-    { name: "내용을 면밀하게 분석중입니다.", icon: "🔍" },
-    { name: "필요한 정보를 매칭하는 중입니다.", icon: "⚙️" },
-    { name: "최종 결과를 정리하고 있습니다.", icon: "✨" },
-  ];
-
-  const IMAGE_ANALYSIS_MESSAGES = [
-    { name: "이미지의 내용을 확인하기 위해", icon: "📸" },
-    { name: "이미지를 면밀하게 분석중입니다.", icon: "🔍" },
-    { name: "필요한 정보를 매칭하는 중입니다.", icon: "⚙️" },
-    { name: "최종 결과를 정리하고 있습니다.", icon: "✨" },
-  ];
-
-  const startMessageCycling = useCallback((isImage = true) => {
-    const messages = isImage ? IMAGE_ANALYSIS_MESSAGES : TEXT_ANALYSIS_MESSAGES;
-    let currentIndex = 0;
-    setAnalysisStages([{ key: 0, ...messages[0], status: "loading" }]);
-    setAnalysisProgress(10);
-    stageIntervalRef.current = setInterval(() => {
-      currentIndex = (currentIndex + 1) % messages.length;
-      setAnalysisStages([
-        {
-          key: currentIndex,
-          ...messages[currentIndex],
-          status: "loading",
-        },
-      ]);
-      setAnalysisProgress((prev) => Math.min(prev + 10, 95));
-    }, 2000);
-  }, []);
-
-  const stopMessageCycling = useCallback(() => {
-    if (stageIntervalRef.current) {
-      clearInterval(stageIntervalRef.current);
-      stageIntervalRef.current = null;
-    }
-    setAnalysisProgress(100);
-    setAnalysisStages([]);
-  }, []);
 
   useEffect(() => {
     const loadMedicines = async () => {
@@ -88,13 +48,26 @@ const Medicine = () => {
     };
     loadMedicines();
 
-    // #9: localStorage에서 최근 약 분석 이력 로드
-    try {
-      const stored = JSON.parse(
-        localStorage.getItem("checkyak-medicine-history") || "[]",
-      );
-      setRecentMedHistory(stored.slice(0, 5));
-    } catch (e) {}
+    // DB에서 최근 약 분석 이력 로드 (localStorage 폴백)
+    const loadHistory = async () => {
+      try {
+        const dbHistory = await getMedicineAnalysisHistory(5);
+        if (Array.isArray(dbHistory) && dbHistory.length > 0) {
+          setRecentMedHistory(dbHistory.slice(0, 5));
+          return;
+        }
+      } catch (e) {
+        console.warn("[Medicine] DB 이력 로드 실패, localStorage 폴백:", e);
+      }
+      // DB 실패 시 localStorage 폴백
+      try {
+        const stored = JSON.parse(
+          localStorage.getItem("checkyak-medicine-history") || "[]",
+        );
+        setRecentMedHistory(stored.slice(0, 5));
+      } catch (e) {}
+    };
+    loadHistory();
   }, [setMedicines]);
 
   const handleDeleteMedicine = async (id) => {
@@ -119,57 +92,7 @@ const Medicine = () => {
     if (galleryInputRef.current) galleryInputRef.current.value = "";
   };
 
-  const compressImage = (file, maxSizeInBytes) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        const img = new Image();
-        img.src = event.target.result;
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          let width = img.width;
-          let height = img.height;
-          const maxDimension = 1280; // Text recognition works better with slightly higher res
-          if (width > height && width > maxDimension) {
-            height = (height * maxDimension) / width;
-            width = maxDimension;
-          } else if (height > maxDimension) {
-            width = (width * maxDimension) / height;
-            height = maxDimension;
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, width, height);
-
-          let quality = 0.9;
-          const tryCompress = () => {
-            canvas.toBlob(
-              (blob) => {
-                if (blob.size <= maxSizeInBytes || quality <= 0.3) {
-                  resolve(
-                    new File([blob], file.name, {
-                      type: "image/jpeg",
-                      lastModified: Date.now(),
-                    }),
-                  );
-                } else {
-                  quality -= 0.1;
-                  tryCompress();
-                }
-              },
-              "image/jpeg",
-              quality,
-            );
-          };
-          tryCompress();
-        };
-        img.onerror = reject;
-      };
-      reader.onerror = reject;
-    });
-  };
+  // compressImage는 ../utils/imageUtils.js에서 import
 
   const analyzeImageAndNavigate = async (file) => {
     setIsLoading(true);

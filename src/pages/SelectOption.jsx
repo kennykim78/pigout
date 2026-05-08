@@ -160,7 +160,7 @@ const SelectOption = () => {
               type="text"
               value={customDisease}
               onChange={(e) => setCustomDisease(e.target.value)}
-              onKeyPress={handleKeyPress}
+              onKeyDown={handleKeyPress}
               placeholder="직접입력"
               className="w-full h-[60px] bg-surface-container-lowest border-none rounded-2xl px-6 text-lg text-on-surface shadow-sm focus:ring-2 focus:ring-secondary/20 placeholder:text-on-surface-variant/40"
             />

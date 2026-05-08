@@ -1,40 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { analyzeAllMedicinesStream } from "../services/api";
+import { looksLikeHealthFood } from "../utils/medicineUtils";
 import StreamingPopup from "../components/StreamingPopup";
 import ShareModal from "../components/ShareModal";
-
-// ==========================================
-// MOCK DATA FOR DEVELOPMENT (optional fallback)
-// ==========================================
-const MOCK_MED_DATA = {
-  medicines: [
-    { item_name: "메트포르민 500mg", itemName: "메트포르민 500mg" },
-    { item_name: "아스피린 100mg", itemName: "아스피린 100mg" },
-  ],
-  analysis: {
-    overallSafety: "caution",
-    overallScore: 72,
-    scoreReason:
-      "두 약물 혼합 시 혈당 저하 위험이 평소보다 약간 상승할 수 있습니다.",
-    actionGuide: [
-      {
-        time: "아침 (식사 직후)",
-        desc: "위장 장애 최소화를 위해 식후 바로 드세요.",
-      },
-      {
-        time: "저녁 (식사 후)",
-        desc: "심혈관 보호 효과를 위해 꾸준히 복용 제안",
-      },
-    ],
-    summary:
-      "현재 복용 용량은 안전 범위 내에 있으나, 임의로 용량을 조절하지 마시고 이상 증상시 의사와 상담하세요.",
-    foodGuide: {
-      recommend: "충분한 수분",
-      caution: "알코올, 과도한 당분",
-    },
-  },
-};
 
 const toTagList = (value) =>
   String(value || "")
@@ -55,11 +24,6 @@ const getActionGuideMaterialIcon = (guide) => {
   if (guide?.icon === "👍" || guide?.type === "dosage") return "monitoring";
   return "medication";
 };
-
-import {
-  HEALTH_FOOD_KEYWORDS,
-  looksLikeHealthFood,
-} from "../utils/medicineUtils";
 
 const normalizeInteractionRiskLevel = (riskLevel) => {
   const normalized = String(riskLevel || "")

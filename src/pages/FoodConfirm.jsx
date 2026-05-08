@@ -58,7 +58,7 @@ const FoodConfirm = () => {
   return (
     <div className="bg-surface-container-low text-on-surface min-h-screen flex flex-col font-body">
       {/* TopAppBar */}
-      <header className="fixed top-0 w-full z-50 bg-white/70 backdrop-blur-md shadow-sm h-16 flex items-center justify-between px-6">
+      <header className="fixed top-0 w-full z-50 bg-surface/70 backdrop-blur-md shadow-sm h-16 flex items-center justify-between px-6">
         <div className="flex items-center gap-4">
           <button 
             onClick={() => navigate(-1)} 

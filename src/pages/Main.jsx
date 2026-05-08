@@ -1,8 +1,10 @@
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import NoMedicineAlertModal from "../components/NoMedicineAlertModal";
 import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
+import { compressImage } from "../utils/imageUtils";
+import { useAnalysisMessages } from "../hooks/useAnalysisMessages";
 import {
   simpleAnalyzeFoodWithImage,
   simpleAnalyzeFoodByText,
@@ -14,20 +16,6 @@ import { useMedicineStore } from "../store/medicineStore";
 import { useAnalysisStore } from "../store/analysisStore";
 import { getUserProfile } from "../utils/deviceId";
 import checkyakCamera from "../assets/images/checkyak_camera.svg";
-
-const TEXT_ANALYSIS_MESSAGES = [
-  { name: "입력하신 내용을 확인하고 있습니다.", icon: "📝" },
-  { name: "내용을 면밀하게 분석중입니다.", icon: "🔍" },
-  { name: "필요한 정보를 매칭하는 중입니다.", icon: "⚙️" },
-  { name: "최종 결과를 정리하고 있습니다.", icon: "✨" },
-];
-
-const IMAGE_ANALYSIS_MESSAGES = [
-  { name: "이미지의 내용을 확인하기 위해", icon: "📸" },
-  { name: "이미지를 면밀하게 분석중입니다.", icon: "🔍" },
-  { name: "필요한 정보를 매칭하는 중입니다.", icon: "⚙️" },
-  { name: "최종 결과를 정리하고 있습니다.", icon: "✨" },
-];
 
 const Main = () => {
   const cameraInputRef = useRef(null);
@@ -43,34 +31,9 @@ const Main = () => {
   const [savedMedicinesCount, setSavedMedicinesCount] = useState(0);
   const [isAiDetected, setIsAiDetected] = useState(false);
   const [analysisType, setAnalysisType] = useState(null);
-  const [analysisStages, setAnalysisStages] = useState([]);
-  const [analysisProgress, setAnalysisProgress] = useState(0);
-  const stageIntervalRef = useRef(null);
+  const { analysisStages, analysisProgress, startMessageCycling, stopMessageCycling } = useAnalysisMessages();
   const navigate = useNavigate();
   const [recentHistory, setRecentHistory] = useState([]);
-
-  const startMessageCycling = useCallback((isImage) => {
-    const messages = isImage ? IMAGE_ANALYSIS_MESSAGES : TEXT_ANALYSIS_MESSAGES;
-    let currentIndex = 0;
-    setAnalysisStages([{ key: 0, ...messages[0], status: "loading" }]);
-    setAnalysisProgress(10);
-    stageIntervalRef.current = setInterval(() => {
-      currentIndex = (currentIndex + 1) % messages.length;
-      setAnalysisStages([
-        { key: currentIndex, ...messages[currentIndex], status: "loading" },
-      ]);
-      setAnalysisProgress((prev) => Math.min(prev + 10, 95));
-    }, 2000);
-  }, []);
-
-  const stopMessageCycling = useCallback(() => {
-    if (stageIntervalRef.current) {
-      clearInterval(stageIntervalRef.current);
-      stageIntervalRef.current = null;
-    }
-    setAnalysisProgress(100);
-    setAnalysisStages([]);
-  }, []);
 
   useEffect(() => {
     const checkMedicines = async () => {
@@ -122,57 +85,7 @@ const Main = () => {
     if (galleryInputRef.current) galleryInputRef.current.value = "";
   };
 
-  const compressImage = (file, maxSizeInBytes) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        const img = new Image();
-        img.src = event.target.result;
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          let width = img.width;
-          let height = img.height;
-          const maxDimension = 800;
-          if (width > height && width > maxDimension) {
-            height = (height * maxDimension) / width;
-            width = maxDimension;
-          } else if (height > maxDimension) {
-            width = (width * maxDimension) / height;
-            height = maxDimension;
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, width, height);
-
-          let quality = 0.9;
-          const tryCompress = () => {
-            canvas.toBlob(
-              (blob) => {
-                if (blob.size <= maxSizeInBytes || quality <= 0.1) {
-                  resolve(
-                    new File([blob], file.name, {
-                      type: "image/jpeg",
-                      lastModified: Date.now(),
-                    }),
-                  );
-                } else {
-                  quality -= 0.1;
-                  tryCompress();
-                }
-              },
-              "image/jpeg",
-              quality,
-            );
-          };
-          tryCompress();
-        };
-        img.onerror = reject;
-      };
-      reader.onerror = reject;
-    });
-  };
+  // compressImage는 ../utils/imageUtils.js에서 import
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -181,7 +94,7 @@ const Main = () => {
       startMessageCycling(true);
       let base64Image = null;
       try {
-        const compressedFile = await compressImage(file, 50 * 1024);
+        const compressedFile = await compressImage(file, 50 * 1024, { maxDimension: 800, minQuality: 0.1 });
         setSelectedImage(compressedFile);
         setPreviewUrl(URL.createObjectURL(compressedFile));
 
@@ -602,7 +515,7 @@ const Main = () => {
                       const hasDetailed =
                         item.detailed_analysis || item.detailed_analysis_json;
                       const path = hasDetailed
-                        ? "/food/result2"
+                        ? "/result2"
                         : "/food/quick-result";
                       navigate(path, {
                         state: {
