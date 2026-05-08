@@ -162,127 +162,131 @@ const Result2 = () => {
       foodNameParam,
       {
         onStart: () => setStreamProgress(20),
-      onStage: (data) => {
-        setStreamingStages((prev) =>
-          prev.map((s) =>
-            s.stage === data.stage
-              ? { ...s, status: data.status }
-              : s.stage < data.stage
-                ? { ...s, status: "complete" }
-                : s,
-          ),
-        );
-        const progress = Math.min(20 + data.stage * 15, 90);
-        setStreamProgress(progress);
-      },
-      onPartial: (data) => {
-        setDetailedAnalysis((prev) => {
-          const updated = { ...prev };
-          switch (data.type) {
-            case "pros_cons":
-              updated.pros =
-                toArray(data.data.pros || data.data.goodPoints) || updated.pros;
-              updated.cons =
-                toArray(data.data.cons || data.data.badPoints) || updated.cons;
-              break;
-            case "nutrition":
-              updated.nutrition = data.data.nutrition || updated.nutrition;
-              updated.servingSize =
-                parseServingSize(data.data.servingSize) ||
-                parseServingSize(data.data.nutrition?.servingSize) ||
-                updated.servingSize;
-              // personalAdvice: 질환 맞춤 섭취량 권장 (우선순위 높음)
-              if (data.data.personalAdvice) {
-                updated.personalAdvice = data.data.personalAdvice;
+        onStage: (data) => {
+          setStreamingStages((prev) =>
+            prev.map((s) =>
+              s.stage === data.stage
+                ? { ...s, status: data.status }
+                : s.stage < data.stage
+                  ? { ...s, status: "complete" }
+                  : s,
+            ),
+          );
+          const progress = Math.min(20 + data.stage * 15, 90);
+          setStreamProgress(progress);
+        },
+        onPartial: (data) => {
+          setDetailedAnalysis((prev) => {
+            const updated = { ...prev };
+            switch (data.type) {
+              case "pros_cons":
+                updated.pros =
+                  toArray(data.data.pros || data.data.goodPoints) ||
+                  updated.pros;
+                updated.cons =
+                  toArray(data.data.cons || data.data.badPoints) ||
+                  updated.cons;
+                break;
+              case "nutrition":
+                updated.nutrition = data.data.nutrition || updated.nutrition;
+                updated.servingSize =
+                  parseServingSize(data.data.servingSize) ||
+                  parseServingSize(data.data.nutrition?.servingSize) ||
+                  updated.servingSize;
+                // personalAdvice: 질환 맞춤 섭취량 권장 (우선순위 높음)
+                if (data.data.personalAdvice) {
+                  updated.personalAdvice = data.data.personalAdvice;
+                }
+                break;
+              case "drug_interactions":
+              case "interactions":
+                // 백엔드가 drug_food_interactions 또는 interactions로 전송
+                updated.interactions =
+                  data.data.interactions ||
+                  data.data.drug_food_interactions ||
+                  updated.interactions;
+                break;
+              case "timing_guide": {
+                const tg = data.data.timing_guide || data.data;
+                updated.timingGuide = {
+                  recommendedTime: tg.bestTime || tg.recommendedTime || "점심",
+                  avoidTime: tg.avoidTime || "취침 전",
+                  reason: tg.reason || "",
+                };
+                break;
               }
-              break;
-            case "drug_interactions":
-            case "interactions":
-              // 백엔드가 drug_food_interactions 또는 interactions로 전송
-              updated.interactions =
-                data.data.interactions ||
-                data.data.drug_food_interactions ||
-                updated.interactions;
-              break;
-            case "timing_guide": {
-              const tg = data.data.timing_guide || data.data;
-              updated.timingGuide = {
-                recommendedTime: tg.bestTime || tg.recommendedTime || "점심",
-                avoidTime: tg.avoidTime || "취침 전",
-                reason: tg.reason || "",
-              };
-              break;
+              case "summary":
+                updated.summary = data.data.summary || updated.summary;
+                break;
+              default:
+                Object.assign(updated, data.data);
             }
-            case "summary":
-              updated.summary = data.data.summary || updated.summary;
-              break;
-            default:
-              Object.assign(updated, data.data);
-          }
-          return updated;
-        });
-      },
-      onResult: (data) => {
-        if (data.success && data.data) {
-          const result = data.data;
-          const analysisData = result.detailedAnalysis || result;
-
-          setDetailedAnalysis((prevData) => {
-            const merged = { ...prevData, ...analysisData };
-
-            // onPartial로 받은 timingGuide가 있으면 보존
-            if (!merged.timingGuide && prevData?.timingGuide) {
-              merged.timingGuide = prevData.timingGuide;
-            }
-
-            // onPartial로 받은 personalAdvice(질환 맞춤 섭취량)가 있으면 보존
-            if (!merged.personalAdvice && prevData?.personalAdvice) {
-              merged.personalAdvice = prevData.personalAdvice;
-            }
-
-            // 약물 상호작용: medicalAnalysis 내부에서 추출하여 최상위 interactions로 매핑
-            if (!merged.interactions || merged.interactions.length === 0) {
-              const drugInteractions =
-                analysisData.medicalAnalysis?.drug_food_interactions ||
-                analysisData.drug_food_interactions ||
-                analysisData.medicalAnalysis?.interactions ||
-                result.drug_food_interactions ||
-                [];
-              if (drugInteractions.length > 0) {
-                merged.interactions = drugInteractions;
-              }
-            }
-
-            // goodPoints/badPoints → pros/cons 호환 (food_rules 경로)
-            // toArray로 문자열/배열 모두 안전하게 처리
-            merged.pros = toArray(merged.pros || merged.goodPoints);
-            merged.cons = toArray(merged.cons || merged.badPoints);
-
-            // personalAdvice 기반 섭취량을 최우선으로 사용 (질환 맞춤 값)
-            const personalServingSize = parseServingSize(
-              merged.personalAdvice?.recommendation ||
-              prevData?.personalAdvice?.recommendation
-            );
-            merged.servingSize =
-              personalServingSize ||
-              parseServingSize(prevData?.servingSize) ||
-              parseServingSize(merged.servingSize) ||
-              parseServingSize(analysisData?.nutrition?.servingSize) ||
-              parseServingSize(prevData?.nutrition?.servingSize) ||
-              merged.servingSize;
-
-            return merged;
+            return updated;
           });
-        }
-        setStreamProgress(100);
-        setIsStreaming(false);
+        },
+        onResult: (data) => {
+          if (data.success && data.data) {
+            const result = data.data;
+            const analysisData = result.detailedAnalysis || result;
+
+            setDetailedAnalysis((prevData) => {
+              const merged = { ...prevData, ...analysisData };
+
+              // onPartial로 받은 timingGuide가 있으면 보존
+              if (!merged.timingGuide && prevData?.timingGuide) {
+                merged.timingGuide = prevData.timingGuide;
+              }
+
+              // onPartial로 받은 personalAdvice(질환 맞춤 섭취량)가 있으면 보존
+              if (!merged.personalAdvice && prevData?.personalAdvice) {
+                merged.personalAdvice = prevData.personalAdvice;
+              }
+
+              // 약물 상호작용: medicalAnalysis 내부에서 추출하여 최상위 interactions로 매핑
+              if (!merged.interactions || merged.interactions.length === 0) {
+                const drugInteractions =
+                  analysisData.medicalAnalysis?.drug_food_interactions ||
+                  analysisData.drug_food_interactions ||
+                  analysisData.medicalAnalysis?.interactions ||
+                  result.drug_food_interactions ||
+                  [];
+                if (drugInteractions.length > 0) {
+                  merged.interactions = drugInteractions;
+                }
+              }
+
+              // goodPoints/badPoints → pros/cons 호환 (food_rules 경로)
+              // toArray로 문자열/배열 모두 안전하게 처리
+              merged.pros = toArray(merged.pros || merged.goodPoints);
+              merged.cons = toArray(merged.cons || merged.badPoints);
+
+              // personalAdvice 기반 섭취량을 최우선으로 사용 (질환 맞춤 값)
+              const personalServingSize = parseServingSize(
+                merged.personalAdvice?.recommendation ||
+                  prevData?.personalAdvice?.recommendation,
+              );
+              merged.servingSize =
+                personalServingSize ||
+                parseServingSize(prevData?.servingSize) ||
+                parseServingSize(merged.servingSize) ||
+                parseServingSize(analysisData?.nutrition?.servingSize) ||
+                parseServingSize(prevData?.nutrition?.servingSize) ||
+                merged.servingSize;
+
+              return merged;
+            });
+          }
+          setStreamProgress(100);
+          setIsStreaming(false);
+        },
+        onError: (error) => {
+          setStreamError(error.message);
+          setIsStreaming(false);
+        },
+        onComplete: () => setIsStreaming(false),
       },
-      onError: (error) => {
-        setStreamError(error.message);
-        setIsStreaming(false);
-      },
-      onComplete: () => setIsStreaming(false),
-    }, analysisIdParam);
+      analysisIdParam,
+    );
 
     abortRef.current = abort;
   };
@@ -850,7 +854,8 @@ const Result2 = () => {
                     <p className="mt-4 text-[16px] font-semibold text-on-surface leading-relaxed">
                       분석 결과,{" "}
                       <span className="text-secondary font-extrabold bg-secondary-fixed/50 px-2 py-0.5 rounded-md">
-                        약 {serving.amount}{serving.unit}
+                        약 {serving.amount}
+                        {serving.unit}
                       </span>{" "}
                       이내로 섭취하시는 것을 권장합니다.
                     </p>
@@ -864,7 +869,8 @@ const Result2 = () => {
               }
               return (
                 <p className="mt-4 text-[16px] font-semibold text-on-surface leading-relaxed">
-                  AI가 권장 섭취량을 분석하지 못했습니다. 음식 유형에 맞는 일반적인 1회 분량을 참고해 주세요.
+                  AI가 권장 섭취량을 분석하지 못했습니다. 음식 유형에 맞는
+                  일반적인 1회 분량을 참고해 주세요.
                 </p>
               );
             })()}
