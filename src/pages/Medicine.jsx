@@ -32,7 +32,12 @@ const Medicine = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showImageSourceModal, setShowImageSourceModal] = useState(false);
 
-  const { analysisStages, analysisProgress, startMessageCycling, stopMessageCycling } = useAnalysisMessages();
+  const {
+    analysisStages,
+    analysisProgress,
+    startMessageCycling,
+    stopMessageCycling,
+  } = useAnalysisMessages();
   const [recentMedHistory, setRecentMedHistory] = useState([]);
 
   useEffect(() => {

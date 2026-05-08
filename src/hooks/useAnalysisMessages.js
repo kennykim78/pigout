@@ -46,5 +46,10 @@ export const useAnalysisMessages = () => {
     setAnalysisStages([]);
   }, []);
 
-  return { analysisStages, analysisProgress, startMessageCycling, stopMessageCycling };
+  return {
+    analysisStages,
+    analysisProgress,
+    startMessageCycling,
+    stopMessageCycling,
+  };
 };

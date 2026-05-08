@@ -31,7 +31,12 @@ const Main = () => {
   const [savedMedicinesCount, setSavedMedicinesCount] = useState(0);
   const [isAiDetected, setIsAiDetected] = useState(false);
   const [analysisType, setAnalysisType] = useState(null);
-  const { analysisStages, analysisProgress, startMessageCycling, stopMessageCycling } = useAnalysisMessages();
+  const {
+    analysisStages,
+    analysisProgress,
+    startMessageCycling,
+    stopMessageCycling,
+  } = useAnalysisMessages();
   const navigate = useNavigate();
   const [recentHistory, setRecentHistory] = useState([]);
 
@@ -94,7 +99,10 @@ const Main = () => {
       startMessageCycling(true);
       let base64Image = null;
       try {
-        const compressedFile = await compressImage(file, 50 * 1024, { maxDimension: 800, minQuality: 0.1 });
+        const compressedFile = await compressImage(file, 50 * 1024, {
+          maxDimension: 800,
+          minQuality: 0.1,
+        });
         setSelectedImage(compressedFile);
         setPreviewUrl(URL.createObjectURL(compressedFile));
 
@@ -254,15 +262,17 @@ const Main = () => {
       const navigationData = {
         foodName: result.data?.foodName || result.foodName,
         imageUrl: result.data?.imageUrl || result.imageUrl,
-        imageBase64: isImageAnalysis ? (await (async () => {
-          const reader = new FileReader();
-          const base64Promise = new Promise((resolve) => {
-            reader.onloadend = () => resolve(reader.result);
-            reader.readAsDataURL(selectedImage);
-          });
-          const res = await base64Promise;
-          return res.split(",")[1];
-        })()) : null,
+        imageBase64: isImageAnalysis
+          ? await (async () => {
+              const reader = new FileReader();
+              const base64Promise = new Promise((resolve) => {
+                reader.onloadend = () => resolve(reader.result);
+                reader.readAsDataURL(selectedImage);
+              });
+              const res = await base64Promise;
+              return res.split(",")[1];
+            })()
+          : null,
         score: result.data?.score || result.score,
         analysis: result.data?.analysis || result.analysis,
         detailedAnalysis:
@@ -560,7 +570,6 @@ const Main = () => {
             </div>
           </section>
         )}
-
       </main>
 
       {/* Analysis Loading Overlay */}

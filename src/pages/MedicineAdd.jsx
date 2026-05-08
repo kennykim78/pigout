@@ -31,7 +31,12 @@ const MedicineAdd = () => {
   const [hasSearched, setHasSearched] = useState(false);
   const [searchErrorMessage, setSearchErrorMessage] = useState(null);
   const [showImageSourceModal, setShowImageSourceModal] = useState(false);
-  const { analysisStages, analysisProgress, startMessageCycling, stopMessageCycling } = useAnalysisMessages();
+  const {
+    analysisStages,
+    analysisProgress,
+    startMessageCycling,
+    stopMessageCycling,
+  } = useAnalysisMessages();
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
 
