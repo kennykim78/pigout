@@ -191,6 +191,10 @@ const Result2 = () => {
                 parseServingSize(data.data.servingSize) ||
                 parseServingSize(data.data.nutrition?.servingSize) ||
                 updated.servingSize;
+              // personalAdvice: 질환 맞춤 섭취량 권장 (우선순위 높음)
+              if (data.data.personalAdvice) {
+                updated.personalAdvice = data.data.personalAdvice;
+              }
               break;
             case "drug_interactions":
             case "interactions":
@@ -231,6 +235,11 @@ const Result2 = () => {
               merged.timingGuide = prevData.timingGuide;
             }
 
+            // onPartial로 받은 personalAdvice(질환 맞춤 섭취량)가 있으면 보존
+            if (!merged.personalAdvice && prevData?.personalAdvice) {
+              merged.personalAdvice = prevData.personalAdvice;
+            }
+
             // 약물 상호작용: medicalAnalysis 내부에서 추출하여 최상위 interactions로 매핑
             if (!merged.interactions || merged.interactions.length === 0) {
               const drugInteractions =
@@ -249,7 +258,14 @@ const Result2 = () => {
             merged.pros = toArray(merged.pros || merged.goodPoints);
             merged.cons = toArray(merged.cons || merged.badPoints);
 
+            // personalAdvice 기반 섭취량을 최우선으로 사용 (질환 맞춤 값)
+            const personalServingSize = parseServingSize(
+              merged.personalAdvice?.recommendation ||
+              prevData?.personalAdvice?.recommendation
+            );
             merged.servingSize =
+              personalServingSize ||
+              parseServingSize(prevData?.servingSize) ||
               parseServingSize(merged.servingSize) ||
               parseServingSize(analysisData?.nutrition?.servingSize) ||
               parseServingSize(prevData?.nutrition?.servingSize) ||
@@ -822,19 +838,28 @@ const Result2 = () => {
               </div>
             </div>
             {(() => {
-              // servingSize를 여러 소스에서 순차적으로 탐색
+              const personalAdvice = detailedAnalysis?.personalAdvice;
+              // personalAdvice 기반 권장량 우선, 없으면 servingSize 탐색
               const serving =
+                parseServingSize(personalAdvice?.recommendation) ||
                 parseServingSize(detailedAnalysis?.servingSize) ||
                 parseServingSize(detailedAnalysis?.nutrition?.servingSize);
               if (serving) {
                 return (
-                  <p className="mt-4 text-[16px] font-semibold text-on-surface leading-relaxed">
-                    분석 결과,{" "}
-                    <span className="text-secondary font-extrabold bg-secondary-fixed/50 px-2 py-0.5 rounded-md">
-                      약 {serving.amount}{serving.unit}
-                    </span>{" "}
-                    이내로 섭취하시는 것을 권장합니다.
-                  </p>
+                  <>
+                    <p className="mt-4 text-[16px] font-semibold text-on-surface leading-relaxed">
+                      분석 결과,{" "}
+                      <span className="text-secondary font-extrabold bg-secondary-fixed/50 px-2 py-0.5 rounded-md">
+                        약 {serving.amount}{serving.unit}
+                      </span>{" "}
+                      이내로 섭취하시는 것을 권장합니다.
+                    </p>
+                    {personalAdvice?.message && (
+                      <p className="mt-2 text-[14px] text-on-surface-variant leading-relaxed">
+                        {personalAdvice.message}
+                      </p>
+                    )}
+                  </>
                 );
               }
               return (
