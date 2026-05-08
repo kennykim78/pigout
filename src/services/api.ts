@@ -370,10 +370,49 @@ export const addMedicine = async (medicineData: {
   seQesitm?: string;
   depositMethodQesitm?: string;
   isHealthFood?: boolean;
+  _isAIGenerated?: boolean;
+  _source?: string | null;
 }) => {
   const response = await apiClient.post("/medicine/add", medicineData);
   invalidateMedicineCache();
   return response.data;
+};
+
+// 약 분석 이력 저장
+export const saveMedicineAnalysisHistory = async (data: {
+  medicineNames: string[];
+  verifiedMedicines?: any[];
+  existingMedicineNames?: string[];
+  newMedicineNames?: string[];
+  quickCheck?: { status: string; message: string };
+  detailedAnalysis?: any;
+  overallScore?: number;
+  overallSafety?: string;
+  inputImageUrl?: string;
+}) => {
+  try {
+    const response = await apiClient.post(
+      "/medicine/save-analysis-history",
+      data,
+    );
+    return response.data;
+  } catch (error) {
+    console.error("[API] 약 분석 이력 저장 실패:", error);
+    throw error;
+  }
+};
+
+// 약 분석 이력 조회
+export const getMedicineAnalysisHistory = async (limit: number = 10) => {
+  try {
+    const response = await apiClient.get("/medicine/analysis-history", {
+      params: { limit },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("[API] 약 분석 이력 조회 실패:", error);
+    return [];
+  }
 };
 
 // 복용 시간대별 상호작용 분석 (Helper 함수)
@@ -524,17 +563,21 @@ export const analyzeAllMedicinesStream = (
       const processEvent = () => {
         if (currentEvent && currentData) {
           try {
-            console.log(
-              `[Medicine SSE] Raw event: "${currentEvent}", data: "${currentData.substring(
-                0,
-                100,
-              )}..."`,
-            );
+            if (import.meta.env.DEV) {
+              console.log(
+                `[Medicine SSE] Raw event: "${currentEvent}", data: "${currentData.substring(
+                  0,
+                  100,
+                )}..."`,
+              );
+            }
             const parsedData = JSON.parse(currentData);
-            console.log(
-              `[Medicine SSE] 이벤트 수신: ${currentEvent}`,
-              parsedData,
-            );
+            if (import.meta.env.DEV) {
+              console.log(
+                `[Medicine SSE] 이벤트 수신: ${currentEvent}`,
+                parsedData,
+              );
+            }
 
             switch (currentEvent) {
               case "start":
@@ -569,20 +612,21 @@ export const analyzeAllMedicinesStream = (
 
         if (done) {
           processEvent();
-          console.log("[Medicine SSE] 스트림 종료");
+          if (import.meta.env.DEV) console.log("[Medicine SSE] 스트림 종료");
           callbacks.onComplete?.();
           break;
         }
 
         const chunk = decoder.decode(value, { stream: true });
-        console.log("[Medicine SSE] 청크 수신:", chunk.length, "bytes");
+        if (import.meta.env.DEV)
+          console.log("[Medicine SSE] 청크 수신:", chunk.length, "bytes");
 
         buffer += chunk;
         const lines = buffer.split("\n");
         buffer = lines.pop() || "";
 
         for (const line of lines) {
-          console.log("[Medicine SSE] 라인:", line);
+          if (import.meta.env.DEV) console.log("[Medicine SSE] 라인:", line);
 
           if (line.startsWith("event:")) {
             processEvent();

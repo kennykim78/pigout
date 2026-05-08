@@ -573,6 +573,22 @@ const Medicine = () => {
                         },
                         inputImage: item.inputImage || null,
                         medicines: item.currentMedicines || medicines || [],
+                        existingMedicines: (item.currentMedicines || []).map(
+                          (med) => ({
+                            id: med?.id,
+                            name: med?.itemName || med?.name,
+                            itemName: med?.itemName || med?.name,
+                            apiMatch: {
+                              itemName: med?.itemName || med?.name,
+                            },
+                          }),
+                        ),
+                        newMedicines:
+                          item.verifiedMedicines ||
+                          (item.medicines || []).map((name) => ({
+                            detectedName: name,
+                            apiMatch: { itemName: name },
+                          })),
                       },
                     })
                   }

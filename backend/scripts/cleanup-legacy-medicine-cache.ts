@@ -114,10 +114,14 @@ if (!forceFlag) {
   console.log("⚠️  이 작업은 캐시 JSON 필드를 수정합니다:");
   console.log("   - section_cache.section_data.keyInteractions 제거");
   console.log("   - section_cache.section_data.interactions 제거");
-  console.log("   - medicine_analysis_cache.analysis_result.analysis.* 동일 필드 제거");
+  console.log(
+    "   - medicine_analysis_cache.analysis_result.analysis.* 동일 필드 제거",
+  );
   console.log("");
   console.log("계속하려면 --force 또는 -f 플래그를 추가하세요:");
-  console.log("   npx ts-node scripts/cleanup-legacy-medicine-cache.ts --force");
+  console.log(
+    "   npx ts-node scripts/cleanup-legacy-medicine-cache.ts --force",
+  );
   process.exit(0);
 }
 

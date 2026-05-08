@@ -1,25 +1,42 @@
-import { useEffect } from "react";
+import { useEffect, Suspense, lazy } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import IntroSplash from "./pages/IntroSplash";
 import ProfileSetup from "./pages/ProfileSetup";
 import SelectOption from "./pages/SelectOption";
-import TermsPage from "./pages/TermsPage";
-import PrivacyPage from "./pages/PrivacyPage";
 import Main from "./pages/Main";
 import Medicine from "./pages/Medicine";
-import MedicineAdd from "./pages/MedicineAdd";
-import MedicineAnalysis from "./pages/MedicineAnalysis";
-import Result2 from "./pages/Result2";
-import Settings from "./pages/Settings";
 import SharedLayout from "./layout/SharedLayout";
-import SharedFoodResult from "./pages/shared/SharedFoodResult";
-import SharedMedicineResult from "./pages/shared/SharedMedicineResult";
 import MainLayout from "./layout/MainLayout";
-import FoodConfirm from "./pages/FoodConfirm";
-import MedicineConfirm from "./pages/MedicineConfirm";
-import FoodQuickResult from "./pages/FoodQuickResult";
-import MedicineQuickResult from "./pages/MedicineQuickResult";
 import { useAuthStore } from "./store/authStore";
+
+// 지연 로딩 페이지
+const TermsPage = lazy(() => import("./pages/TermsPage"));
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
+const MedicineAdd = lazy(() => import("./pages/MedicineAdd"));
+const MedicineAnalysis = lazy(() => import("./pages/MedicineAnalysis"));
+const MedicineQuickResult = lazy(() => import("./pages/MedicineQuickResult"));
+const MedicineConfirm = lazy(() => import("./pages/MedicineConfirm"));
+const Result2 = lazy(() => import("./pages/Result2"));
+const Settings = lazy(() => import("./pages/Settings"));
+const FoodConfirm = lazy(() => import("./pages/FoodConfirm"));
+const FoodQuickResult = lazy(() => import("./pages/FoodQuickResult"));
+const SharedFoodResult = lazy(() => import("./pages/shared/SharedFoodResult"));
+const SharedMedicineResult = lazy(
+  () => import("./pages/shared/SharedMedicineResult"),
+);
+
+// 지연 로딩 레이아웃
+const SharedLayoutLazy = lazy(() => import("./layout/SharedLayout"));
+
+// 로딩 대체 컴포넌트
+const LoadingFallback = () => (
+  <div className="flex items-center justify-center min-h-screen">
+    <div className="text-center">
+      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-primary mx-auto mb-4"></div>
+      <p className="text-on-surface-variant">페이지를 불러오는 중...</p>
+    </div>
+  </div>
+);
 
 const App = () => {
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
@@ -31,7 +48,7 @@ const App = () => {
   return (
     <Router>
       <Routes>
-        {/* 온보딩 */}
+        {/* 온보딩 (빠른 로드 필수) */}
         <Route path="/" element={<IntroSplash />} />
         <Route path="/profile" element={<ProfileSetup />} />
         <Route path="/select" element={<SelectOption />} />
@@ -43,28 +60,119 @@ const App = () => {
         </Route>
 
         {/* 약 관리 */}
-        <Route path="/medicine/add" element={<MedicineAdd />} />
-        <Route path="/medicine/analysis" element={<MedicineAnalysis />} />
-        <Route path="/medicine/confirm" element={<MedicineConfirm />} />
-        <Route path="/medicine/quick-result" element={<MedicineQuickResult />} />
+        <Route
+          path="/medicine/add"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <MedicineAdd />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/medicine/analysis"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <MedicineAnalysis />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/medicine/confirm"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <MedicineConfirm />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/medicine/quick-result"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <MedicineQuickResult />
+            </Suspense>
+          }
+        />
 
         {/* 음식 분석 */}
-        <Route path="/food/confirm" element={<FoodConfirm />} />
-        <Route path="/food/quick-result" element={<FoodQuickResult />} />
-        <Route path="/result2" element={<Result2 />} />
+        <Route
+          path="/food/confirm"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <FoodConfirm />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/food/quick-result"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <FoodQuickResult />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/result2"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <Result2 />
+            </Suspense>
+          }
+        />
 
         {/* 설정 */}
-        <Route path="/settings" element={<Settings />} />
+        <Route
+          path="/settings"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <Settings />
+            </Suspense>
+          }
+        />
 
         {/* 공유 */}
-        <Route path="/share" element={<SharedLayout />}>
-          <Route path="food/:id" element={<SharedFoodResult />} />
-          <Route path="medicine/:id" element={<SharedMedicineResult />} />
+        <Route
+          path="/share"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <SharedLayout />
+            </Suspense>
+          }
+        >
+          <Route
+            path="food/:id"
+            element={
+              <Suspense fallback={<LoadingFallback />}>
+                <SharedFoodResult />
+              </Suspense>
+            }
+          />
+          <Route
+            path="medicine/:id"
+            element={
+              <Suspense fallback={<LoadingFallback />}>
+                <SharedMedicineResult />
+              </Suspense>
+            }
+          />
         </Route>
 
         {/* 약관 */}
-        <Route path="/terms" element={<TermsPage />} />
-        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route
+          path="/terms"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <TermsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/privacy"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <PrivacyPage />
+            </Suspense>
+          }
+        />
       </Routes>
     </Router>
   );

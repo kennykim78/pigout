@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { analyzeAllMedicinesStream } from "../services/api";
 import StreamingPopup from "../components/StreamingPopup";
-import html2canvas from "html2canvas";
 import ShareModal from "../components/ShareModal";
 
 // ==========================================
@@ -57,24 +56,10 @@ const getActionGuideMaterialIcon = (guide) => {
   return "medication";
 };
 
-const HEALTH_FOOD_KEYWORDS = [
-  "비타민",
-  "영양제",
-  "유산균",
-  "오메가",
-  "프로바이오틱스",
-  "루테인",
-  "밀크씨슬",
-  "칼슘",
-  "마그네슘",
-  "아연",
-  "홍삼",
-];
-
-const looksLikeHealthFood = (value) => {
-  const text = String(value || "");
-  return HEALTH_FOOD_KEYWORDS.some((keyword) => text.includes(keyword));
-};
+import {
+  HEALTH_FOOD_KEYWORDS,
+  looksLikeHealthFood,
+} from "../utils/medicineUtils";
 
 const normalizeInteractionRiskLevel = (riskLevel) => {
   const normalized = String(riskLevel || "")
@@ -179,7 +164,7 @@ const MedicineAnalysis = () => {
     { stage: 4, name: "결과 종합", status: "pending" },
   ]);
 
-  const startStreamingAnalysis = async (medicineContext) => {
+  const startStreamingAnalysis = useCallback(async (medicineContext) => {
     if (medicineContext !== undefined)
       lastMedicineContextRef.current = medicineContext;
     setIsStreaming(true);
@@ -263,13 +248,13 @@ const MedicineAnalysis = () => {
     );
 
     abortRef.current = abort;
-  };
+  }, []);
 
   useEffect(() => {
     const queryParams = new URLSearchParams(location.search);
     const isMockMode = queryParams.get("mock") === "true";
 
-    if (isMockMode) {
+    if (isMockMode && import.meta.env.DEV) {
       setMedicines(MOCK_MED_DATA.medicines);
       setAnalysisResult({ analysis: MOCK_MED_DATA.analysis });
       return;
@@ -329,11 +314,13 @@ const MedicineAnalysis = () => {
     return () => {
       if (abortRef.current) abortRef.current();
     };
-  }, [location.state, location.search, navigate]);
+  }, [location.state, location.search, navigate, startStreamingAnalysis]);
 
   const handleShare = async () => {
     if (!resultRef.current) return;
     try {
+      // 동적 import: 공유 시에만 html2canvas 로드
+      const { default: html2canvas } = await import("html2canvas");
       const canvas = await html2canvas(resultRef.current, {
         scale: 2,
         useCORS: true,
@@ -534,7 +521,7 @@ const MedicineAnalysis = () => {
             })}
           </section>
 
-          {displayNewMedicines.length > 0 && (
+          {displayNewMedicines.length > 0 && newDrugAnalysis && (
             <section className="bg-surface rounded-3xl p-6 shadow-sm border border-outline-variant/30">
               <h2 className="text-[20px] font-extrabold mb-5 flex items-center gap-2 text-on-surface font-headline">
                 신규약품 분석
@@ -573,8 +560,7 @@ const MedicineAnalysis = () => {
                 sideEffectTags.length === 0 &&
                 precautionTags.length === 0 && (
                   <p className="text-[14px] text-on-surface-variant mt-2">
-                    신규 약 분석 태그를 생성 중입니다. 잠시 후 다시
-                    확인해주세요.
+                    해당 분석 정보가 없습니다.
                   </p>
                 )}
             </section>

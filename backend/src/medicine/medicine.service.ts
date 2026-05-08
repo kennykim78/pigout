@@ -1804,8 +1804,8 @@ JSON 형식으로만 응답:
         .eq("cache_key", cacheKey)
         .gte(
           "created_at",
-          new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
-        ) // 180일 이내
+          new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+        ) // 30일 이내
         .order("created_at", { ascending: false })
         .limit(1)
         .single();
@@ -1989,7 +1989,7 @@ JSON 형식으로만 응답:
       .eq("analysis_type", "quick")
       .gte(
         "created_at",
-        new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
+        new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
       )
       .order("created_at", { ascending: false })
       .limit(1)
@@ -2416,7 +2416,7 @@ JSON 형식으로만 응답:
         .eq("cache_key", cacheKey)
         .gte(
           "created_at",
-          new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
+          new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
         )
         .order("created_at", { ascending: false })
         .limit(1)
@@ -2609,7 +2609,7 @@ JSON 형식으로만 응답:
           .eq("cache_key", existingOnlyCacheKey)
           .gte(
             "created_at",
-            new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
+            new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
           )
           .order("created_at", { ascending: false })
           .limit(1)
@@ -2792,6 +2792,49 @@ JSON 형식으로만 응답:
     } catch (error) {
       console.error("[약물 상관관계 스트리밍 분석] 오류:", error);
       throw error;
+    }
+  }
+
+  /**
+   * 약 분석 이력 저장 (DB)
+   */
+  async saveAnalysisHistory(
+    userId: string,
+    data: {
+      medicineNames: string[];
+      verifiedMedicines?: any[];
+      existingMedicineNames?: string[];
+      newMedicineNames?: string[];
+      quickCheck?: { status: string; message: string };
+      detailedAnalysis?: any;
+      overallScore?: number;
+      overallSafety?: string;
+      inputImageUrl?: string;
+    },
+  ) {
+    try {
+      return await this.supabaseService.saveMedicineAnalysis({
+        userId,
+        ...data,
+      });
+    } catch (error) {
+      console.error("[분석이력저장] 오류:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * 약 분석 이력 조회
+   */
+  async getAnalysisHistory(userId: string, limit: number = 10) {
+    try {
+      return await this.supabaseService.getMedicineAnalysisHistory(
+        userId,
+        limit,
+      );
+    } catch (error) {
+      console.error("[분석이력조회] 오류:", error);
+      return [];
     }
   }
 }

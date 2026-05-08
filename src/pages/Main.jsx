@@ -179,6 +179,7 @@ const Main = () => {
     if (file) {
       setIsLoading(true);
       startMessageCycling(true);
+      let base64Image = null;
       try {
         const compressedFile = await compressImage(file, 50 * 1024);
         setSelectedImage(compressedFile);
@@ -189,7 +190,7 @@ const Main = () => {
           reader.onloadend = () => resolve(reader.result);
           reader.readAsDataURL(compressedFile);
         });
-        const base64Image = await base64Promise;
+        base64Image = await base64Promise;
 
         const response = await fetch(`${API_BASE_URL}/food/quick-analyze`, {
           method: "POST",

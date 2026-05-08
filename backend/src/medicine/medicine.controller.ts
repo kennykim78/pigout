@@ -312,4 +312,44 @@ export class MedicineController {
     );
     return this.medicineService.deleteMedicineRecord(userId, id);
   }
+  /**
+   * POST /api/medicine/save-analysis-history
+   * 약 분석 이력 저장
+   */
+  @Post("save-analysis-history")
+  async saveAnalysisHistory(
+    @Headers("x-device-id") deviceId: string,
+    @Body()
+    body: {
+      medicineNames: string[];
+      verifiedMedicines?: any[];
+      existingMedicineNames?: string[];
+      newMedicineNames?: string[];
+      quickCheck?: { status: string; message: string };
+      detailedAnalysis?: any;
+      overallScore?: number;
+      overallSafety?: string;
+      inputImageUrl?: string;
+    },
+  ) {
+    const userId = await this.getUserIdFromDeviceId(deviceId);
+    console.log(
+      `[Medicine] saveAnalysisHistory - userId: ${userId}, medicines: ${body.medicineNames.join(", ")}`,
+    );
+    return this.medicineService.saveAnalysisHistory(userId, body);
+  }
+
+  /**
+   * GET /api/medicine/analysis-history
+   * 약 분석 이력 조회
+   */
+  @Get("analysis-history")
+  async getAnalysisHistory(
+    @Headers("x-device-id") deviceId: string,
+    @Query("limit") limit: string = "10",
+  ) {
+    const userId = await this.getUserIdFromDeviceId(deviceId);
+    console.log(`[Medicine] getAnalysisHistory - userId: ${userId}`);
+    return this.medicineService.getAnalysisHistory(userId, parseInt(limit, 10));
+  }
 }

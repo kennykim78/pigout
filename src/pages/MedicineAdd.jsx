@@ -8,6 +8,7 @@ import {
   deleteMedicine,
   analyzeMedicineImage,
 } from "../services/api";
+import { looksLikeHealthFood } from "../utils/medicineUtils";
 import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
 import { useRef, useCallback } from "react";
@@ -34,25 +35,6 @@ const MedicineAdd = () => {
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
   const stageIntervalRef = useRef(null);
-
-  const HEALTH_FOOD_KEYWORDS = [
-    "비타민",
-    "영양제",
-    "유산균",
-    "오메가",
-    "프로바이오틱스",
-    "루테인",
-    "밀크씨슬",
-    "칼슘",
-    "마그네슘",
-    "아연",
-    "홍삼",
-  ];
-
-  const looksLikeHealthFood = (value) => {
-    const text = String(value || "");
-    return HEALTH_FOOD_KEYWORDS.some((keyword) => text.includes(keyword));
-  };
 
   const resolveIsHealthFood = (medicine, fallback = false) => {
     if (fallback) return true;

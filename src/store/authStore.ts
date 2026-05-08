@@ -19,8 +19,9 @@ interface AuthStore {
   // Actions
   setUser: (user: UserProfile | null) => void;
   updateDiseases: (diseases: string[]) => void;
-  login: (provider: string, token: string) => Promise<void>;
+  login: (provider: string, token: string, keepLoggedIn?: boolean) => Promise<void>;
   logout: () => void;
+  initializeAuth: () => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
 }

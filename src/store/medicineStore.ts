@@ -2,11 +2,24 @@ import { create } from "zustand";
 
 interface Medicine {
   id: string;
-  medicine_name: string;
+  name: string;
+  itemName: string;
+  entpName?: string;
+  drugClass?: string;
   dosage?: string;
   frequency?: string;
-  is_active: boolean;
-  created_at: string;
+  efcyQesitm?: string | null;
+  useMethodQesitm?: string | null;
+  atpnWarnQesitm?: string | null;
+  seQesitm?: string | null;
+  intrcQesitm?: string | null;
+  isActive: boolean;
+  createdAt: string;
+  _isHealthFunctionalFood?: boolean;
+  _isAIGenerated?: boolean;
+  _source?: string | null;
+  _hasDetailedInfo?: boolean;
+  [key: string]: any; // 추가 필드 유연성
 }
 
 // 캐시 유효 시간: 10분
@@ -45,14 +58,14 @@ export const useMedicineStore = create<MedicineStore>((set, get) => ({
   setMedicines: (medicines) =>
     set({
       medicines,
-      activeMedicines: medicines.filter((m) => m.is_active),
+      activeMedicines: medicines.filter((m) => m.isActive),
       lastFetchTime: Date.now(),
     }),
 
   addMedicine: (medicine) =>
     set((state) => ({
       medicines: [medicine, ...state.medicines],
-      activeMedicines: medicine.is_active
+      activeMedicines: medicine.isActive
         ? [medicine, ...state.activeMedicines]
         : state.activeMedicines,
     })),
@@ -64,7 +77,7 @@ export const useMedicineStore = create<MedicineStore>((set, get) => ({
       );
       return {
         medicines: updated,
-        activeMedicines: updated.filter((m) => m.is_active),
+        activeMedicines: updated.filter((m) => m.isActive),
       };
     }),
 
@@ -90,6 +103,9 @@ export const useMedicineStore = create<MedicineStore>((set, get) => ({
 
   getMedicinesNames: () => {
     const { activeMedicines } = get();
-    return activeMedicines.map((m) => m.medicine_name).filter(Boolean);
+    return activeMedicines
+      .map((m) => m.itemName || m.name)
+      .filter(Boolean);
   },
 }));
+

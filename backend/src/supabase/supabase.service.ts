@@ -737,9 +737,8 @@ export class SupabaseService {
         let hadLegacyFields = false;
 
         if (item.sectionType === "interactions" && sectionData) {
-          const sanitized = this.sanitizeLegacyMedicineInteractionSectionData(
-            sectionData,
-          );
+          const sanitized =
+            this.sanitizeLegacyMedicineInteractionSectionData(sectionData);
           sectionData = sanitized.sectionData;
           hadLegacyFields = sanitized.changed;
         }
@@ -928,10 +927,7 @@ export class SupabaseService {
         }
       }
     } catch (error) {
-      console.warn(
-        "[CacheCleanup] 레거시 약물 캐시 정리 실패:",
-        error.message,
-      );
+      console.warn("[CacheCleanup] 레거시 약물 캐시 정리 실패:", error.message);
     }
 
     if (result.sectionCacheUpdated > 0 || result.analysisCacheUpdated > 0) {
@@ -2040,6 +2036,92 @@ export class SupabaseService {
       }
     } catch (e) {
       console.warn("[FMIC] 저장 오류:", (e as Error).message);
+    }
+  }
+
+  /**
+   * 약 분석 이력 저장
+   */
+  async saveMedicineAnalysis(data: {
+    userId?: string;
+    medicineNames: string[];
+    verifiedMedicines?: any[];
+    existingMedicineNames?: string[];
+    newMedicineNames?: string[];
+    quickCheck?: { status: string; message: string };
+    detailedAnalysis?: any;
+    overallScore?: number;
+    overallSafety?: string;
+    inputImageUrl?: string;
+  }) {
+    try {
+      const dbData: any = {
+        medicine_names: data.medicineNames || [],
+      };
+
+      if (data.userId !== undefined) dbData.user_id = data.userId;
+      if (data.verifiedMedicines !== undefined)
+        dbData.verified_medicines = data.verifiedMedicines;
+      if (data.existingMedicineNames !== undefined)
+        dbData.existing_medicine_names = data.existingMedicineNames;
+      if (data.newMedicineNames !== undefined)
+        dbData.new_medicine_names = data.newMedicineNames;
+      if (data.quickCheck !== undefined) {
+        dbData.quick_check = data.quickCheck;
+        dbData.quick_check_status = data.quickCheck.status;
+      }
+      if (data.detailedAnalysis !== undefined)
+        dbData.detailed_analysis = data.detailedAnalysis;
+      if (data.overallScore !== undefined)
+        dbData.overall_score = data.overallScore;
+      if (data.overallSafety !== undefined)
+        dbData.overall_safety = data.overallSafety;
+      if (data.inputImageUrl !== undefined)
+        dbData.input_image_url = data.inputImageUrl;
+
+      dbData.analysis_timestamp = new Date().toISOString();
+
+      const { data: result, error } = await this.supabase
+        .from("medicine_analysis_history")
+        .insert([dbData])
+        .select();
+
+      if (error) {
+        console.error("[MedicineAnalysis] 저장 실패:", error);
+        throw new HttpException(
+          `약 분석 이력 저장 실패: ${error.message}`,
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
+
+      return result?.[0] || null;
+    } catch (e) {
+      console.error("[MedicineAnalysis] 오류:", (e as Error).message);
+      throw e;
+    }
+  }
+
+  /**
+   * 약 분석 이력 조회
+   */
+  async getMedicineAnalysisHistory(userId: string, limit: number = 10) {
+    try {
+      const { data, error } = await this.supabase
+        .from("medicine_analysis_history")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+      if (error) {
+        console.error("[MedicineAnalysisHistory] 조회 실패:", error);
+        return [];
+      }
+
+      return data || [];
+    } catch (e) {
+      console.error("[MedicineAnalysisHistory] 오류:", (e as Error).message);
+      return [];
     }
   }
 }

@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import html2canvas from "html2canvas";
 import {
   addMedicine as addMedicineAPI,
   analyzeQuickMedicineCompatibility,
+  saveMedicineAnalysisHistory,
 } from "../services/api";
+import {
+  looksLikeHealthFood,
+  resolveIsHealthFood,
+} from "../utils/medicineUtils";
 import ShareModal from "../components/ShareModal";
 import MedicineRegistrationModal from "../components/MedicineRegistrationModal";
 
@@ -34,79 +38,100 @@ const MedicineQuickResult = () => {
     message: analysisData?.quickCheck?.message || "",
   });
 
-  const saveMedicineHistory = (quickCheckResult = null) => {
-    if (!analysisData || !analysisData.verifiedMedicines) {
-      return;
-    }
+  const saveMedicineHistory = useCallback(
+    async (quickCheckResult = null) => {
+      if (!analysisData || !analysisData.verifiedMedicines) {
+        return;
+      }
 
-    try {
-      const historyKey = "checkyak-medicine-history";
-      const existing = JSON.parse(localStorage.getItem(historyKey) || "[]");
-      const medicineNames = (analysisData.verifiedMedicines || [])
-        .map((m) => m.apiMatch?.itemName || m.detectedName)
-        .filter(Boolean);
+      try {
+        const medicineNames = (analysisData.verifiedMedicines || [])
+          .map((m) => m.apiMatch?.itemName || m.detectedName)
+          .filter(Boolean);
 
-      if (medicineNames.length > 0) {
-        const currentMedicineSnapshot = (currentMedicines || []).map((med) => ({
-          id: med?.id,
-          name: med?.name || med?.itemName || med?.detectedName,
-          itemName: med?.itemName || med?.name || med?.detectedName,
-        }));
-
-        const newEntry = {
-          id: Date.now().toString(),
-          medicines: medicineNames,
-          analysis: analysisData.analysis || "",
-          verifiedMedicines: analysisData.verifiedMedicines || [],
-          detailedAnalysis: analysisData.detailedAnalysis || null,
-          quickCheck:
+        if (medicineNames.length > 0) {
+          const quickCheckData =
             quickCheckResult ||
             (analysisData?.quickCheck?.status
               ? {
                   status: analysisData.quickCheck.status,
                   message: analysisData.quickCheck.message || "",
                 }
-              : null),
-          inputImage: inputImage || null,
-          currentMedicines: currentMedicineSnapshot,
-          createdAt: new Date().toISOString(),
-        };
-        // 중복 제거 후 최근 10개 유지
-        const filtered = existing.filter(
-          (e) => e.medicines.join(",") !== medicineNames.join(","),
-        );
-        const updated = [newEntry, ...filtered].slice(0, 10);
-        localStorage.setItem(historyKey, JSON.stringify(updated));
+              : null);
+
+          // DB에 저장 (await 없음 - 백그라운드 저장)
+          try {
+            await saveMedicineAnalysisHistory({
+              medicineNames,
+              verifiedMedicines: analysisData.verifiedMedicines || [],
+              existingMedicineNames:
+                (existingMedicines || []).map((m) => m.name || m.itemName) ||
+                [],
+              newMedicineNames:
+                (newMedicines || []).map((m) => m.name || m.itemName) || [],
+              quickCheck: quickCheckData,
+              detailedAnalysis: analysisData.detailedAnalysis || null,
+              overallScore: analysisData.overallScore,
+              overallSafety: analysisData.overallSafety,
+            });
+          } catch (dbError) {
+            console.warn("[MedicineHistory] DB 저장 실패:", dbError);
+            // DB 저장 실패해도 계속 진행
+          }
+
+          // localStorage에도 저장 (기존 방식 유지)
+          try {
+            const historyKey = "checkyak-medicine-history";
+            const existing = JSON.parse(
+              localStorage.getItem(historyKey) || "[]",
+            );
+
+            const currentMedicineSnapshot = (currentMedicines || []).map(
+              (med) => ({
+                id: med?.id,
+                name: med?.name || med?.itemName || med?.detectedName,
+                itemName: med?.itemName || med?.name || med?.detectedName,
+              }),
+            );
+
+            const newEntry = {
+              id: Date.now().toString(),
+              medicines: medicineNames,
+              analysis: analysisData.analysis || "",
+              verifiedMedicines: analysisData.verifiedMedicines || [],
+              detailedAnalysis: analysisData.detailedAnalysis || null,
+              quickCheck: quickCheckData,
+              inputImage: inputImage || null,
+              currentMedicines: currentMedicineSnapshot,
+              createdAt: new Date().toISOString(),
+            };
+
+            const filtered = existing.filter(
+              (e) => e.medicines.join(",") !== medicineNames.join(","),
+            );
+            const updated = [newEntry, ...filtered].slice(0, 10);
+            localStorage.setItem(historyKey, JSON.stringify(updated));
+          } catch (localError) {
+            console.warn(
+              "[MedicineHistory] localStorage 저장 실패:",
+              localError,
+            );
+          }
+        }
+      } catch (e) {
+        console.warn("[MedicineHistory] 일반 오류:", e);
       }
-    } catch (e) {
-      console.warn("[MedicineHistory] 저장 실패:", e);
-    }
-  };
+    },
+    [
+      analysisData,
+      currentMedicines,
+      inputImage,
+      existingMedicines,
+      newMedicines,
+    ],
+  );
 
-  const HEALTH_FOOD_KEYWORDS = [
-    "비타민",
-    "영양제",
-    "유산균",
-    "오메가",
-    "프로바이오틱스",
-    "루테인",
-    "밀크씨슬",
-    "칼슘",
-    "마그네슘",
-    "아연",
-    "홍삼",
-  ];
-
-  const looksLikeHealthFood = (value) => {
-    const text = String(value || "");
-    return HEALTH_FOOD_KEYWORDS.some((keyword) => text.includes(keyword));
-  };
-
-  const resolveIsHealthFood = (med, itemName) =>
-    med?.isHealthFood === true ||
-    med?._isHealthFunctionalFood === true ||
-    med?.apiMatch?._isHealthFunctionalFood === true ||
-    looksLikeHealthFood(itemName);
+  // 건강식품 유틸은 상단에서 import
 
   useEffect(() => {
     if (!analysisData || !analysisData.verifiedMedicines) {
@@ -115,7 +140,7 @@ const MedicineQuickResult = () => {
     }
     // #9: 약 분석 이력을 localStorage에 저장
     saveMedicineHistory();
-  }, [analysisData, navigate]);
+  }, [analysisData, navigate, saveMedicineHistory]);
 
   const verifiedList =
     (newMedicines && newMedicines.length > 0
@@ -192,7 +217,7 @@ const MedicineQuickResult = () => {
     return () => {
       cancelled = true;
     };
-  }, [quickCheckKey, analysisData?.quickCheck?.status]);
+  }, [quickCheckKey, analysisData?.quickCheck?.status, saveMedicineHistory]);
 
   const isWarning = quickCheck.status === "bad";
   const quickText =
@@ -252,6 +277,8 @@ const MedicineQuickResult = () => {
     if (!resultRef.current) return;
     setIsSharing(true);
     try {
+      // 동적 import: 공유 시에만 html2canvas 로드
+      const { default: html2canvas } = await import("html2canvas");
       await new Promise((r) => setTimeout(r, 100));
       const canvas = await html2canvas(resultRef.current, {
         scale: 2,
