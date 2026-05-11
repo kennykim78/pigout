@@ -333,10 +333,16 @@ export class MedicineController {
     },
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
+    const medicineNames = Array.isArray(body?.medicineNames)
+      ? body.medicineNames
+      : [];
     console.log(
-      `[Medicine] saveAnalysisHistory - userId: ${userId}, medicines: ${body.medicineNames.join(", ")}`,
+      `[Medicine] saveAnalysisHistory - userId: ${userId}, medicines: ${medicineNames.join(", ")}`,
     );
-    return this.medicineService.saveAnalysisHistory(userId, body);
+    return this.medicineService.saveAnalysisHistory(userId, {
+      ...body,
+      medicineNames,
+    });
   }
 
   /**

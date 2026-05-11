@@ -2200,6 +2200,28 @@ JSON 형식으로만 응답:
           );
           return aiFallbackResult;
         }
+
+        // GEMINI_API_KEY 미설정 시: 데이터 기반으로 확인 불가 → caution 반환
+        const unknownResult = {
+          success: true,
+          status: "bad" as const,
+          overallSafety: "caution" as const,
+          message:
+            "일부 약물의 공개 데이터가 부족하여 AI 검증이 필요합니다. 복용 전 약사 또는 의사에게 문의하세요.",
+          currentMedicineNames,
+          newMedicineNames: cleanNames,
+          dangerousCount: 0,
+          cautionCount: 1,
+          topRisk: {
+            currentMedicine: currentMedicineNames[0] || "현재 복용약",
+            newMedicine: cleanNames[0],
+            level: "caution" as const,
+            source: "insufficient-data",
+            reason: "공개 데이터 부족 및 AI 키 미설정",
+          },
+        };
+        await saveQuickCompatibilityCache(cacheKey, current, unknownResult);
+        return unknownResult;
       }
     }
 
