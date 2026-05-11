@@ -2066,7 +2066,7 @@ export class SupabaseService {
         dbData.existing_medicine_names = data.existingMedicineNames;
       if (data.newMedicineNames !== undefined)
         dbData.new_medicine_names = data.newMedicineNames;
-      if (data.quickCheck !== undefined) {
+      if (data.quickCheck != null) {
         dbData.quick_check = data.quickCheck;
         dbData.quick_check_status = data.quickCheck.status;
       }
@@ -2087,6 +2087,14 @@ export class SupabaseService {
         .select();
 
       if (error) {
+        // FK violation: user_id exists in public.users but not in auth.users
+        // (device-based users without Supabase Auth account) — skip save gracefully
+        if (error.code === "23503") {
+          console.warn(
+            `[MedicineAnalysis] user_id가 auth.users에 없어 이력 저장 건너뜀 (userId: ${data.userId})`,
+          );
+          return null;
+        }
         console.error("[MedicineAnalysis] 저장 실패:", error);
         throw new HttpException(
           `약 분석 이력 저장 실패: ${error.message}`,
