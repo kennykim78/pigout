@@ -2126,7 +2126,24 @@ export class SupabaseService {
         return [];
       }
 
-      return data || [];
+      // DB 컬럼(snake_case)을 프론트엔드 기대 형식(camelCase)으로 변환
+      return (data || []).map((record: any) => ({
+        id: record.id,
+        medicines: record.medicine_names || [],
+        verifiedMedicines: record.verified_medicines || [],
+        existingMedicineNames: record.existing_medicine_names || [],
+        newMedicineNames: record.new_medicine_names || [],
+        quickCheck: record.quick_check || null,
+        quickCheckStatus: record.quick_check_status || null,
+        // analysis 요약: quickCheck 메시지를 표시 텍스트로 활용
+        analysis: record.quick_check?.message || "",
+        detailedAnalysis: record.detailed_analysis || null,
+        overallScore: record.overall_score || null,
+        overallSafety: record.overall_safety || null,
+        inputImage: record.input_image_url || null,
+        currentMedicines: [],
+        createdAt: record.created_at,
+      }));
     } catch (e) {
       console.error("[MedicineAnalysisHistory] 오류:", (e as Error).message);
       return [];

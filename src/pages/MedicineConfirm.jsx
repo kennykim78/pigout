@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { addMedicine as addMedicineAPI } from "../services/api";
+import { addMedicine as addMedicineAPI, analyzeQuickMedicineCompatibility, saveMedicineAnalysisHistory } from "../services/api";
 import { useMedicineStore } from "../store/medicineStore";
 import { looksLikeHealthFood, resolveIsHealthFood } from "../utils/medicineUtils";
 
@@ -21,6 +21,7 @@ const MedicineConfirm = () => {
   const [editingIndex, setEditingIndex] = useState(null);
   const [editName, setEditName] = useState("");
   const [isAdding, setIsAdding] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
 
 
@@ -107,17 +108,55 @@ const MedicineConfirm = () => {
     }
   };
 
-  const handleAnalyze = () => {
+  const handleAnalyze = async () => {
     const toAnalyze = verifiedList.filter((_, idx) => selectedStates[idx]);
     if (toAnalyze.length === 0) {
       alert("분석할 약을 선택해주세요.");
       return;
     }
 
-    // Now go to QuickResult with these medicines
+    setIsAnalyzing(true);
+
+    const medicineNames = toAnalyze
+      .map((m) => m.apiMatch?.itemName || m.detectedName)
+      .filter(Boolean);
+
+    let quickCheck = null;
+    try {
+      const result = await analyzeQuickMedicineCompatibility(medicineNames);
+      quickCheck = {
+        status: result?.status || "good",
+        message:
+          result?.message ||
+          "현재 복용약과 신규 약 사이에서 확인된 병용주의 정보가 없습니다.",
+      };
+    } catch {
+      quickCheck = {
+        status: "unknown",
+        message: "빠른 분석에 실패했습니다. 상세분석에서 다시 확인해주세요.",
+      };
+    }
+
+    // 이력 저장 (백그라운드)
+    saveMedicineAnalysisHistory({
+      medicineNames,
+      verifiedMedicines: toAnalyze,
+      existingMedicineNames: (currentMedicines || [])
+        .map((m) => m.name || m.itemName)
+        .filter(Boolean),
+      newMedicineNames: medicineNames,
+      quickCheck,
+    }).catch(() => {});
+
+    setIsAnalyzing(false);
+
     navigate("/medicine/quick-result", {
       state: {
-        analysisData: { ...analysisData, verifiedMedicines: toAnalyze },
+        analysisData: {
+          ...analysisData,
+          verifiedMedicines: toAnalyze,
+          quickCheck,
+        },
         inputImage,
         medicines: currentMedicines,
         existingMedicines: currentMedicines || [],
@@ -281,10 +320,20 @@ const MedicineConfirm = () => {
         {!location.state?.hideAnalyze && (
           <button
             onClick={handleAnalyze}
-            className="pointer-events-auto w-full h-[52px] bg-[#1C1B1B] text-surface-container-lowest font-bold text-lg rounded-2xl shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-transform"
+            disabled={isAnalyzing}
+            className="pointer-events-auto w-full h-[52px] bg-[#1C1B1B] text-surface-container-lowest font-bold text-lg rounded-2xl shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-transform disabled:opacity-70"
           >
-            <span className="material-symbols-outlined">analytics</span>이
-            약들로 분석하기
+            {isAnalyzing ? (
+              <>
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                빠른 분석 중...
+              </>
+            ) : (
+              <>
+                <span className="material-symbols-outlined">analytics</span>이
+                약들로 분석하기
+              </>
+            )}
           </button>
         )}
       </div>

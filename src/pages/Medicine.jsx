@@ -8,6 +8,8 @@ import {
   analyzeMedicineImage,
   searchMedicine,
   getMedicineAnalysisHistory,
+  analyzeQuickMedicineCompatibility,
+  saveMedicineAnalysisHistory,
 } from "../services/api";
 import { compressImage } from "../utils/imageUtils";
 import ImageSourceModal from "../components/ImageSourceModal";
@@ -240,13 +242,44 @@ const Medicine = () => {
         type: "text",
       };
 
-      // ── confirm 페이지 건너뛰고 바로 퀵 분석 결과 페이지로 이동 ──
+      // ── 퀵 분석 먼저 실행 후 결과 페이지로 이동 ──
+      const medicineNames = verifiedMedicines
+        .map((m) => m.apiMatch?.itemName || m.detectedName)
+        .filter(Boolean);
+
+      let quickCheck = null;
+      try {
+        const result = await analyzeQuickMedicineCompatibility(medicineNames);
+        quickCheck = {
+          status: result?.status || "good",
+          message:
+            result?.message ||
+            "현재 복용약과 신규 약 사이에서 확인된 병용주의 정보가 없습니다.",
+        };
+      } catch {
+        quickCheck = {
+          status: "unknown",
+          message: "빠른 분석에 실패했습니다. 상세분석에서 다시 확인해주세요.",
+        };
+      }
+
       stopMessageCycling();
       setIsLoading(false);
 
+      // 이력 저장 (백그라운드)
+      saveMedicineAnalysisHistory({
+        medicineNames,
+        verifiedMedicines,
+        existingMedicineNames: (medicines || [])
+          .map((m) => m.name || m.itemName)
+          .filter(Boolean),
+        newMedicineNames: medicineNames,
+        quickCheck,
+      }).catch(() => {});
+
       navigate("/medicine/quick-result", {
         state: {
-          analysisData,
+          analysisData: { ...analysisData, quickCheck },
           inputImage: null,
           medicines,
           existingMedicines: (medicines || []).map((med) => ({
@@ -545,10 +578,15 @@ const Medicine = () => {
                     </div>
                     <span className="text-[11px] text-on-surface-variant shrink-0 ml-2">
                       {(() => {
-                        const d = new Date(item.createdAt || item.created_at || item.date);
+                        const d = new Date(
+                          item.createdAt || item.created_at || item.date,
+                        );
                         return isNaN(d.getTime())
                           ? ""
-                          : d.toLocaleDateString("ko-KR", { month: "short", day: "numeric" });
+                          : d.toLocaleDateString("ko-KR", {
+                              month: "short",
+                              day: "numeric",
+                            });
                       })()}
                     </span>
                   </div>
@@ -584,7 +622,6 @@ const Medicine = () => {
           galleryInputRef.current?.click();
         }}
       />
-
     </>
   );
 };
