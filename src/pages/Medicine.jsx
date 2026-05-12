@@ -8,12 +8,8 @@ import {
   analyzeMedicineImage,
   searchMedicine,
   getMedicineAnalysisHistory,
-  analyzeQuickMedicineCompatibility,
-  addMedicine as addMedicineAPI,
-  saveMedicineAnalysisHistory,
 } from "../services/api";
 import { compressImage } from "../utils/imageUtils";
-import { resolveIsHealthFood } from "../utils/medicineUtils";
 import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
 import checkyakCamera from "../assets/images/checkyak_camera.svg";
@@ -35,17 +31,6 @@ const Medicine = () => {
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showImageSourceModal, setShowImageSourceModal] = useState(false);
-
-  // 텍스트 퀵 분석 바텀시트 팝업
-  const [quickPopup, setQuickPopup] = useState({
-    show: false,
-    loading: false,
-    status: null, // 'good' | 'bad' | 'caution' | 'unknown'
-    message: "",
-    verifiedMedicines: [],
-    analysisData: null,
-    isAdding: false,
-  });
 
   const {
     analysisStages,
@@ -255,127 +240,29 @@ const Medicine = () => {
         type: "text",
       };
 
-      // ── confirm 페이지 건너뛰고 바로 퀵 분석 팝업 열기 ──
+      // ── confirm 페이지 건너뛰고 바로 퀵 분석 결과 페이지로 이동 ──
       stopMessageCycling();
       setIsLoading(false);
 
-      const medicineNames = verifiedMedicines
-        .map((m) => m.apiMatch?.itemName || m.detectedName)
-        .filter(Boolean);
-
-      setQuickPopup({
-        show: true,
-        loading: true,
-        status: null,
-        message: "",
-        verifiedMedicines,
-        analysisData,
-        isAdding: false,
+      navigate("/medicine/quick-result", {
+        state: {
+          analysisData,
+          inputImage: null,
+          medicines,
+          existingMedicines: (medicines || []).map((med) => ({
+            id: med?.id,
+            name: med?.itemName || med?.name,
+            itemName: med?.itemName || med?.name,
+            apiMatch: { itemName: med?.itemName || med?.name },
+          })),
+          newMedicines: verifiedMedicines,
+        },
       });
-
-      try {
-        const result = await analyzeQuickMedicineCompatibility(medicineNames);
-        const resolvedStatus = result?.status || "good";
-        const resolvedMessage =
-          result?.message ||
-          "현재 복용약과 신규 약 사이에서 확인된 병용주의 정보가 없습니다.";
-
-        setQuickPopup((prev) => ({
-          ...prev,
-          loading: false,
-          status: resolvedStatus,
-          message: resolvedMessage,
-          analysisData: {
-            ...analysisData,
-            quickCheck: { status: resolvedStatus, message: resolvedMessage },
-          },
-        }));
-
-        // 이력 저장 (백그라운드)
-        saveMedicineAnalysisHistory({
-          medicineNames,
-          verifiedMedicines,
-          existingMedicineNames: (medicines || [])
-            .map((m) => m.name || m.itemName)
-            .filter(Boolean),
-          newMedicineNames: medicineNames,
-          quickCheck: { status: resolvedStatus, message: resolvedMessage },
-        }).catch(() => {});
-      } catch {
-        setQuickPopup((prev) => ({
-          ...prev,
-          loading: false,
-          status: "unknown",
-          message:
-            "간단 분석에 실패했습니다. 자세히 보기에서 다시 확인해주세요.",
-        }));
-      }
     } catch (error) {
       stopMessageCycling();
       setIsLoading(false);
       alert(`분석 오류: ${error.message}\n\n다시 시도해주세요.`);
     }
-  };
-
-  const handleQuickPopupAddMedicine = async () => {
-    setQuickPopup((prev) => ({ ...prev, isAdding: true }));
-    let successCount = 0;
-    for (const med of Array.isArray(quickPopup?.verifiedMedicines)
-      ? quickPopup.verifiedMedicines
-      : []) {
-      try {
-        const itemName = med.apiMatch?.itemName || med.detectedName;
-        await addMedicineAPI({
-          itemName,
-          entpName: med.apiMatch?.entpName || "(정보 없음)",
-          itemSeq: med.apiMatch?.itemSeq || "",
-          isHealthFood: resolveIsHealthFood(med, itemName),
-          _isAIGenerated:
-            med._isAIGenerated === true ||
-            med?.apiMatch?._isAIGenerated === true,
-          _source: med._source || med?.apiMatch?._source,
-        });
-        successCount++;
-      } catch (err) {
-        console.error(err);
-      }
-    }
-    setQuickPopup((prev) => ({ ...prev, isAdding: false }));
-    if (successCount > 0) {
-      setQuickPopup({
-        show: false,
-        loading: false,
-        status: null,
-        message: "",
-        verifiedMedicines: [],
-        analysisData: null,
-        isAdding: false,
-      });
-      // 목록 갱신
-      const data = await getMyMedicines(true).catch(() => []);
-      if (Array.isArray(data)) setMedicines(data);
-    }
-  };
-
-  const handleQuickPopupDetail = () => {
-    setQuickPopup({
-      show: false,
-      loading: false,
-      status: null,
-      message: "",
-      verifiedMedicines: [],
-      analysisData: null,
-      isAdding: false,
-    });
-    navigate("/medicine/analysis", {
-      state: {
-        analysisResult: null,
-        existingMedicines: medicines || [],
-        newMedicines: quickPopup.verifiedMedicines,
-        inputImage: null,
-        useStreaming: true,
-      },
-    });
   };
 
   const canAnalyze = voiceText.trim() || selectedImage;
@@ -657,10 +544,12 @@ const Medicine = () => {
                       ))}
                     </div>
                     <span className="text-[11px] text-on-surface-variant shrink-0 ml-2">
-                      {new Date(item.createdAt).toLocaleDateString("ko-KR", {
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {(() => {
+                        const d = new Date(item.createdAt || item.created_at || item.date);
+                        return isNaN(d.getTime())
+                          ? ""
+                          : d.toLocaleDateString("ko-KR", { month: "short", day: "numeric" });
+                      })()}
                     </span>
                   </div>
                   {item.analysis && (
@@ -696,141 +585,6 @@ const Medicine = () => {
         }}
       />
 
-      {/* 약 텍스트 퀵 분석 바텀시트 팝업 */}
-      {quickPopup.show && (
-        <div className="fixed inset-0 z-[60] flex flex-col justify-end">
-          {/* 배경 딤 */}
-          <div
-            className="absolute inset-0 bg-black/50"
-            onClick={() =>
-              !quickPopup.loading &&
-              setQuickPopup({
-                show: false,
-                loading: false,
-                status: null,
-                message: "",
-                verifiedMedicines: [],
-                analysisData: null,
-                isAdding: false,
-              })
-            }
-          />
-          {/* 시트 본체 */}
-          <div className="relative bg-surface rounded-t-[28px] px-6 pt-5 pb-safe flex flex-col gap-5 max-w-md mx-auto w-full shadow-2xl">
-            {/* 핸들 바 */}
-            <div className="flex justify-center mb-1">
-              <div className="w-10 h-1 bg-outline-variant rounded-full" />
-            </div>
-
-            {/* 약 이름 칩 */}
-            <div className="flex flex-wrap gap-2">
-              {(Array.isArray(quickPopup?.verifiedMedicines)
-                ? quickPopup.verifiedMedicines
-                : []
-              ).map((med, i) => (
-                <span
-                  key={i}
-                  className="bg-surface-container-lowest border border-outline-variant/30 px-4 py-2 rounded-full text-[15px] font-bold text-on-surface flex items-center gap-2"
-                >
-                  <span className="w-2.5 h-2.5 rounded-full bg-secondary inline-block" />
-                  {med.apiMatch?.itemName || med.detectedName}
-                </span>
-              ))}
-            </div>
-
-            {/* 분석 결과 카드 */}
-            {quickPopup.loading ? (
-              <div className="bg-surface-container rounded-3xl p-6 flex items-center gap-4">
-                <div className="w-8 h-8 border-4 border-secondary border-t-transparent rounded-full animate-spin shrink-0" />
-                <div>
-                  <p className="font-bold text-on-surface text-[16px]">
-                    퀵 분석 중...
-                  </p>
-                  <p className="text-on-surface-variant text-[14px] mt-0.5">
-                    현재 복용약과 병용 여부를 확인하고 있습니다.
-                  </p>
-                </div>
-              </div>
-            ) : quickPopup.status === "bad" ? (
-              <div className="bg-[#FFF9C4] rounded-3xl p-6 border-l-8 border-[#FFD600]">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-2xl">⚠️</span>
-                  <p className="font-extrabold text-on-surface text-[18px]">
-                    주의 필요
-                  </p>
-                </div>
-                <p className="text-[15px] leading-relaxed font-semibold text-on-surface whitespace-pre-line">
-                  {quickPopup.message}
-                </p>
-              </div>
-            ) : quickPopup.status === "caution" ? (
-              <div className="bg-orange-50 rounded-3xl p-6 border-l-8 border-orange-400">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-2xl">🔶</span>
-                  <p className="font-extrabold text-on-surface text-[18px]">
-                    경미한 주의
-                  </p>
-                </div>
-                <p className="text-[15px] leading-relaxed font-semibold text-on-surface whitespace-pre-line">
-                  {quickPopup.message}
-                </p>
-              </div>
-            ) : quickPopup.status === "unknown" ? (
-              <div className="bg-surface-container rounded-3xl p-6 border-l-8 border-outline-variant">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-2xl">❓</span>
-                  <p className="font-extrabold text-on-surface text-[18px]">
-                    분석 불가
-                  </p>
-                </div>
-                <p className="text-[15px] leading-relaxed text-on-surface-variant whitespace-pre-line">
-                  {quickPopup.message}
-                </p>
-              </div>
-            ) : (
-              <div className="bg-tertiary-fixed/30 rounded-3xl p-6 border-l-8 border-tertiary">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-2xl">✅</span>
-                  <p className="font-extrabold text-on-surface text-[18px]">
-                    이상 없음
-                  </p>
-                </div>
-                <p className="text-[15px] leading-relaxed font-semibold text-on-surface whitespace-pre-line">
-                  {quickPopup.message}
-                </p>
-              </div>
-            )}
-
-            {/* 액션 버튼 */}
-            {!quickPopup.loading && (
-              <div className="flex flex-col gap-3 pb-2">
-                <button
-                  onClick={handleQuickPopupAddMedicine}
-                  disabled={quickPopup.isAdding}
-                  className="w-full h-[50px] border-2 border-secondary bg-white text-secondary font-bold text-[16px] rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all hover:bg-secondary/5 disabled:opacity-50"
-                >
-                  <span className="material-symbols-outlined text-[20px]">
-                    save
-                  </span>
-                  {quickPopup.isAdding ? "추가 중..." : "내 복용약에 추가"}
-                </button>
-                <button
-                  onClick={handleQuickPopupDetail}
-                  className="w-full h-[54px] bg-gradient-to-r from-[#1C1B1B] to-[#4F4E4E] text-white font-extrabold text-[18px] rounded-2xl flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all"
-                >
-                  <span
-                    className="material-symbols-outlined text-[20px]"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                  >
-                    search
-                  </span>
-                  상세분석하기
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </>
   );
 };
