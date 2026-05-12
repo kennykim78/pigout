@@ -578,11 +578,6 @@ const Medicine = () => {
                       })()}
                     </span>
                   </div>
-                  {item.analysis && (
-                    <p className="text-[13px] text-on-surface-variant leading-snug line-clamp-2 mt-0.5">
-                      {item.analysis}
-                    </p>
-                  )}
                 </button>
               ))}
             </div>
