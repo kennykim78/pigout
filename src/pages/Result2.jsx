@@ -106,36 +106,8 @@ const Result2 = () => {
     { stage: 4, name: "결과 종합", status: "pending" },
   ]);
 
-  const handleBackToQuickResult = () => {
-    const resolvedFoodName =
-      foodName || location.state?.foodName || detailedAnalysis?.foodName || "";
-
-    if (!resolvedFoodName) {
-      navigate(-1);
-      return;
-    }
-
-    navigate("/food/quick-result", {
-      state: {
-        foodName: resolvedFoodName,
-        imageUrl: location.state?.imageUrl || null,
-        score:
-          location.state?.score ??
-          detailedAnalysis?.score ??
-          detailedAnalysis?.suitabilityScore ??
-          0,
-        analysis:
-          location.state?.analysis ||
-          detailedAnalysis?.analysis ||
-          detailedAnalysis?.summary ||
-          "",
-        detailedAnalysis: detailedAnalysis || location.state?.detailedAnalysis,
-        analysisId: location.state?.analysisId,
-        category: location.state?.category,
-        useStreaming: false,
-      },
-      replace: true,
-    });
+  const handleBack = () => {
+    navigate(-1);
   };
 
   // ============================================
@@ -421,26 +393,38 @@ const Result2 = () => {
   return (
     <div className="bg-surface-container-low text-on-surface min-h-screen pb-20 font-body">
       {/* Header */}
-      <header className="bg-surface/80 backdrop-blur-md sticky top-0 z-50 flex justify-between items-center w-full px-6 py-4">
-        <button
-          onClick={handleBackToQuickResult}
-          className="hover:bg-surface-container transition-colors p-2 rounded-full active:scale-95 duration-150 ease-in-out"
-        >
-          <span className="material-symbols-outlined text-primary text-2xl">
-            arrow_back
-          </span>
-        </button>
+      <header className="bg-surface/80 backdrop-blur-md sticky top-0 z-50 flex justify-between items-center w-full px-6 py-4 gap-3">
+        <div className="flex items-center gap-2 min-w-[96px]">
+          <button
+            onClick={handleBack}
+            className="hover:bg-surface-container transition-colors p-2 rounded-full active:scale-95 duration-150 ease-in-out"
+          >
+            <span className="material-symbols-outlined text-primary text-2xl">
+              arrow_back
+            </span>
+          </button>
+          <button
+            onClick={() => navigate("/main")}
+            className="hover:bg-surface-container transition-colors p-2 rounded-full active:scale-95 duration-150 ease-in-out"
+          >
+            <span className="material-symbols-outlined text-primary text-2xl">
+              home
+            </span>
+          </button>
+        </div>
         <h1 className="text-xl font-bold text-on-surface font-headline tracking-tight">
           상세 분석 결과
         </h1>
-        <button
-          onClick={handleShare}
-          className="hover:bg-surface-container transition-colors p-2 rounded-full active:scale-95 duration-150 ease-in-out"
-        >
-          <span className="material-symbols-outlined text-secondary text-2xl">
-            share
-          </span>
-        </button>
+        <div className="flex justify-end min-w-[96px]">
+          <button
+            onClick={handleShare}
+            className="hover:bg-surface-container transition-colors p-2 rounded-full active:scale-95 duration-150 ease-in-out"
+          >
+            <span className="material-symbols-outlined text-secondary text-2xl">
+              share
+            </span>
+          </button>
+        </div>
       </header>
 
       {/* Streaming Modal */}

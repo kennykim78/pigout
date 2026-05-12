@@ -395,26 +395,38 @@ const MedicineAnalysis = () => {
   return (
     <div className="bg-surface-container-low text-on-surface min-h-screen pb-12 font-body">
       {/* Header */}
-      <header className="bg-surface/70 backdrop-blur-md sticky top-0 z-50 flex justify-between items-center px-6 py-4 w-full h-[72px]">
-        <button
-          onClick={() => navigate(-1)}
-          className="hover:bg-surface-variant transition-colors active:scale-95 duration-200 p-2 rounded-full flex items-center justify-center"
-        >
-          <span className="material-symbols-outlined text-primary text-[28px]">
-            arrow_back
-          </span>
-        </button>
+      <header className="bg-surface/70 backdrop-blur-md sticky top-0 z-50 flex justify-between items-center px-6 py-4 w-full h-[72px] gap-3">
+        <div className="flex items-center gap-2 min-w-[96px]">
+          <button
+            onClick={() => navigate(-1)}
+            className="hover:bg-surface-variant transition-colors active:scale-95 duration-200 p-2 rounded-full flex items-center justify-center"
+          >
+            <span className="material-symbols-outlined text-primary text-[28px]">
+              arrow_back
+            </span>
+          </button>
+          <button
+            onClick={() => navigate("/main")}
+            className="hover:bg-surface-variant transition-colors active:scale-95 duration-200 p-2 rounded-full flex items-center justify-center"
+          >
+            <span className="material-symbols-outlined text-primary text-[28px]">
+              home
+            </span>
+          </button>
+        </div>
         <h1 className="font-headline text-[24px] font-bold text-on-surface">
           상세 분석
         </h1>
-        <button
-          onClick={handleShare}
-          className="hover:bg-surface-variant transition-colors active:scale-95 duration-200 p-2 rounded-full flex items-center justify-center"
-        >
-          <span className="material-symbols-outlined text-primary text-[28px]">
-            share
-          </span>
-        </button>
+        <div className="flex justify-end min-w-[96px]">
+          <button
+            onClick={handleShare}
+            className="hover:bg-surface-variant transition-colors active:scale-95 duration-200 p-2 rounded-full flex items-center justify-center"
+          >
+            <span className="material-symbols-outlined text-primary text-[28px]">
+              share
+            </span>
+          </button>
+        </div>
       </header>
 
       {/* Streaming Modal */}
