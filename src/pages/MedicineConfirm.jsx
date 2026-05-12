@@ -1,8 +1,15 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { addMedicine as addMedicineAPI, analyzeQuickMedicineCompatibility, saveMedicineAnalysisHistory } from "../services/api";
+import {
+  addMedicine as addMedicineAPI,
+  analyzeQuickMedicineCompatibility,
+  saveMedicineAnalysisHistory,
+} from "../services/api";
 import { useMedicineStore } from "../store/medicineStore";
-import { looksLikeHealthFood, resolveIsHealthFood } from "../utils/medicineUtils";
+import {
+  looksLikeHealthFood,
+  resolveIsHealthFood,
+} from "../utils/medicineUtils";
 
 const MedicineConfirm = () => {
   const location = useLocation();
@@ -22,8 +29,6 @@ const MedicineConfirm = () => {
   const [editName, setEditName] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-
-
 
   useEffect(() => {
     if (!analysisData) {
