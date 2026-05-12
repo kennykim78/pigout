@@ -320,7 +320,9 @@ const Medicine = () => {
   const handleQuickPopupAddMedicine = async () => {
     setQuickPopup((prev) => ({ ...prev, isAdding: true }));
     let successCount = 0;
-    for (const med of quickPopup.verifiedMedicines) {
+    for (const med of Array.isArray(quickPopup?.verifiedMedicines)
+      ? quickPopup.verifiedMedicines
+      : []) {
       try {
         const itemName = med.apiMatch?.itemName || med.detectedName;
         await addMedicineAPI({
@@ -544,7 +546,7 @@ const Medicine = () => {
             내 복용약 목록
           </h2>
           <div className="flex flex-wrap gap-2">
-            {medicines.map((med) => (
+            {(Array.isArray(medicines) ? medicines : []).map((med) => (
               <div
                 key={med.id}
                 className="flex items-center gap-1.5 bg-surface-container px-3.5 py-2 rounded-full border border-surface-container-highest transition-colors hover:bg-surface-container-high"
@@ -642,7 +644,10 @@ const Medicine = () => {
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex flex-wrap gap-1.5">
-                      {item.medicines.map((name, i) => (
+                      {(Array.isArray(item?.medicines)
+                        ? item.medicines
+                        : []
+                      ).map((name, i) => (
                         <span
                           key={i}
                           className="text-[13px] font-semibold text-on-surface bg-surface-container px-2.5 py-1 rounded-full"
@@ -719,7 +724,10 @@ const Medicine = () => {
 
             {/* 약 이름 칩 */}
             <div className="flex flex-wrap gap-2">
-              {quickPopup.verifiedMedicines.map((med, i) => (
+              {(Array.isArray(quickPopup?.verifiedMedicines)
+                ? quickPopup.verifiedMedicines
+                : []
+              ).map((med, i) => (
                 <span
                   key={i}
                   className="bg-surface-container-lowest border border-outline-variant/30 px-4 py-2 rounded-full text-[15px] font-bold text-on-surface flex items-center gap-2"
