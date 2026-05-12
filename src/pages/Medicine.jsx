@@ -9,7 +9,6 @@ import {
   searchMedicine,
   getMedicineAnalysisHistory,
   analyzeQuickMedicineCompatibility,
-  saveMedicineAnalysisHistory,
 } from "../services/api";
 import { compressImage } from "../utils/imageUtils";
 import ImageSourceModal from "../components/ImageSourceModal";
@@ -265,17 +264,6 @@ const Medicine = () => {
 
       stopMessageCycling();
       setIsLoading(false);
-
-      // 이력 저장 (백그라운드)
-      saveMedicineAnalysisHistory({
-        medicineNames,
-        verifiedMedicines,
-        existingMedicineNames: (medicines || [])
-          .map((m) => m.name || m.itemName)
-          .filter(Boolean),
-        newMedicineNames: medicineNames,
-        quickCheck,
-      }).catch(() => {});
 
       navigate("/medicine/quick-result", {
         state: {

@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   addMedicine as addMedicineAPI,
   analyzeQuickMedicineCompatibility,
-  saveMedicineAnalysisHistory,
 } from "../services/api";
 import { useMedicineStore } from "../store/medicineStore";
 import {
@@ -141,17 +140,6 @@ const MedicineConfirm = () => {
         message: "빠른 분석에 실패했습니다. 상세분석에서 다시 확인해주세요.",
       };
     }
-
-    // 이력 저장 (백그라운드)
-    saveMedicineAnalysisHistory({
-      medicineNames,
-      verifiedMedicines: toAnalyze,
-      existingMedicineNames: (currentMedicines || [])
-        .map((m) => m.name || m.itemName)
-        .filter(Boolean),
-      newMedicineNames: medicineNames,
-      quickCheck,
-    }).catch(() => {});
 
     setIsAnalyzing(false);
 
