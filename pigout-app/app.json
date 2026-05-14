@@ -1,13 +1,13 @@
 {
   "expo": {
     "name": "pigout-app",
-    "slug": "pigout-app",
+    "slug": "pigout",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "pigoutapp",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "ios": {
       "supportsTablet": true
     },
@@ -18,8 +18,6 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false,
       "permissions": [
         "CAMERA",
         "READ_EXTERNAL_STORAGE",
@@ -33,13 +31,6 @@
     },
     "plugins": [
       "expo-router",
-      [
-        "react-native-google-mobile-ads",
-        {
-          "androidAppId": "ca-app-pub-1584652684739090~3106856740",
-          "iosAppId": "ca-app-pub-1584652684739090~3106856740"
-        }
-      ],
       [
         "expo-splash-screen",
         {
@@ -55,12 +46,12 @@
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": false
     },
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "886e9516-c5ea-4df7-9324-d35388b0d16a"
+        "projectId": "8a1b42e6-492f-4cc0-a8dd-d2c77dd564c4"
       }
     }
   }

@@ -187,7 +187,7 @@ const FoodQuickResult = () => {
           음식 분석 결과
         </h1>
         <div className="w-10"></div>
-          상세 분석하기
+      </header>
 
       {/* Wrapping the content that will be screenshotted */}
       <div

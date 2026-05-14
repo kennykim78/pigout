@@ -32,10 +32,10 @@ import {
 } from "react-native-google-mobile-ads";
 
 // ===== 설정 =====
-// 🔧 로컬 개발 모드: Expo Go에서 로컬 Vite 서버 + 로컬 백엔드 사용
-const WEB_URL = "http://192.168.0.4:5173"; // 로컬 Vite 개발 서버
-// 운영 서버 사용 시 아래 주석 해제
-// const WEB_URL = "https://pigout.vercel.app";
+// 🔧 프로덕션 모드: Vercel 배포 서버 사용
+// const WEB_URL = "http://192.168.0.4:5173"; // 로컬 Vite 개발 서버
+// 운영 서버 사용
+const WEB_URL = "https://pigout.vercel.app";
 
 // 피그아웃 브랜드 컬러
 const COLORS = {

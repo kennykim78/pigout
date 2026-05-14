@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "8a1b42e6-492f-4cc0-a8dd-d2c77dd564c4"
+      }
+    },
+    "android": {
+      "package": "com.kennykim78.pigoutapp"
+    }
+  }
+}
