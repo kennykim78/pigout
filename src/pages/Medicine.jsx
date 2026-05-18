@@ -418,7 +418,7 @@ const Medicine = () => {
                       color: "#ffffff",
                     }}
                   >
-                    medication
+                    pill
                   </span>
                 </div>
               )}
