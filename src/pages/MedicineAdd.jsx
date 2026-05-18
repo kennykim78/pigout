@@ -31,6 +31,7 @@ const MedicineAdd = () => {
   const [hasSearched, setHasSearched] = useState(false);
   const [searchErrorMessage, setSearchErrorMessage] = useState(null);
   const [showImageSourceModal, setShowImageSourceModal] = useState(false);
+  const [isSearchInputFocused, setIsSearchInputFocused] = useState(false);
   const {
     analysisStages,
     analysisProgress,
@@ -232,26 +233,43 @@ const MedicineAdd = () => {
       <main className="flex-1 flex flex-col gap-6 pb-32 max-w-md mx-auto w-full">
         {/* Search Section */}
         <section className="px-6 pt-4 flex flex-col gap-4">
-          <label className="flex flex-col w-full h-[60px] bg-white border border-surface-variant rounded-[16px] overflow-hidden focus-within:ring-2 focus-within:ring-primary transition-shadow shadow-sm">
-            <div className="flex items-center w-full h-full px-4 gap-3">
-              <span className="material-symbols-outlined text-outline text-[28px]">
+          <div className="flex gap-2 w-full">
+            <label className="flex flex-col flex-1 h-[60px] bg-white border border-surface-variant rounded-[16px] overflow-hidden focus-within:ring-2 focus-within:ring-primary transition-shadow shadow-sm">
+              <div className="flex items-center w-full h-full px-4 gap-3">
+                <span className="material-symbols-outlined text-outline text-[28px]">
+                  search
+                </span>
+                <input
+                  className="flex-1 bg-transparent border-none text-[18px] text-on-surface placeholder:text-on-surface-variant/60 focus:ring-0 p-0"
+                  placeholder="약 이름을 검색하세요"
+                  type="text"
+                  value={searchKeyword}
+                  onChange={(e) => setSearchKeyword(e.target.value)}
+                  onFocus={() => setIsSearchInputFocused(true)}
+                  onBlur={() => setIsSearchInputFocused(false)}
+                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                />
+                {isLoading && !analysisStages.length && (
+                  <span className="text-on-surface-variant text-sm font-bold animate-pulse">
+                    검색 중...
+                  </span>
+                )}
+              </div>
+            </label>
+            <button
+              onClick={handleSearch}
+              disabled={!isSearchInputFocused || !searchKeyword.trim()}
+              className={`w-[60px] h-[60px] rounded-[16px] flex items-center justify-center shrink-0 transition-all active:scale-95 ${
+                isSearchInputFocused && searchKeyword.trim()
+                  ? "bg-primary text-on-primary hover:bg-primary-focus"
+                  : "bg-surface-variant text-outline-variant cursor-not-allowed"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[26px]">
                 search
               </span>
-              <input
-                className="flex-1 bg-transparent border-none text-[18px] text-on-surface placeholder:text-on-surface-variant/60 focus:ring-0 p-0"
-                placeholder="약 이름을 검색하세요"
-                type="text"
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              />
-              {isLoading && !analysisStages.length && (
-                <span className="text-on-surface-variant text-sm font-bold animate-pulse">
-                  검색 중...
-                </span>
-              )}
-            </div>
-          </label>
+            </button>
+          </div>
 
           {/* Camera Registration Button - Always Visible */}
           <button
@@ -484,7 +502,12 @@ const MedicineAdd = () => {
               },
             });
           }}
-          className="w-full h-[56px] bg-[#1A1A1A] text-white rounded-[16px] text-[18px] font-bold shadow-lg flex items-center justify-center hover:bg-black transition-colors active:scale-[0.98]"
+          disabled={medicines.length === 0}
+          className={`w-full h-[56px] rounded-[16px] text-[18px] font-bold shadow-lg flex items-center justify-center transition-all active:scale-[0.98] ${
+            medicines.length === 0
+              ? "bg-surface-variant text-outline-variant cursor-not-allowed opacity-50"
+              : "bg-[#1A1A1A] text-white hover:bg-black"
+          }`}
         >
           내 복용약 분석하기
         </button>
