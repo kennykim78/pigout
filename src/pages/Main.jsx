@@ -349,6 +349,22 @@ const Main = () => {
             opacity: 0.7;
             animation: spin-glow 4s linear infinite;
         }
+        .ripple-rings {
+            position: absolute;
+            inset: -6px;
+            border-radius: 50%;
+            box-shadow: 
+                0 0 0 2px #f4f4f4,
+                0 0 0 8px transparent,
+                0 0 0 10px #f4f4f4,
+                0 0 0 16px transparent,
+                0 0 0 18px #f4f4f4,
+                0 0 0 24px transparent,
+                0 0 0 26px #f4f4f4,
+                0 0 0 32px transparent,
+                0 0 0 34px #f4f4f4;
+            pointer-events: none;
+        }
       `}</style>
       {/* Header */}
       <header className="flex justify-end p-4 h-16 items-center sticky top-0 z-30 bg-surface/70 backdrop-blur-[12px] border-b border-surface-container/30">
@@ -380,6 +396,7 @@ const Main = () => {
             onClick={handleCameraClick}
           >
             <div className="rotating-shadow"></div>
+            <div className="ripple-rings"></div>
             <button
               aria-label="Open Camera"
               className="relative w-[210px] h-[210px] rounded-full bg-white lens-glow flex items-center justify-center overflow-hidden transition-all duration-500 hover:scale-[1.02] active:scale-95"
