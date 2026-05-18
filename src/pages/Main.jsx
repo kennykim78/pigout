@@ -330,6 +330,37 @@ const Main = () => {
             box-shadow: 0 0 0 1px rgba(173, 29, 125, 0.1), 
                         inset 0 0 20px rgba(173, 29, 125, 0.05);
         }
+        .background-rings {
+          position: absolute;
+          top: -430px;
+          left: 50%;
+          width: 1360px;
+          height: 1360px;
+          transform: translateX(-50%);
+          border-radius: 50%;
+          pointer-events: none;
+          opacity: 0.8;
+          background: radial-gradient(
+            circle,
+            transparent 0 108px,
+            rgba(133, 140, 160, 0.11) 108px 109.5px,
+            transparent 109.5px 170px,
+            rgba(133, 140, 160, 0.098) 170px 171.5px,
+            transparent 171.5px 242px,
+            rgba(133, 140, 160, 0.088) 242px 243.5px,
+            transparent 243.5px 328px,
+            rgba(133, 140, 160, 0.076) 328px 329.5px,
+            transparent 329.5px 430px,
+            rgba(133, 140, 160, 0.064) 430px 431.5px,
+            transparent 431.5px 552px,
+            rgba(133, 140, 160, 0.052) 552px 553.5px,
+            transparent 553.5px 698px,
+            rgba(133, 140, 160, 0.042) 698px 699.5px,
+            transparent 699.5px 870px,
+            rgba(133, 140, 160, 0.034) 870px 871.5px,
+            transparent 871.5px 100%
+          );
+        }
         @keyframes spin-glow {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
@@ -348,22 +379,6 @@ const Main = () => {
             filter: blur(10px);
             opacity: 0.7;
             animation: spin-glow 4s linear infinite;
-        }
-        .ripple-rings {
-            position: absolute;
-            inset: -6px;
-            border-radius: 50%;
-            box-shadow: 
-                0 0 0 2px #f4f4f4,
-                0 0 0 8px transparent,
-                0 0 0 10px #f4f4f4,
-                0 0 0 16px transparent,
-                0 0 0 18px #f4f4f4,
-                0 0 0 24px transparent,
-                0 0 0 26px #f4f4f4,
-                0 0 0 32px transparent,
-                0 0 0 34px #f4f4f4;
-            pointer-events: none;
         }
       `}</style>
       {/* Header */}
@@ -384,6 +399,7 @@ const Main = () => {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col px-8 pt-12 pb-10 relative z-10 w-full h-full min-h-[calc(100vh-140px)]">
+        <div className="background-rings"></div>
         {/* Section Greeting */}
         <h1 className="font-headline text-[26px] font-semibold text-on-surface mb-16 text-center leading-tight tracking-tight">
           무엇을 드시려고 하세요?
@@ -396,7 +412,6 @@ const Main = () => {
             onClick={handleCameraClick}
           >
             <div className="rotating-shadow"></div>
-            <div className="ripple-rings"></div>
             <button
               aria-label="Open Camera"
               className="relative w-[210px] h-[210px] rounded-full bg-white lens-glow flex items-center justify-center overflow-hidden transition-all duration-500 hover:scale-[1.02] active:scale-95"
@@ -430,8 +445,17 @@ const Main = () => {
                 </>
               ) : (
                 <div className="animated-camera-circle">
-                  <div className="glass-light"></div>
-                  <span className="check-text">Check!</span>
+                  {/* <div className="glass-light"></div> */}
+                  <span
+                    className="material-symbols-outlined text-secondary transition-colors"
+                    style={{
+                      fontSize: "60px",
+                      fontVariationSettings: "'FILL' 1",
+                      color: "#ffffff",
+                    }}
+                  >
+                    restaurant
+                  </span>
                 </div>
               )}
             </button>
