@@ -5,17 +5,27 @@ import {
   analyzeQuickMedicineCompatibility,
   saveMedicineAnalysisHistory,
 } from "../services/api";
+import { useAdMob } from "../hooks/useAdMob";
 import {
   looksLikeHealthFood,
   resolveIsHealthFood,
 } from "../utils/medicineUtils";
 import ShareModal from "../components/ShareModal";
 import MedicineRegistrationModal from "../components/MedicineRegistrationModal";
+import { shareAnalysisResult, saveAnalysisResult } from "../utils/shareHelper";
 
 const MedicineQuickResult = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const resultRef = useRef(null);
+  const { showBannerAd, removeBannerAd } = useAdMob();
+
+  useEffect(() => {
+    showBannerAd();
+    return () => {
+      removeBannerAd();
+    };
+  }, []);
 
   // state: { analysisData, inputImage, medicines }
   const {
@@ -31,6 +41,7 @@ const MedicineQuickResult = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [sharePreviewUrl, setSharePreviewUrl] = useState(null);
   const [shareBlob, setShareBlob] = useState(null);
+  const [shareCanvas, setShareCanvas] = useState(null);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const [quickCheck, setQuickCheck] = useState({
     loading: false,
@@ -285,6 +296,7 @@ const MedicineQuickResult = () => {
         useCORS: true,
         backgroundColor: "#fcf9f8",
       });
+      setShareCanvas(canvas);
       const blob = await new Promise((resolve) =>
         canvas.toBlob(resolve, "image/png"),
       );
@@ -299,37 +311,14 @@ const MedicineQuickResult = () => {
   };
 
   const handleShareOther = async () => {
-    if (!shareBlob) return;
-    const file = new File([shareBlob], "medicine_analysis.png", {
-      type: "image/png",
-    });
-    try {
-      if (
-        navigator.share &&
-        navigator.canShare &&
-        navigator.canShare({ files: [file] })
-      ) {
-        await navigator.share({
-          title: `[체체크] 내 약 분석 결과`,
-          files: [file],
-        });
-      } else handleSaveImage();
-    } catch (e) {
-      console.error(e);
-    }
+    if (!shareCanvas) return;
+    await shareAnalysisResult(shareCanvas, "약물 분석 결과");
     setShowShareModal(false);
   };
 
-  const handleSaveImage = () => {
-    if (!shareBlob) return;
-    const url = URL.createObjectURL(shareBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `체체크_약분석.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const handleSaveImage = async () => {
+    if (!shareCanvas) return;
+    await saveAnalysisResult(shareCanvas, "약물 분석 결과");
     setShowShareModal(false);
   };
 
@@ -354,7 +343,7 @@ const MedicineQuickResult = () => {
       {/* Wrapping content for Share screenshot */}
       <div
         ref={resultRef}
-        className="flex-1 max-w-md mx-auto w-full px-6 pt-8 pb-32 flex flex-col gap-8 bg-surface"
+        className="flex-1 max-w-md mx-auto w-full px-6 pt-8 pb-48 flex flex-col gap-8 bg-surface"
       >
         {/* Primary Warning Card */}
         <section>
@@ -414,7 +403,7 @@ const MedicineQuickResult = () => {
       </div>
 
       {/* Action Button Stack (Outside of screenshot ref ideally, but we placed it absolute at bottom) */}
-      <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-surface via-surface/90 to-transparent flex flex-col gap-3 z-40 max-w-md mx-auto w-full pb-safe">
+      <div className="fixed bottom-[50px] left-0 right-0 p-6 bg-gradient-to-t from-surface via-surface/90 to-transparent flex flex-col gap-3 z-40 max-w-md mx-auto w-full pb-safe">
         <button
           onClick={() => setShowRegisterModal(true)}
           disabled={isAdding || verifiedList.length === 0}

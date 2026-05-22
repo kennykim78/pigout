@@ -4,6 +4,9 @@ import { analyzeAllMedicinesStream } from "../services/api";
 import { looksLikeHealthFood } from "../utils/medicineUtils";
 import StreamingPopup from "../components/StreamingPopup";
 import ShareModal from "../components/ShareModal";
+import { Capacitor } from "@capacitor/core";
+import { useAdMob } from "../hooks/useAdMob";
+import { shareAnalysisResult, saveAnalysisResult } from "../utils/shareHelper";
 
 const toTagList = (value) =>
   String(value || "")
@@ -109,6 +112,7 @@ const MedicineAnalysis = () => {
   const abortRef = useRef(null);
   const resultRef = useRef(null);
   const lastMedicineContextRef = useRef(null);
+  const { showRewardedInterstitialAd } = useAdMob();
 
   const [medicines, setMedicines] = useState([]);
   const [existingMedicines, setExistingMedicines] = useState([]);
@@ -117,6 +121,7 @@ const MedicineAnalysis = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [sharePreviewUrl, setSharePreviewUrl] = useState(null);
   const [shareBlob, setShareBlob] = useState(null);
+  const [shareCanvas, setShareCanvas] = useState(null);
 
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamProgress, setStreamProgress] = useState(0);
@@ -214,6 +219,20 @@ const MedicineAnalysis = () => {
     abortRef.current = abort;
   }, []);
 
+  const triggerRewardedAdAndRunAnalysis = async (medicineContext) => {
+    // 1. 백그라운드 스트리밍 즉시 시작
+    startStreamingAnalysis(medicineContext);
+
+    // 2. 모바일 플랫폼인 경우 즉시 전면 광고 호출
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await showRewardedInterstitialAd();
+      } catch (err) {
+        console.error("AdMob 전면광고 노출 실패:", err);
+      }
+    }
+  };
+
   useEffect(() => {
     const queryParams = new URLSearchParams(location.search);
     const isMockMode = queryParams.get("mock") === "true";
@@ -256,14 +275,14 @@ const MedicineAnalysis = () => {
         .map(normalizeName)
         .filter(Boolean);
 
-      startStreamingAnalysis({
+      triggerRewardedAdAndRunAnalysis({
         existingMedicineNames,
         newMedicineNames,
       });
     } else if (location.state?.medicines?.length > 0) {
       const savedMedicines = location.state.medicines;
       setMedicines(savedMedicines);
-      startStreamingAnalysis({
+      triggerRewardedAdAndRunAnalysis({
         medicineNames: savedMedicines
           .map(
             (m) =>
@@ -290,6 +309,7 @@ const MedicineAnalysis = () => {
         useCORS: true,
         backgroundColor: "#f6f3f2",
       });
+      setShareCanvas(canvas);
       const blob = await new Promise((resolve) =>
         canvas.toBlob(resolve, "image/png"),
       );
@@ -302,37 +322,14 @@ const MedicineAnalysis = () => {
   };
 
   const handleShareOther = async () => {
-    if (!shareBlob) return;
-    const file = new File([shareBlob], "medicine_detail.png", {
-      type: "image/png",
-    });
-    try {
-      if (
-        navigator.share &&
-        navigator.canShare &&
-        navigator.canShare({ files: [file] })
-      ) {
-        await navigator.share({
-          title: `[체체크] 약 상세 분석`,
-          files: [file],
-        });
-      } else handleSaveImage();
-    } catch (e) {
-      console.error(e);
-    }
+    if (!shareCanvas) return;
+    await shareAnalysisResult(shareCanvas, "약 상세 분석");
     setShowShareModal(false);
   };
 
-  const handleSaveImage = () => {
-    if (!shareBlob) return;
-    const url = URL.createObjectURL(shareBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `체체크_약상세분석.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const handleSaveImage = async () => {
+    if (!shareCanvas) return;
+    await saveAnalysisResult(shareCanvas, "약 상세 분석");
     setShowShareModal(false);
   };
 

@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { useAdMob } from "../hooks/useAdMob";
+
 /**
  * AnalysisLoadingOverlay - AI 분석 로딩 오버레이
  * Stitch Modal6 디자인 기반 Tailwind CSS 구현
@@ -10,6 +13,19 @@
  */
 
 const AnalysisLoadingOverlay = ({ isOpen, stages = [], progress = 0 }) => {
+  const { showBannerAd, removeBannerAd } = useAdMob();
+
+  useEffect(() => {
+    if (isOpen) {
+      showBannerAd();
+    } else {
+      removeBannerAd();
+    }
+    return () => {
+      removeBannerAd();
+    };
+  }, [isOpen, showBannerAd, removeBannerAd]);
+
   if (!isOpen) return null;
 
   const currentStage = stages[0];

@@ -7,6 +7,8 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: "https",
     hostname: "localhost",
+    url: "https://pigout.vercel.app",
+    cleartext: true
   },
   android: {
     allowMixedContent: true,

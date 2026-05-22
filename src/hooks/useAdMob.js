@@ -98,7 +98,7 @@ export const useAdMob = () => {
   };
 
   /**
-   * Show banner ad at the top of the screen
+   * Show banner ad at the bottom of the screen
    */
   const showBannerAd = async () => {
     if (!isNative || !isAndroid) {
@@ -109,7 +109,8 @@ export const useAdMob = () => {
       const { success } = await AdMob.showBanner({
         adUnitId: BANNER_ID, // Using test ID
         adSize: "BANNER",
-        position: "TOP",
+        position: "BOTTOM",
+        margin: 0,
       });
 
       if (success) {

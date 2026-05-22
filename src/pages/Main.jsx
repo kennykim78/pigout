@@ -5,6 +5,9 @@ import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
 import { compressImage } from "../utils/imageUtils";
 import { useAnalysisMessages } from "../hooks/useAnalysisMessages";
+import { Capacitor } from "@capacitor/core";
+import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
+import { useAdMob } from "../hooks/useAdMob";
 import {
   simpleAnalyzeFoodWithImage,
   simpleAnalyzeFoodByText,
@@ -21,6 +24,44 @@ const Main = () => {
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
   const { setMedicines } = useMedicineStore();
+  const { showRewardedInterstitialAd } = useAdMob();
+
+  const checkAndTriggerQuickAd = async () => {
+    const count = parseInt(localStorage.getItem("quickAnalysisCount") || "0", 10);
+    if (count >= 2) {
+      console.log("3회차 퀵 분석 감지: 전면 광고 노출");
+      if (Capacitor.isNativePlatform()) {
+        try {
+          await showRewardedInterstitialAd();
+        } catch (err) {
+          console.error("AdMob 전면광고 노출 실패:", err);
+        }
+      } else {
+        console.log("Web platform: skipping native ad");
+      }
+      localStorage.setItem("quickAnalysisCount", "0");
+      return true;
+    } else {
+      localStorage.setItem("quickAnalysisCount", (count + 1).toString());
+      return false;
+    }
+  };
+
+  const base64ToBlob = (base64, mimeType = "image/jpeg") => {
+    const byteCharacters = atob(base64);
+    const byteArrays = [];
+    for (let offset = 0; offset < byteCharacters.length; offset += 512) {
+      const slice = byteCharacters.slice(offset, offset + 512);
+      const byteNumbers = new Array(slice.length);
+      for (let i = 0; i < slice.length; i++) {
+        byteNumbers[i] = slice.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      byteArrays.push(byteArray);
+    }
+    return new Blob(byteArrays, { type: mimeType });
+  };
+
   const [isListening, setIsListening] = useState(false);
   const [voiceText, setVoiceText] = useState("");
   const [selectedImage, setSelectedImage] = useState(null);
@@ -70,14 +111,50 @@ const Main = () => {
     setShowImageSourceModal(true);
   };
 
-  const handleSelectCamera = () => {
+  const handleSelectCamera = async () => {
     setShowImageSourceModal(false);
-    cameraInputRef.current?.click();
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const image = await Camera.getPhoto({
+          quality: 90,
+          allowEditing: false,
+          resultType: CameraResultType.Base64,
+          source: CameraSource.Camera,
+        });
+        if (image && image.base64String) {
+          const blob = base64ToBlob(image.base64String, `image/${image.format}`);
+          const file = new File([blob], `camera_image.${image.format}`, { type: `image/${image.format}` });
+          await processImageFile(file);
+        }
+      } catch (error) {
+        console.error("Camera error:", error);
+      }
+    } else {
+      cameraInputRef.current?.click();
+    }
   };
 
-  const handleSelectGallery = () => {
+  const handleSelectGallery = async () => {
     setShowImageSourceModal(false);
-    galleryInputRef.current?.click();
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const image = await Camera.getPhoto({
+          quality: 90,
+          allowEditing: false,
+          resultType: CameraResultType.Base64,
+          source: CameraSource.Photos,
+        });
+        if (image && image.base64String) {
+          const blob = base64ToBlob(image.base64String, `image/${image.format}`);
+          const file = new File([blob], `gallery_image.${image.format}`, { type: `image/${image.format}` });
+          await processImageFile(file);
+        }
+      } catch (error) {
+        console.error("Gallery error:", error);
+      }
+    } else {
+      galleryInputRef.current?.click();
+    }
   };
 
   const handleClearImage = (e) => {
@@ -92,68 +169,77 @@ const Main = () => {
 
   // compressImage는 ../utils/imageUtils.js에서 import
 
-  const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setIsLoading(true);
-      startMessageCycling(true);
-      let base64Image = null;
-      try {
-        const compressedFile = await compressImage(file, 50 * 1024, {
-          maxDimension: 800,
-          minQuality: 0.1,
-        });
-        setSelectedImage(compressedFile);
-        setPreviewUrl(URL.createObjectURL(compressedFile));
+  const processImageFile = async (file) => {
+    if (!file) return;
 
-        const reader = new FileReader();
-        const base64Promise = new Promise((resolve) => {
-          reader.onloadend = () => resolve(reader.result);
-          reader.readAsDataURL(compressedFile);
-        });
-        base64Image = await base64Promise;
+    // 퀵 분석 3회 요청 시 광고 트리거 체크
+    await checkAndTriggerQuickAd();
 
-        const response = await fetch(`${API_BASE_URL}/food/quick-analyze`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ imageBase64: base64Image.split(",")[1] }),
-        });
+    setIsLoading(true);
+    startMessageCycling(true);
+    let base64Image = null;
+    try {
+      const compressedFile = await compressImage(file, 50 * 1024, {
+        maxDimension: 800,
+        minQuality: 0.1,
+      });
+      setSelectedImage(compressedFile);
+      setPreviewUrl(URL.createObjectURL(compressedFile));
 
-        if (response.ok) {
-          const data = await response.json();
-          if (data.success && data.foodName) {
-            // 이미지와 추출된 음식명을 가지고 바로 Confirm 페이지로 이동
-            navigate("/food/confirm", {
-              state: {
-                imageBase64: base64Image.split(",")[1],
-                initialFoodName: data.foodName,
-              },
-            });
-          } else if (!data.success) {
-            alert(data.message || "유효한 음식 이미지가 아닙니다.");
-            handleClearImage({ stopPropagation: () => {} });
-            return;
-          }
-        } else {
-          // 실패 시 빈칸으로 넘어감
+      const reader = new FileReader();
+      const base64Promise = new Promise((resolve) => {
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(compressedFile);
+      });
+      base64Image = await base64Promise;
+
+      const response = await fetch(`${API_BASE_URL}/food/quick-analyze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: base64Image.split(",")[1] }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.foodName) {
+          // 이미지와 추출된 음식명을 가지고 바로 Confirm 페이지로 이동
           navigate("/food/confirm", {
             state: {
               imageBase64: base64Image.split(",")[1],
-              initialFoodName: "",
+              initialFoodName: data.foodName,
             },
           });
+        } else if (!data.success) {
+          alert(data.message || "유효한 음식 이미지가 아닙니다.");
+          handleClearImage({ stopPropagation: () => {} });
+          return;
         }
-      } catch (error) {
+      } else {
+        // 실패 시 빈칸으로 넘어감
         navigate("/food/confirm", {
           state: {
-            imageBase64: base64Image?.split(",")[1] || null, // Ensure safety if failed earlier
+            imageBase64: base64Image.split(",")[1],
             initialFoodName: "",
           },
         });
-      } finally {
-        stopMessageCycling();
-        setIsLoading(false);
       }
+    } catch (error) {
+      navigate("/food/confirm", {
+        state: {
+          imageBase64: base64Image?.split(",")[1] || null, // Ensure safety if failed earlier
+          initialFoodName: "",
+        },
+      });
+    } finally {
+      stopMessageCycling();
+      setIsLoading(false);
+    }
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      await processImageFile(file);
     }
   };
 
@@ -202,6 +288,8 @@ const Main = () => {
       setShowNoMedicineModal(true);
       return;
     }
+    // 퀵 분석 3회 요청 시 광고 트리거 체크
+    await checkAndTriggerQuickAd();
     await startAnalysis();
   };
 

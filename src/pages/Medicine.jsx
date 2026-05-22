@@ -14,6 +14,9 @@ import { compressImage } from "../utils/imageUtils";
 import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
 import checkyakCamera from "../assets/images/checkyak_camera.svg";
+import { Capacitor } from "@capacitor/core";
+import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
+import { useAdMob } from "../hooks/useAdMob";
 
 const Medicine = () => {
   const navigate = useNavigate();
@@ -22,6 +25,44 @@ const Medicine = () => {
     setMedicines,
     deleteMedicine: removeFromStore,
   } = useMedicineStore();
+
+  const { showRewardedInterstitialAd } = useAdMob();
+
+  const checkAndTriggerQuickAd = async () => {
+    const count = parseInt(localStorage.getItem("quickAnalysisCount") || "0", 10);
+    if (count >= 2) {
+      console.log("3회차 퀵 분석 감지: 전면 광고 노출");
+      if (Capacitor.isNativePlatform()) {
+        try {
+          await showRewardedInterstitialAd();
+        } catch (err) {
+          console.error("AdMob 전면광고 노출 실패:", err);
+        }
+      } else {
+        console.log("Web platform: skipping native ad");
+      }
+      localStorage.setItem("quickAnalysisCount", "0");
+      return true;
+    } else {
+      localStorage.setItem("quickAnalysisCount", (count + 1).toString());
+      return false;
+    }
+  };
+
+  const base64ToBlob = (base64, mimeType = "image/jpeg") => {
+    const byteCharacters = atob(base64);
+    const byteArrays = [];
+    for (let offset = 0; offset < byteCharacters.length; offset += 512) {
+      const slice = byteCharacters.slice(offset, offset + 512);
+      const byteNumbers = new Array(slice.length);
+      for (let i = 0; i < slice.length; i++) {
+        byteNumbers[i] = slice.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      byteArrays.push(byteArray);
+    }
+    return new Blob(byteArrays, { type: mimeType });
+  };
 
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
@@ -90,6 +131,52 @@ const Medicine = () => {
     setShowImageSourceModal(true);
   };
 
+  const handleSelectCamera = async () => {
+    setShowImageSourceModal(false);
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const image = await Camera.getPhoto({
+          quality: 90,
+          allowEditing: false,
+          resultType: CameraResultType.Base64,
+          source: CameraSource.Camera,
+        });
+        if (image && image.base64String) {
+          const blob = base64ToBlob(image.base64String, `image/${image.format}`);
+          const file = new File([blob], `camera_image.${image.format}`, { type: `image/${image.format}` });
+          await analyzeImageAndNavigate(file);
+        }
+      } catch (error) {
+        console.error("Camera error:", error);
+      }
+    } else {
+      cameraInputRef.current?.click();
+    }
+  };
+
+  const handleSelectGallery = async () => {
+    setShowImageSourceModal(false);
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const image = await Camera.getPhoto({
+          quality: 90,
+          allowEditing: false,
+          resultType: CameraResultType.Base64,
+          source: CameraSource.Photos,
+        });
+        if (image && image.base64String) {
+          const blob = base64ToBlob(image.base64String, `image/${image.format}`);
+          const file = new File([blob], `gallery_image.${image.format}`, { type: `image/${image.format}` });
+          await analyzeImageAndNavigate(file);
+        }
+      } catch (error) {
+        console.error("Gallery error:", error);
+      }
+    } else {
+      galleryInputRef.current?.click();
+    }
+  };
+
   const handleClearImage = (e) => {
     if (e) e.stopPropagation();
     setSelectedImage(null);
@@ -101,6 +188,9 @@ const Medicine = () => {
   // compressImage는 ../utils/imageUtils.js에서 import
 
   const analyzeImageAndNavigate = async (file) => {
+    // 퀵 분석 3회 요청 시 광고 트리거 체크
+    await checkAndTriggerQuickAd();
+
     setIsLoading(true);
     startMessageCycling(true);
     try {
@@ -198,6 +288,9 @@ const Medicine = () => {
       await analyzeImageAndNavigate(selectedImage);
       return;
     }
+
+    // 퀵 분석 3회 요청 시 광고 트리거 체크
+    await checkAndTriggerQuickAd();
 
     setIsLoading(true);
     startMessageCycling(false);
@@ -637,14 +730,8 @@ const Medicine = () => {
       <ImageSourceModal
         isOpen={showImageSourceModal}
         onClose={() => setShowImageSourceModal(false)}
-        onSelectCamera={() => {
-          setShowImageSourceModal(false);
-          cameraInputRef.current?.click();
-        }}
-        onSelectGallery={() => {
-          setShowImageSourceModal(false);
-          galleryInputRef.current?.click();
-        }}
+        onSelectCamera={handleSelectCamera}
+        onSelectGallery={handleSelectGallery}
       />
     </>
   );

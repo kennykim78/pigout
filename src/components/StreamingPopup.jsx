@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAdMob } from "../hooks/useAdMob";
 
 /**
  * StreamingPopup - AI 분석 스트리밍 진행 팝업
@@ -13,6 +14,18 @@ const StreamingPopup = ({
 }) => {
   const [currentStage, setCurrentStage] = useState(null);
   const [visible, setVisible] = useState(true);
+  const { showBannerAd, removeBannerAd } = useAdMob();
+
+  useEffect(() => {
+    if (isOpen) {
+      showBannerAd();
+    } else {
+      removeBannerAd();
+    }
+    return () => {
+      removeBannerAd();
+    };
+  }, [isOpen, showBannerAd, removeBannerAd]);
 
   useEffect(() => {
     const loadingStage = stages.find((s) => s.status === "loading");

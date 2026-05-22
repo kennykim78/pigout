@@ -7,6 +7,9 @@ import { useAnalysisStore } from "../store/analysisStore";
 import { useMedicineStore } from "../store/medicineStore";
 import html2canvas from "html2canvas";
 import ShareModal from "../components/ShareModal";
+import { Capacitor } from "@capacitor/core";
+import { useAdMob } from "../hooks/useAdMob";
+import { shareAnalysisResult, saveAnalysisResult } from "../utils/shareHelper";
 
 // ==========================================
 // MOCK DATA FOR DEVELOPMENT (optional fallback)
@@ -76,6 +79,7 @@ const Result2 = () => {
   const navigate = useNavigate();
   const abortRef = useRef(null);
   const resultRef = useRef(null);
+  const { showRewardedInterstitialAd } = useAdMob();
 
   const stopStreaming = () => {
     if (!abortRef.current) return;
@@ -263,6 +267,20 @@ const Result2 = () => {
     abortRef.current = abort;
   };
 
+  const triggerRewardedAdAndRunAnalysis = async (foodNameParam, analysisIdParam) => {
+    // 1. 백그라운드 스트리밍 즉시 시작
+    startStreamingAnalysis(foodNameParam, analysisIdParam);
+
+    // 2. 모바일 플랫폼인 경우 즉시 전면 광고 호출
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await showRewardedInterstitialAd();
+      } catch (err) {
+        console.error("AdMob 전면광고 노출 실패:", err);
+      }
+    }
+  };
+
   useEffect(() => {
     const queryParams = new URLSearchParams(location.search);
     const isMockMode = queryParams.get("mock") === "true";
@@ -305,10 +323,10 @@ const Result2 = () => {
               setStreamError("분석 결과를 불러올 수 없습니다.");
             });
         } else if (stateFoodName) {
-          startStreamingAnalysis(stateFoodName, location.state.analysisId);
+          triggerRewardedAdAndRunAnalysis(stateFoodName, location.state.analysisId);
         }
       } else if (stateFoodName) {
-        startStreamingAnalysis(stateFoodName, location.state.analysisId);
+        triggerRewardedAdAndRunAnalysis(stateFoodName, location.state.analysisId);
       } else if (location.state.analysisId) {
         // foodName 없이 analysisId만 있는 공유 링크 케이스
         getFoodAnalysis(location.state.analysisId)
@@ -330,6 +348,8 @@ const Result2 = () => {
     }
   }, [location.state, location.search]);
 
+  const [shareCanvas, setShareCanvas] = useState(null);
+
   const handleShare = async () => {
     if (!resultRef.current) return;
     try {
@@ -338,6 +358,7 @@ const Result2 = () => {
         useCORS: true,
         backgroundColor: "#f6f3f2",
       });
+      setShareCanvas(canvas);
       const blob = await new Promise((resolve) =>
         canvas.toBlob(resolve, "image/png"),
       );
@@ -350,37 +371,14 @@ const Result2 = () => {
   };
 
   const handleShareOther = async () => {
-    if (!shareBlob) return;
-    const file = new File([shareBlob], "food_detail.png", {
-      type: "image/png",
-    });
-    try {
-      if (
-        navigator.share &&
-        navigator.canShare &&
-        navigator.canShare({ files: [file] })
-      ) {
-        await navigator.share({
-          title: `[체체크] ${foodName} 상세 분석`,
-          files: [file],
-        });
-      } else handleSaveImage();
-    } catch (e) {
-      console.error(e);
-    }
+    if (!shareCanvas) return;
+    await shareAnalysisResult(shareCanvas, foodName);
     setShowShareModal(false);
   };
 
-  const handleSaveImage = () => {
-    if (!shareBlob) return;
-    const url = URL.createObjectURL(shareBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `체체크_${foodName}_상세분석.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const handleSaveImage = async () => {
+    if (!shareCanvas) return;
+    await saveAnalysisResult(shareCanvas, foodName);
     setShowShareModal(false);
   };
 

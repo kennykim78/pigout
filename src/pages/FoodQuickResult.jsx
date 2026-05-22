@@ -2,12 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import html2canvas from "html2canvas";
 import ShareModal from "../components/ShareModal";
+import { useAdMob } from "../hooks/useAdMob";
+import { shareAnalysisResult, saveAnalysisResult } from "../utils/shareHelper";
 
 const FoodQuickResult = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const resultRef = useRef(null);
   const [viewState, setViewState] = useState(location.state || null);
+  const { showBannerAd, removeBannerAd } = useAdMob();
+
+  useEffect(() => {
+    showBannerAd();
+    return () => {
+      removeBannerAd();
+    };
+  }, []);
 
   const {
     foodName,
@@ -25,6 +35,7 @@ const FoodQuickResult = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [sharePreviewUrl, setSharePreviewUrl] = useState(null);
   const [shareBlob, setShareBlob] = useState(null);
+  const [shareCanvas, setShareCanvas] = useState(null);
 
   useEffect(() => {
     if (location.state && location.state.foodName) {
@@ -77,6 +88,7 @@ const FoodQuickResult = () => {
         useCORS: true,
         backgroundColor: "#f6f3f2",
       });
+      setShareCanvas(canvas);
       const blob = await new Promise((resolve) =>
         canvas.toBlob(resolve, "image/png"),
       );
@@ -93,39 +105,14 @@ const FoodQuickResult = () => {
   };
 
   const handleShareOther = async () => {
-    if (!shareBlob) return;
-    const file = new File([shareBlob], "food_analysis.png", {
-      type: "image/png",
-    });
-    try {
-      if (
-        navigator.share &&
-        navigator.canShare &&
-        navigator.canShare({ files: [file] })
-      ) {
-        await navigator.share({
-          title: `[체체크] ${foodName} 분석 결과`,
-          files: [file],
-        });
-      } else {
-        handleSaveImage();
-      }
-    } catch (e) {
-      console.error(e);
-    }
+    if (!shareCanvas) return;
+    await shareAnalysisResult(shareCanvas, foodName);
     setShowShareModal(false);
   };
 
-  const handleSaveImage = () => {
-    if (!shareBlob) return;
-    const url = URL.createObjectURL(shareBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `체체크_${foodName}_분석.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const handleSaveImage = async () => {
+    if (!shareCanvas) return;
+    await saveAnalysisResult(shareCanvas, foodName);
     setShowShareModal(false);
   };
 
@@ -192,7 +179,7 @@ const FoodQuickResult = () => {
       {/* Wrapping the content that will be screenshotted */}
       <div
         ref={resultRef}
-        className="flex-1 flex flex-col p-6 gap-8 bg-surface-container-low pb-24"
+        className="flex-1 flex flex-col p-6 gap-8 bg-surface-container-low pb-36"
       >
         {/* Header Section: Food Profile */}
         <section className="flex flex-col items-center gap-4">
@@ -268,7 +255,7 @@ const FoodQuickResult = () => {
       </div>
 
       {/* Action Buttons (Excluded from screenshot ideally, but keeping it simple) */}
-      <section className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-surface-container-low via-surface-container-low/90 to-transparent flex flex-col gap-4 z-40 max-w-md mx-auto w-full pb-safe">
+      <section className="fixed bottom-[50px] left-0 right-0 p-6 bg-gradient-to-t from-surface-container-low via-surface-container-low/90 to-transparent flex flex-col gap-4 z-40 max-w-md mx-auto w-full pb-safe">
         <button
           onClick={handleShareClick}
           disabled={isSharing}

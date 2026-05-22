@@ -12,17 +12,18 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // AdMob 테스트 기기 등록
-        // RequestConfiguration.DEVICE_ID_EMULATOR는 SDK 23.0.0 이상에서 삭제되었습니다.
-        // 에뮬레이터는 자동으로 테스트 기기로 인식됩니다. 
-        // 실제 기기를 테스트 기기로 추가하려면 logcat에서 테스트 기기 ID를 확인하여 리스트에 추가하세요.
-        List<String> testDeviceIds = Collections.emptyList();
-        RequestConfiguration configuration =
-            new RequestConfiguration.Builder().setTestDeviceIds(testDeviceIds).build();
-        MobileAds.setRequestConfiguration(configuration);
+        // [Phase 3: Code] @senior-coder: AdMob 초기화가 메인 스레드를 차단하여 
+        // "System UI isn't responding" (ANR) 오류가 발생하는 것을 방지하기 위해 백그라운드 스레드에서 실행합니다.
+        new Thread(() -> {
+            // AdMob 테스트 기기 등록 (DEVICE_ID_EMULATOR는 SDK 23.0.0+에서 삭제됨)
+            List<String> testDeviceIds = Collections.emptyList();
+            RequestConfiguration configuration =
+                new RequestConfiguration.Builder().setTestDeviceIds(testDeviceIds).build();
+            MobileAds.setRequestConfiguration(configuration);
 
-        // AdMob SDK 초기화
-        MobileAds.initialize(this, initializationStatus -> {
-        });
+            // AdMob SDK 초기화
+            MobileAds.initialize(this, initializationStatus -> {
+            });
+        }).start();
     }
 }

@@ -13,6 +13,8 @@ import { compressImage } from "../utils/imageUtils";
 import { useAnalysisMessages } from "../hooks/useAnalysisMessages";
 import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
+import { Capacitor } from "@capacitor/core";
+import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 
 const MedicineAdd = () => {
   const navigate = useNavigate();
@@ -40,6 +42,67 @@ const MedicineAdd = () => {
   } = useAnalysisMessages();
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
+
+  const base64ToBlob = (base64, mimeType = "image/jpeg") => {
+    const byteCharacters = atob(base64);
+    const byteArrays = [];
+    for (let offset = 0; offset < byteCharacters.length; offset += 512) {
+      const slice = byteCharacters.slice(offset, offset + 512);
+      const byteNumbers = new Array(slice.length);
+      for (let i = 0; i < slice.length; i++) {
+        byteNumbers[i] = slice.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      byteArrays.push(byteArray);
+    }
+    return new Blob(byteArrays, { type: mimeType });
+  };
+
+  const handleSelectCamera = async () => {
+    setShowImageSourceModal(false);
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const image = await Camera.getPhoto({
+          quality: 90,
+          allowEditing: false,
+          resultType: CameraResultType.Base64,
+          source: CameraSource.Camera,
+        });
+        if (image && image.base64String) {
+          const blob = base64ToBlob(image.base64String, `image/${image.format}`);
+          const file = new File([blob], `camera_image.${image.format}`, { type: `image/${image.format}` });
+          await analyzeImageAndNavigate(file);
+        }
+      } catch (error) {
+        console.error("Camera error:", error);
+      }
+    } else {
+      cameraInputRef.current?.click();
+    }
+  };
+
+  const handleSelectGallery = async () => {
+    setShowImageSourceModal(false);
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const image = await Camera.getPhoto({
+          quality: 90,
+          allowEditing: false,
+          resultType: CameraResultType.Base64,
+          source: CameraSource.Photos,
+        });
+        if (image && image.base64String) {
+          const blob = base64ToBlob(image.base64String, `image/${image.format}`);
+          const file = new File([blob], `gallery_image.${image.format}`, { type: `image/${image.format}` });
+          await analyzeImageAndNavigate(file);
+        }
+      } catch (error) {
+        console.error("Gallery error:", error);
+      }
+    } else {
+      galleryInputRef.current?.click();
+    }
+  };
 
   const resolveIsHealthFood = (medicine, fallback = false) => {
     if (fallback) return true;
@@ -258,16 +321,39 @@ const MedicineAdd = () => {
             </label>
             <button
               onClick={handleSearch}
-              disabled={!isSearchInputFocused || !searchKeyword.trim()}
+              disabled={isLoading || !searchKeyword.trim()}
               className={`w-[60px] h-[60px] rounded-[16px] flex items-center justify-center shrink-0 transition-all active:scale-95 ${
-                isSearchInputFocused && searchKeyword.trim()
+                searchKeyword.trim()
                   ? "bg-primary text-on-primary hover:bg-primary-focus"
                   : "bg-surface-variant text-outline-variant cursor-not-allowed"
               }`}
             >
-              <span className="material-symbols-outlined text-[26px]">
-                search
-              </span>
+              {isLoading ? (
+                <svg
+                  className="animate-spin h-6 w-6 text-on-primary"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+              ) : (
+                <span className="material-symbols-outlined text-[26px]">
+                  search
+                </span>
+              )}
             </button>
           </div>
 
@@ -515,14 +601,8 @@ const MedicineAdd = () => {
       <ImageSourceModal
         isOpen={showImageSourceModal}
         onClose={() => setShowImageSourceModal(false)}
-        onSelectCamera={() => {
-          setShowImageSourceModal(false);
-          cameraInputRef.current?.click();
-        }}
-        onSelectGallery={() => {
-          setShowImageSourceModal(false);
-          galleryInputRef.current?.click();
-        }}
+        onSelectCamera={handleSelectCamera}
+        onSelectGallery={handleSelectGallery}
       />
 
       <AnalysisLoadingOverlay
