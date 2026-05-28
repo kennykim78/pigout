@@ -13,7 +13,7 @@ export const useAdMob = () => {
   // Ad unit IDs from AdMob console
   const ADMOB_APP_ID = "ca-app-pub-1584652684739090~3106856740";
   const REWARDED_INTERSTITIAL_ID = "ca-app-pub-1584652684739090/4014958744";
-  const INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"; // Test ID
+  const TEST_REWARDED_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/5354046379"; // Official Reward Interstitial Test ID
   const BANNER_ID = "ca-app-pub-3940256099942544/6300978111"; // Test ID
 
   // Initialize AdMob when app loads (only on native)
@@ -50,7 +50,7 @@ export const useAdMob = () => {
     try {
       // Prepare the ad
       const { rewarded } = await AdMob.prepareRewardedInterstitialAd({
-        adUnitId: REWARDED_INTERSTITIAL_ID,
+        adId: REWARDED_INTERSTITIAL_ID,
       });
 
       if (rewarded) {
@@ -81,7 +81,7 @@ export const useAdMob = () => {
 
     try {
       const { rewarded } = await AdMob.prepareRewardedInterstitialAd({
-        adUnitId: INTERSTITIAL_ID, // Using test ID
+        adId: TEST_REWARDED_INTERSTITIAL_ID, // Using test ID
       });
 
       if (rewarded) {
