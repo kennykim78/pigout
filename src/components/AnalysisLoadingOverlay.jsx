@@ -1,5 +1,4 @@
-import { useEffect } from "react";
-import { useAdMob } from "../hooks/useAdMob";
+import React from "react";
 
 /**
  * AnalysisLoadingOverlay - AI 분석 로딩 오버레이
@@ -13,18 +12,6 @@ import { useAdMob } from "../hooks/useAdMob";
  */
 
 const AnalysisLoadingOverlay = ({ isOpen, stages = [], progress = 0 }) => {
-  const { showBannerAd, removeBannerAd } = useAdMob();
-
-  useEffect(() => {
-    if (isOpen) {
-      showBannerAd();
-    } else {
-      removeBannerAd();
-    }
-    return () => {
-      removeBannerAd();
-    };
-  }, [isOpen, showBannerAd, removeBannerAd]);
 
   if (!isOpen) return null;
 

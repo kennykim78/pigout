@@ -2,6 +2,12 @@ import { useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
 import { AdMob } from "@capacitor-community/admob";
 
+// 모듈 레벨 상태: 컴포넌트 리렌더링과 무관하게 광고 상태 유지
+let isAdMobInitialized = false;
+let isAdMobInitializing = false;
+let isBannerActive = false;
+let isInterstitialActive = false;
+
 /**
  * Hook for managing AdMob ads in Capacitor app
  * Handles initialization, loading, and displaying rewarded interstitial ads
@@ -18,12 +24,14 @@ export const useAdMob = () => {
 
   // Initialize AdMob when app loads (only on native)
   useEffect(() => {
-    if (isNative && isAndroid) {
+    if (isNative && isAndroid && !isAdMobInitialized && !isAdMobInitializing) {
       initializeAdMob();
     }
   }, [isNative, isAndroid]);
 
   const initializeAdMob = async () => {
+    if (isAdMobInitialized || isAdMobInitializing) return;
+    isAdMobInitializing = true;
     try {
       await AdMob.initialize({
         requestConfiguration: {
@@ -31,9 +39,12 @@ export const useAdMob = () => {
           contentUrl: "https://pigout.vercel.app",
         },
       });
+      isAdMobInitialized = true;
       console.log("AdMob initialized successfully");
     } catch (error) {
       console.error("AdMob initialization failed:", error);
+    } finally {
+      isAdMobInitializing = false;
     }
   };
 
@@ -47,6 +58,23 @@ export const useAdMob = () => {
       return false;
     }
 
+    // 이미 전면 광고가 실행 중이면 스킵
+    if (isInterstitialActive) {
+      console.log("Interstitial ad already active, skipping");
+      return false;
+    }
+
+    // 배너가 활성화되어 있으면 먼저 제거 (충돌 방지)
+    if (isBannerActive) {
+      try {
+        await AdMob.removeBanner();
+        isBannerActive = false;
+      } catch (e) {
+        console.warn("배너 제거 중 오류:", e);
+      }
+    }
+
+    isInterstitialActive = true;
     try {
       // Prepare the ad
       await AdMob.prepareRewardInterstitialAd({
@@ -62,6 +90,8 @@ export const useAdMob = () => {
       console.error("Failed to show rewarded interstitial ad:", error);
       // Fall back to test ad
       return showTestRewardedInterstitialAd();
+    } finally {
+      isInterstitialActive = false;
     }
   };
 
@@ -74,6 +104,7 @@ export const useAdMob = () => {
       return false;
     }
 
+    isInterstitialActive = true;
     try {
       await AdMob.prepareRewardInterstitialAd({
         adId: TEST_REWARDED_INTERSTITIAL_ID, // Using test ID
@@ -85,6 +116,8 @@ export const useAdMob = () => {
       return true;
     } catch (error) {
       console.error("Failed to show test ad:", error);
+    } finally {
+      isInterstitialActive = false;
     }
     return false;
   };
@@ -97,6 +130,19 @@ export const useAdMob = () => {
       return;
     }
 
+    // 이미 배너가 활성화 중이거나 전면 광고 중이면 스킵
+    if (isBannerActive || isInterstitialActive) {
+      console.log("Banner/Interstitial already active, skipping banner");
+      return;
+    }
+
+    // AdMob 초기화 대기
+    if (!isAdMobInitialized) {
+      console.log("AdMob not yet initialized, skipping banner");
+      return;
+    }
+
+    isBannerActive = true;
     try {
       await AdMob.showBanner({
         adId: BANNER_ID, // Using test ID
@@ -107,6 +153,7 @@ export const useAdMob = () => {
       });
       console.log("Banner ad shown");
     } catch (error) {
+      isBannerActive = false;
       console.error("Failed to show banner ad:", error);
     }
   };
@@ -151,8 +198,13 @@ export const useAdMob = () => {
       return;
     }
 
+    if (!isBannerActive) {
+      return; // 활성 배너 없으면 스킵
+    }
+
     try {
       await AdMob.removeBanner();
+      isBannerActive = false;
       console.log("Banner ad removed");
     } catch (error) {
       console.error("Failed to remove banner ad:", error);

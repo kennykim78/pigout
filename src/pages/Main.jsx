@@ -172,9 +172,10 @@ const Main = () => {
   const processImageFile = async (file) => {
     if (!file) return;
 
-    // 퀵 분석 3회 요청 시 광고 트리거 체크
+    // 퀵 분석 3회 요청 시 광고 트리거 체크 (완전히 종료된 후 로딩 시작)
     await checkAndTriggerQuickAd();
 
+    // 전면 광고 완료 후에 로딩 오버레이 표시
     setIsLoading(true);
     startMessageCycling(true);
     let base64Image = null;
