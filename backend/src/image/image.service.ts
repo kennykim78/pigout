@@ -352,6 +352,9 @@ export class ImageService {
           titles: foodName,
           redirects: 1, // 리다이렉트 자동 수행 (예: 소고기 -> 쇠고기)
         },
+        headers: {
+          "User-Agent": "PigoutApp/1.0 (contact@pigout.app)"
+        },
         timeout: 1500, // 빠른 분석을 위해 타임아웃을 1.5초로 줄임
       });
 
