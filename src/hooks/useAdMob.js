@@ -49,25 +49,20 @@ export const useAdMob = () => {
 
     try {
       // Prepare the ad
-      const { rewarded } = await AdMob.prepareRewardedInterstitialAd({
+      await AdMob.prepareRewardInterstitialAd({
         adId: REWARDED_INTERSTITIAL_ID,
+        isTesting: false,
       });
 
-      if (rewarded) {
-        // Show the ad
-        const adShown = await AdMob.showRewardedInterstitialAd();
-
-        if (adShown) {
-          console.log("Rewarded interstitial ad shown successfully");
-          return true;
-        }
-      }
+      // Show the ad
+      const result = await AdMob.showRewardInterstitialAd();
+      console.log("Rewarded interstitial ad shown successfully:", result);
+      return true;
     } catch (error) {
       console.error("Failed to show rewarded interstitial ad:", error);
       // Fall back to test ad
       return showTestRewardedInterstitialAd();
     }
-    return false;
   };
 
   /**
@@ -80,17 +75,14 @@ export const useAdMob = () => {
     }
 
     try {
-      const { rewarded } = await AdMob.prepareRewardedInterstitialAd({
+      await AdMob.prepareRewardInterstitialAd({
         adId: TEST_REWARDED_INTERSTITIAL_ID, // Using test ID
+        isTesting: true,
       });
 
-      if (rewarded) {
-        const adShown = await AdMob.showRewardedInterstitialAd();
-        if (adShown) {
-          console.log("Test rewarded interstitial ad shown");
-          return true;
-        }
-      }
+      const result = await AdMob.showRewardInterstitialAd();
+      console.log("Test rewarded interstitial ad shown:", result);
+      return true;
     } catch (error) {
       console.error("Failed to show test ad:", error);
     }
@@ -106,16 +98,14 @@ export const useAdMob = () => {
     }
 
     try {
-      const { success } = await AdMob.showBanner({
-        adUnitId: BANNER_ID, // Using test ID
+      await AdMob.showBanner({
+        adId: BANNER_ID, // Using test ID
+        isTesting: true,
         adSize: "BANNER",
-        position: "BOTTOM",
+        position: "BOTTOM_CENTER",
         margin: 0,
       });
-
-      if (success) {
-        console.log("Banner ad shown");
-      }
+      console.log("Banner ad shown");
     } catch (error) {
       console.error("Failed to show banner ad:", error);
     }
