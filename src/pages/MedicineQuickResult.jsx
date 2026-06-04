@@ -403,7 +403,7 @@ const MedicineQuickResult = () => {
       </div>
 
       {/* Action Button Stack (Now in general flow, below the main content) */}
-      <div className="p-6 bg-surface flex flex-col gap-3 w-full max-w-md mx-auto">
+      <div className="p-6 pb-24 bg-surface flex flex-col gap-3 w-full max-w-md mx-auto">
         <button
           onClick={() => setShowRegisterModal(true)}
           disabled={isAdding || verifiedList.length === 0}

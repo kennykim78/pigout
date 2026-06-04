@@ -255,7 +255,7 @@ const FoodQuickResult = () => {
       </div>
 
       {/* Action Buttons (Now in general flow, below the main content) */}
-      <section className="p-6 bg-surface-container-low flex flex-col gap-4 w-full">
+      <section className="p-6 pb-24 bg-surface-container-low flex flex-col gap-4 w-full">
         <button
           onClick={handleShareClick}
           disabled={isSharing}
