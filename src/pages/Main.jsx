@@ -172,10 +172,7 @@ const Main = () => {
   const processImageFile = async (file) => {
     if (!file) return;
 
-    // 퀵 분석 3회 요청 시 광고 트리거 체크 (완전히 종료된 후 로딩 시작)
-    await checkAndTriggerQuickAd();
-
-    // 전면 광고 완료 후에 로딩 오버레이 표시
+    // 1차 즉시 로딩 오버레이 및 배너 광고 활성화
     setIsLoading(true);
     startMessageCycling(true);
     let base64Image = null;
@@ -203,6 +200,9 @@ const Main = () => {
       if (response.ok) {
         const data = await response.json();
         if (data.success && data.foodName) {
+          // 결과 수신 후 화면 이동 직전에 3회당 1회 전면 광고 노출
+          await checkAndTriggerQuickAd();
+
           // 이미지와 추출된 음식명을 가지고 바로 Confirm 페이지로 이동
           navigate("/food/confirm", {
             state: {
@@ -217,6 +217,7 @@ const Main = () => {
         }
       } else {
         // 실패 시 빈칸으로 넘어감
+        await checkAndTriggerQuickAd();
         navigate("/food/confirm", {
           state: {
             imageBase64: base64Image.split(",")[1],
@@ -225,6 +226,7 @@ const Main = () => {
         });
       }
     } catch (error) {
+      await checkAndTriggerQuickAd();
       navigate("/food/confirm", {
         state: {
           imageBase64: base64Image?.split(",")[1] || null, // Ensure safety if failed earlier
@@ -289,8 +291,6 @@ const Main = () => {
       setShowNoMedicineModal(true);
       return;
     }
-    // 퀵 분석 3회 요청 시 광고 트리거 체크
-    await checkAndTriggerQuickAd();
     await startAnalysis();
   };
 
@@ -330,6 +330,9 @@ const Main = () => {
           const base64Result = await base64Promise;
           base64Data = base64Result.split(",")[1];
         }
+
+        // 캐시 히트 시에도 화면 이동 직전에 3회당 1회 전면 광고 노출
+        await checkAndTriggerQuickAd();
 
         navigate("/food/quick-result", {
           state: {
@@ -374,6 +377,10 @@ const Main = () => {
         alert("분석 데이터가 완전하지 않습니다. 다시 시도해주세요.");
         return;
       }
+      
+      // AI 분석 완료 후 결과 페이지 진입 바로 직전에 3회당 1회 전면 광고 노출
+      await checkAndTriggerQuickAd();
+
       navigate("/food/quick-result", { state: navigationData });
     } catch (error) {
       const errorMessage =

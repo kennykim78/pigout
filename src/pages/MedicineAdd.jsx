@@ -15,15 +15,26 @@ import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
 import { Capacitor } from "@capacitor/core";
 import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
+import { useAdMob } from "../hooks/useAdMob";
 
 const MedicineAdd = () => {
   const navigate = useNavigate();
+  const { showBannerAd, removeBannerAd } = useAdMob();
   const {
     medicines,
     setMedicines,
     deleteMedicine: removeFromStore,
     invalidateCache,
   } = useMedicineStore();
+
+  // 진입 시 배너 광고 표시, 이탈 시 제거
+  useEffect(() => {
+    showBannerAd();
+    return () => {
+      removeBannerAd();
+    };
+  }, []);
+
 
   const [searchKeyword, setSearchKeyword] = useState("");
   const [medicineResults, setMedicineResults] = useState([]);
@@ -559,8 +570,8 @@ const MedicineAdd = () => {
         )}
       </main>
 
-      {/* Bottom Action Area */}
-      <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-surface-container-low via-surface-container-low to-transparent z-40 max-w-md mx-auto w-full pb-safe">
+      {/* Bottom Action Area (Now in general flow, below the main content) */}
+      <div className="p-6 pb-24 bg-surface-container-low max-w-md mx-auto w-full">
         <button
           onClick={() => {
             if (medicines.length === 0) {

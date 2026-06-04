@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { useAdMob } from "../hooks/useAdMob";
 
 /**
  * AnalysisLoadingOverlay - AI 분석 로딩 오버레이
@@ -12,6 +13,23 @@ import React from "react";
  */
 
 const AnalysisLoadingOverlay = ({ isOpen, stages = [], progress = 0 }) => {
+  const { showBannerAd, removeBannerAd } = useAdMob();
+
+  useEffect(() => {
+    let timeoutId;
+    if (isOpen) {
+      // 전면 광고 노출 후 딤 레이어가 켜질 때의 네이티브 충돌 방지를 위해 미세한 딜레이(200ms) 추가
+      timeoutId = setTimeout(() => {
+        showBannerAd();
+      }, 200);
+    } else {
+      removeBannerAd();
+    }
+    return () => {
+      clearTimeout(timeoutId);
+      removeBannerAd();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

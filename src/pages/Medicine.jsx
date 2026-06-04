@@ -188,9 +188,7 @@ const Medicine = () => {
   // compressImage는 ../utils/imageUtils.js에서 import
 
   const analyzeImageAndNavigate = async (file) => {
-    // 퀵 분석 3회 요청 시 광고 트리거 체크
-    await checkAndTriggerQuickAd();
-
+    // 1차 즉시 로딩 오버레이 및 배너 광고 활성화
     setIsLoading(true);
     startMessageCycling(true);
     try {
@@ -211,6 +209,9 @@ const Medicine = () => {
       const result = await analyzeMedicineImage(base64Data, mimeType);
 
       if (result.success) {
+        // 결과 수신 후 화면 이동 직전에 3회당 1회 전면 광고 노출
+        await checkAndTriggerQuickAd();
+
         // navigate 전에 먼저 상태 정리 (메모리 누수 방지)
         stopMessageCycling();
         setIsLoading(false);
@@ -289,9 +290,6 @@ const Medicine = () => {
       return;
     }
 
-    // 퀵 분석 3회 요청 시 광고 트리거 체크
-    await checkAndTriggerQuickAd();
-
     setIsLoading(true);
     startMessageCycling(false);
 
@@ -354,6 +352,9 @@ const Medicine = () => {
           message: "빠른 분석에 실패했습니다. 상세분석에서 다시 확인해주세요.",
         };
       }
+
+      // 분석 성공 후 화면 이동 직전에 3회당 1회 전면 광고 노출
+      await checkAndTriggerQuickAd();
 
       stopMessageCycling();
       setIsLoading(false);
