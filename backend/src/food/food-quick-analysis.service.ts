@@ -454,26 +454,17 @@ export class FoodQuickAnalysisService {
 
       console.log("[Cache] 캐시 미스. 새로운 AI 분석 수행...");
 
-      let diseaseEnhancedInfo = [];
-      if (diseases.length > 0) {
-        try {
-          const geminiClient = await this.getGeminiClient();
-          diseaseEnhancedInfo =
-            await this.supabaseService.getDiseaseEnhancedInfo(
-              diseases,
-              geminiClient,
-            );
-          console.log(
-            `[질병 강화 정보] ${diseaseEnhancedInfo.length}개 조회됨`,
-          );
-        } catch (error) {
-          console.error("[질병 강화 정보] 조회 실패:", error.message);
-        }
-      }
-
       const geminiClient = await this.getGeminiClient();
 
-      // 🆕 이미지 조회와 AI 분석을 병렬(Promise.all)로 처리하여 지연 시간 0에 수렴
+      // 🆕 1단계: [질병 상세 정보 조회]와 [이미지 썸네일 검색]을 병렬(Promise.all)로 동시 실행
+      const diseasePromise = diseases.length > 0
+        ? this.supabaseService.getDiseaseEnhancedInfo(diseases, geminiClient)
+            .catch((error) => {
+              console.error("[질병 강화 정보] 조회 실패:", error.message);
+              return [];
+            })
+        : Promise.resolve([]);
+
       const imagePromise = this.supabaseService.findExistingFoodImage(normalizedFoodName)
         .then(async (existingImg) => {
           if (existingImg) {
@@ -488,7 +479,15 @@ export class FoodQuickAnalysisService {
           return null;
         });
 
-      const aiAnalysisPromise = geminiClient.quickAIAnalysis(
+      console.log("[SimpleAnalyze] 1단계 병렬 처리 시작: 질병정보 조회 + 이미지 검색");
+      const [diseaseEnhancedInfo, imageUrl] = await Promise.all([
+        diseasePromise,
+        imagePromise
+      ]);
+
+      // 🆕 2단계: 획득한 질병 정보 및 이미지를 주입하여 AI 최종 빠른 분석 수행
+      console.log("[SimpleAnalyze] 2단계 AI 분석 시작...");
+      const aiAnalysis = await geminiClient.quickAIAnalysis(
         normalizedFoodName,
         diseases,
         medicineNames,
@@ -497,14 +496,8 @@ export class FoodQuickAnalysisService {
         userProfile,
       );
 
-      console.log("[SimpleAnalyze] AI 분석 및 Wikipedia 이미지 검색 병렬 시작...");
-      const [aiAnalysis, imageUrl] = await Promise.all([
-        aiAnalysisPromise,
-        imagePromise
-      ]);
-
       console.log(
-        `[순수AI] 병렬 처리 완료 (이미지 존재여부: ${!!imageUrl}, 약 강화정보: ${enhancedMedicineInfo.length})`,
+        `[순수AI] 분석 완료 (이미지 존재여부: ${!!imageUrl}, 질병 정보: ${diseaseEnhancedInfo.length}개)`,
       );
 
       const score = aiAnalysis.suitabilityScore || 60;

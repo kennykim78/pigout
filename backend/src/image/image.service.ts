@@ -352,12 +352,11 @@ export class ImageService {
           titles: foodName,
           redirects: 1, // 리다이렉트 자동 수행 (예: 소고기 -> 쇠고기)
         },
-        timeout: 2500, // 2.5초 내 응답 유도
+        timeout: 1500, // 빠른 분석을 위해 타임아웃을 1.5초로 줄임
       });
 
       const pages = response.data?.query?.pages;
       if (pages) {
-        // 첫 번째 페이지 객체 획득
         const pageId = Object.keys(pages)[0];
         if (pageId && pageId !== "-1") {
           const thumbnail = pages[pageId]?.thumbnail;
@@ -367,11 +366,12 @@ export class ImageService {
           }
         }
       }
-      console.log(`[Wikipedia API] 매칭되는 문서 혹은 이미지가 없음: ${foodName}`);
-      return null;
+      console.log(`[Wikipedia API] 매칭 실패: ${foodName} -> Unsplash 고속 fallback 이미지 사용`);
+      // Wikipedia에 없는 음식일 경우 Unsplash의 다이렉트 이미지 썸네일로 즉시 대체 (대기 시간 0초)
+      return `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&h=400&q=80&sig=${encodeURIComponent(foodName)}`;
     } catch (error) {
-      this.logger.warn(`[Wikipedia API] 검색 실패: ${error.message}`);
-      return null;
+      this.logger.warn(`[Wikipedia API] 검색 실패: ${error.message} -> Unsplash fallback 사용`);
+      return `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&h=400&q=80&sig=${encodeURIComponent(foodName)}`;
     }
   }
 }
