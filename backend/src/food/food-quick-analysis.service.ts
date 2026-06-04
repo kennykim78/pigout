@@ -140,33 +140,45 @@ export class FoodQuickAnalysisService {
         });
 
         let ruleBasedImageUrl = foodRule.imageUrl || null;
+        
+        // 이미지 처리 백그라운드 비동기화 (Non-blocking)
+        const processImageBackground = async () => {
+          try {
+            let imgUrl = await this.supabaseService.findExistingFoodImage(normalizedFoodName);
+            if (!imgUrl) {
+              console.log("[규칙 기반] YouTube 이미지 검색 백그라운드 시작:", normalizedFoodName);
+              const ytResult = await this.imageService.searchYoutubeContent(
+                `${normalizedFoodName} 레시피`,
+              );
+              if (ytResult?.imageUrl) {
+                imgUrl = await this.imageService.processAndUploadImage(
+                  ytResult.imageUrl,
+                  `rule_${Date.now()}`,
+                );
+                console.log("[규칙 기반] YouTube 이미지 업로드 완료:", imgUrl);
+                // 규칙 테이블 및 분석 이력에 이미지 주입
+                await supabase
+                  .from("food_rules")
+                  .update({ image_url: imgUrl })
+                  .eq("food_name", normalizedFoodName);
+              }
+            }
+          } catch (imgErr) {
+            console.warn("[규칙 기반] 백그라운드 이미지 처리 실패:", imgErr.message);
+          }
+        };
+
+        // 기존 이미지가 있는지만 빠르게 동기 조회하고, 없으면 백그라운드로 탐색 넘김
         try {
           if (!ruleBasedImageUrl) {
-            ruleBasedImageUrl =
-              await this.supabaseService.findExistingFoodImage(
-                normalizedFoodName,
-              );
+            ruleBasedImageUrl = await this.supabaseService.findExistingFoodImage(normalizedFoodName);
           }
           if (!ruleBasedImageUrl) {
-            console.log("[규칙 기반] YouTube 이미지 검색:", normalizedFoodName);
-            const ytResult = await this.imageService.searchYoutubeContent(
-              `${normalizedFoodName} 레시피`,
-            );
-            if (ytResult?.imageUrl) {
-              ruleBasedImageUrl = await this.imageService.processAndUploadImage(
-                ytResult.imageUrl,
-                `rule_${Date.now()}`,
-              );
-              console.log(
-                "[규칙 기반] YouTube 이미지 업로드 완료:",
-                ruleBasedImageUrl,
-              );
-            }
-          } else {
-            console.log("[규칙 기반] 기존 이미지 사용:", ruleBasedImageUrl);
+            // 백그라운드 비동기 실행 (대기 없음)
+            processImageBackground();
           }
         } catch (imgErr) {
-          console.warn("[규칙 기반] 이미지 처리 실패:", imgErr.message);
+          console.warn("[규칙 기반] 빠른 이미지 조회 실패:", imgErr.message);
         }
 
         const toArray = (str: string | string[]): string[] => {
@@ -178,7 +190,7 @@ export class FoodQuickAnalysisService {
             .filter(Boolean);
         };
 
-        // ── 약물 상호작용 분석 (글로벌 캐시 우선, 캐시 미스 시 AI 경량 분석) ──
+        // ── 약물 상호작용 분석 (글로벌 캐시 우선, 캐시 미스 시 AI 경량 분석 병렬 처리) ──
         const drugInteractions: Array<{
           medicine_name: string;
           risk_level: string;
@@ -203,9 +215,10 @@ export class FoodQuickAnalysisService {
                 gender,
               );
 
-            // 2) 캐시 미스 약물 → AI 경량 분석
+            // 2) 캐시 미스 약물 → AI 경량 분석 병렬 실행
             const geminiClientForFMIC = await this.getGeminiClient();
             const savePromises: Promise<void>[] = [];
+            const aiAnalysisPromises: Promise<{ medicineName: string; result: any }>[] = [];
 
             for (const medicine of medicines) {
               const mName = medicine.name;
@@ -218,38 +231,50 @@ export class FoodQuickAnalysisService {
                   recommendation: c.recommendation,
                 });
               } else {
-                // AI 경량 분석
-                const aiResult =
-                  await geminiClientForFMIC.analyzeFoodMedicinePair(
+                // AI 분석 리스트 준비
+                aiAnalysisPromises.push(
+                  geminiClientForFMIC.analyzeFoodMedicinePair(
                     normalizedFoodName,
                     mName,
                     userProfile,
-                  );
+                  ).then((result: any) => ({ medicineName: mName, result }))
+                );
+              }
+            }
+
+            if (aiAnalysisPromises.length > 0) {
+              console.log(`[순수AI] ${aiAnalysisPromises.length}건 약물 상호작용 병렬 분석 실행`);
+              const resolvedAIResults = await Promise.all(aiAnalysisPromises);
+              
+              for (const { medicineName, result } of resolvedAIResults) {
                 drugInteractions.push({
-                  medicine_name: mName,
-                  risk_level: aiResult.risk_level,
-                  interaction_description: aiResult.description,
-                  recommendation: aiResult.recommendation,
+                  medicine_name: medicineName,
+                  risk_level: result.risk_level,
+                  interaction_description: result.description,
+                  recommendation: result.recommendation,
                 });
-                // 글로벌 캐시에 비동기 저장
+
+                // 글로벌 캐시에 비동기 저장 목록에 추가
                 savePromises.push(
                   this.supabaseService.saveFoodMedicineInteraction({
                     foodName: normalizedFoodName,
-                    medicineName: mName,
+                    medicineName: medicineName,
                     ageGroup,
                     gender,
-                    riskLevel: aiResult.risk_level,
-                    description: aiResult.description,
-                    recommendation: aiResult.recommendation,
+                    riskLevel: result.risk_level,
+                    description: result.description,
+                    recommendation: result.recommendation,
                   }),
                 );
               }
             }
 
             // 저장 요청 비동기 처리 (결과 대기 없음)
-            Promise.all(savePromises).catch((e) =>
-              console.warn("[FMIC] 글로벌 캐시 저장 실패:", e.message),
-            );
+            if (savePromises.length > 0) {
+              Promise.all(savePromises).catch((e) =>
+                console.warn("[FMIC] 글로벌 캐시 저장 실패:", e.message),
+              );
+            }
 
             console.log(
               `[규칙 기반] 약물 상호작용 분석 완료: ${drugInteractions.length}건 (캐시: ${cached.size}건)`,
@@ -483,38 +508,50 @@ export class FoodQuickAnalysisService {
       });
 
       let imageUrl = null;
-      try {
-        console.log("[SimpleAnalyze] 이미지 생성 시도:", normalizedFoodName);
 
-        const existingImageUrl =
-          await this.supabaseService.findExistingFoodImage(normalizedFoodName);
+      // 이미지 처리 백그라운드 비동기화 (Non-blocking)
+      const processAiImageBackground = async (analysisRecordId: string) => {
+        try {
+          console.log("[SimpleAnalyze] 이미지 생성 시도 (백그라운드):", normalizedFoodName);
+          let imgUrl = await this.supabaseService.findExistingFoodImage(normalizedFoodName);
 
-        if (existingImageUrl) {
-          imageUrl = existingImageUrl;
-          console.log("[SimpleAnalyze] 기존 이미지 재활용:", imageUrl);
-        } else {
-          console.log("[SimpleAnalyze] YouTube 검색 시도:", normalizedFoodName);
-
-          const ytResult = await this.imageService.searchYoutubeContent(
-            `${normalizedFoodName} 레시피`,
-          );
-
-          if (ytResult && ytResult.imageUrl) {
-            const safeFileName = `simple_yt_${Date.now()}`;
-            imageUrl = await this.imageService.processAndUploadImage(
-              ytResult.imageUrl,
-              safeFileName,
+          if (!imgUrl) {
+            console.log("[SimpleAnalyze] YouTube 검색 시도 (백그라운드):", normalizedFoodName);
+            const ytResult = await this.imageService.searchYoutubeContent(
+              `${normalizedFoodName} 레시피`,
             );
-            console.log(
-              "[SimpleAnalyze] YouTube 썸네일 이미지 업로드 완료:",
-              imageUrl,
-            );
+
+            if (ytResult?.imageUrl) {
+              const safeFileName = `simple_yt_${Date.now()}`;
+              imgUrl = await this.imageService.processAndUploadImage(
+                ytResult.imageUrl,
+                safeFileName,
+              );
+              console.log("[SimpleAnalyze] YouTube 이미지 업로드 완료:", imgUrl);
+            }
           }
+
+          if (imgUrl) {
+            // DB 레코드 업데이트
+            const supabase = this.supabaseService.getClient();
+            await supabase
+              .from("food_analysis")
+              .update({ image_url: imgUrl })
+              .eq("id", analysisRecordId);
+          }
+        } catch (imgErr) {
+          console.warn("[SimpleAnalyze] 백그라운드 이미지 처리 실패:", imgErr.message);
         }
+      };
+
+      // 기존 이미지가 있는지만 빠르게 동기 조회
+      try {
+        imageUrl = await this.supabaseService.findExistingFoodImage(normalizedFoodName);
       } catch (imgErr) {
-        console.warn("[SimpleAnalyze] 이미지 생성 실패:", imgErr.message);
+        console.warn("[SimpleAnalyze] 빠른 이미지 조회 실패:", imgErr.message);
       }
 
+      // 1차 DB 저장
       const result = await this.supabaseService.saveFoodAnalysis({
         foodName: normalizedFoodName,
         imageUrl,
@@ -524,11 +561,17 @@ export class FoodQuickAnalysisService {
         userId,
       });
 
+      // 이미지가 없고 동기 조회에서 null이었다면 백그라운드 탐색 트리거
+      if (!imageUrl && result?.[0]?.id) {
+        processAiImageBackground(result[0].id);
+      }
+
       this.foodCacheService
         .populateFoodCache(normalizedFoodName)
         .catch((e) =>
           console.warn("[FoodCache] Population failed:", e.message),
         );
+
 
       const compressedDetails = compressAnalysisForResult01(lightweightDetails);
 
