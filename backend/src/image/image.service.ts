@@ -334,4 +334,45 @@ export class ImageService {
       return null;
     }
   }
+
+  /**
+   * Wikipedia Open API를 사용하여 음식의 대표 이미지 검색 및 직접 썸네일 URL 반환
+   * - 다운로드 및 스토리지 재업로드 없이 위키백과의 고속 CDN URL을 다이렉트로 사용하므로 지연 시간 최소화
+   */
+  async searchWikipediaImage(foodName: string): Promise<string | null> {
+    try {
+      console.log(`[Wikipedia API] 이미지 검색 시작: ${foodName}`);
+      const response = await axios.get("https://ko.wikipedia.org/w/api.php", {
+        params: {
+          action: "query",
+          prop: "pageimages",
+          format: "json",
+          piprop: "thumbnail",
+          pithumbsize: 600, // 고화질 썸네일 사이즈 지정
+          titles: foodName,
+          redirects: 1, // 리다이렉트 자동 수행 (예: 소고기 -> 쇠고기)
+        },
+        timeout: 2500, // 2.5초 내 응답 유도
+      });
+
+      const pages = response.data?.query?.pages;
+      if (pages) {
+        // 첫 번째 페이지 객체 획득
+        const pageId = Object.keys(pages)[0];
+        if (pageId && pageId !== "-1") {
+          const thumbnail = pages[pageId]?.thumbnail;
+          if (thumbnail?.source) {
+            console.log(`[Wikipedia API] 이미지 매칭 성공:`, thumbnail.source);
+            return thumbnail.source;
+          }
+        }
+      }
+      console.log(`[Wikipedia API] 매칭되는 문서 혹은 이미지가 없음: ${foodName}`);
+      return null;
+    } catch (error) {
+      this.logger.warn(`[Wikipedia API] 검색 실패: ${error.message}`);
+      return null;
+    }
+  }
 }
+

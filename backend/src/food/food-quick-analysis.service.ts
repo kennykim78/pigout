@@ -472,7 +472,23 @@ export class FoodQuickAnalysisService {
       }
 
       const geminiClient = await this.getGeminiClient();
-      const aiAnalysis = await geminiClient.quickAIAnalysis(
+
+      // 🆕 이미지 조회와 AI 분석을 병렬(Promise.all)로 처리하여 지연 시간 0에 수렴
+      const imagePromise = this.supabaseService.findExistingFoodImage(normalizedFoodName)
+        .then(async (existingImg) => {
+          if (existingImg) {
+            console.log("[SimpleAnalyze] 기존 이미지 활용:", existingImg);
+            return existingImg;
+          }
+          // 기존 이미지가 없을 때 Wikipedia API에서 다이렉트 썸네일 획득
+          return this.imageService.searchWikipediaImage(normalizedFoodName);
+        })
+        .catch((imgErr) => {
+          console.warn("[SimpleAnalyze] 이미지 조회 실패:", imgErr.message);
+          return null;
+        });
+
+      const aiAnalysisPromise = geminiClient.quickAIAnalysis(
         normalizedFoodName,
         diseases,
         medicineNames,
@@ -480,8 +496,15 @@ export class FoodQuickAnalysisService {
         diseaseEnhancedInfo.length > 0 ? diseaseEnhancedInfo : undefined,
         userProfile,
       );
+
+      console.log("[SimpleAnalyze] AI 분석 및 Wikipedia 이미지 검색 병렬 시작...");
+      const [aiAnalysis, imageUrl] = await Promise.all([
+        aiAnalysisPromise,
+        imagePromise
+      ]);
+
       console.log(
-        `[순수AI] Gemini 분석 완료 (약 강화정보: ${enhancedMedicineInfo.length}, 질병 강화정보: ${diseaseEnhancedInfo.length})`,
+        `[순수AI] 병렬 처리 완료 (이미지 존재여부: ${!!imageUrl}, 약 강화정보: ${enhancedMedicineInfo.length})`,
       );
 
       const score = aiAnalysis.suitabilityScore || 60;
@@ -507,51 +530,7 @@ export class FoodQuickAnalysisService {
         analysisMode: "quick-ai",
       });
 
-      let imageUrl = null;
-
-      // 이미지 처리 백그라운드 비동기화 (Non-blocking)
-      const processAiImageBackground = async (analysisRecordId: string) => {
-        try {
-          console.log("[SimpleAnalyze] 이미지 생성 시도 (백그라운드):", normalizedFoodName);
-          let imgUrl = await this.supabaseService.findExistingFoodImage(normalizedFoodName);
-
-          if (!imgUrl) {
-            console.log("[SimpleAnalyze] YouTube 검색 시도 (백그라운드):", normalizedFoodName);
-            const ytResult = await this.imageService.searchYoutubeContent(
-              `${normalizedFoodName} 레시피`,
-            );
-
-            if (ytResult?.imageUrl) {
-              const safeFileName = `simple_yt_${Date.now()}`;
-              imgUrl = await this.imageService.processAndUploadImage(
-                ytResult.imageUrl,
-                safeFileName,
-              );
-              console.log("[SimpleAnalyze] YouTube 이미지 업로드 완료:", imgUrl);
-            }
-          }
-
-          if (imgUrl) {
-            // DB 레코드 업데이트
-            const supabase = this.supabaseService.getClient();
-            await supabase
-              .from("food_analysis")
-              .update({ image_url: imgUrl })
-              .eq("id", analysisRecordId);
-          }
-        } catch (imgErr) {
-          console.warn("[SimpleAnalyze] 백그라운드 이미지 처리 실패:", imgErr.message);
-        }
-      };
-
-      // 기존 이미지가 있는지만 빠르게 동기 조회
-      try {
-        imageUrl = await this.supabaseService.findExistingFoodImage(normalizedFoodName);
-      } catch (imgErr) {
-        console.warn("[SimpleAnalyze] 빠른 이미지 조회 실패:", imgErr.message);
-      }
-
-      // 1차 DB 저장
+      // DB 저장 (위키피디아 이미지 포함)
       const result = await this.supabaseService.saveFoodAnalysis({
         foodName: normalizedFoodName,
         imageUrl,
@@ -561,17 +540,11 @@ export class FoodQuickAnalysisService {
         userId,
       });
 
-      // 이미지가 없고 동기 조회에서 null이었다면 백그라운드 탐색 트리거
-      if (!imageUrl && result?.[0]?.id) {
-        processAiImageBackground(result[0].id);
-      }
-
       this.foodCacheService
         .populateFoodCache(normalizedFoodName)
         .catch((e) =>
           console.warn("[FoodCache] Population failed:", e.message),
         );
-
 
       const compressedDetails = compressAnalysisForResult01(lightweightDetails);
 
