@@ -1,8 +1,31 @@
 import { NavLink } from "react-router-dom";
+import { useState, useEffect } from "react";
 
 const BottomNav = () => {
+  const [isVisible, setIsVisible] = useState(true);
+
+  useEffect(() => {
+    const originalHeight = window.innerHeight;
+    
+    const handleResize = () => {
+      // 높이가 오리지널보다 150px 이상 줄어들었을 경우 키보드가 켜진 것으로 판단하여 숨김
+      if (window.innerHeight < originalHeight - 150) {
+        setIsVisible(false);
+      } else {
+        setIsVisible(true);
+      }
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+    };
+  }, []);
+
+  if (!isVisible) return null;
+
   return (
-    <nav className="fixed bottom-0 w-full max-w-md mx-auto bg-surface/70 backdrop-blur-[12px] border-t border-surface-container/30 z-[999]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <nav className="fixed bottom-0 w-full max-w-md mx-auto bg-surface/70 backdrop-blur-[12px] border-t border-surface-container/30 z-[40]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="flex h-[76px]">
         
         {/* 음식 체크 탭 (/main) */}
@@ -65,3 +88,4 @@ const BottomNav = () => {
 };
 
 export default BottomNav;
+

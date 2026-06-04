@@ -179,7 +179,7 @@ const FoodQuickResult = () => {
       {/* Wrapping the content that will be screenshotted */}
       <div
         ref={resultRef}
-        className="flex-1 flex flex-col p-6 gap-8 bg-surface-container-low pb-36"
+        className="flex-1 flex flex-col p-6 gap-8 bg-surface-container-low pb-6"
       >
         {/* Header Section: Food Profile */}
         <section className="flex flex-col items-center gap-4">
@@ -254,8 +254,8 @@ const FoodQuickResult = () => {
         </section>
       </div>
 
-      {/* Action Buttons (Excluded from screenshot ideally, but keeping it simple) */}
-      <section className="fixed bottom-[50px] left-0 right-0 p-6 bg-gradient-to-t from-surface-container-low via-surface-container-low/90 to-transparent flex flex-col gap-4 z-40 max-w-md mx-auto w-full pb-safe">
+      {/* Action Buttons (Now in general flow, below the main content) */}
+      <section className="p-6 bg-surface-container-low flex flex-col gap-4 w-full">
         <button
           onClick={handleShareClick}
           disabled={isSharing}

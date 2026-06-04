@@ -591,6 +591,12 @@ const Main = () => {
                 setVoiceText(e.target.value);
                 if (isAiDetected) setIsAiDetected(false);
               }}
+              onFocus={(e) => {
+                const target = e.target;
+                setTimeout(() => {
+                  target.scrollIntoView({ behavior: "smooth", block: "start" });
+                }, 200);
+              }}
               placeholder="음식 이름을 입력하세요"
               className="flex-1 bg-transparent border-none focus:ring-0 text-[17px] text-on-surface placeholder:text-on-surface-variant/60 py-0 px-0 h-full w-full"
             />

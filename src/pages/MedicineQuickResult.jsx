@@ -343,7 +343,7 @@ const MedicineQuickResult = () => {
       {/* Wrapping content for Share screenshot */}
       <div
         ref={resultRef}
-        className="flex-1 max-w-md mx-auto w-full px-6 pt-8 pb-48 flex flex-col gap-8 bg-surface"
+        className="flex-1 max-w-md mx-auto w-full px-6 pt-8 pb-6 flex flex-col gap-8 bg-surface"
       >
         {/* Primary Warning Card */}
         <section>
@@ -402,8 +402,8 @@ const MedicineQuickResult = () => {
         </section>
       </div>
 
-      {/* Action Button Stack (Outside of screenshot ref ideally, but we placed it absolute at bottom) */}
-      <div className="fixed bottom-[50px] left-0 right-0 p-6 bg-gradient-to-t from-surface via-surface/90 to-transparent flex flex-col gap-3 z-40 max-w-md mx-auto w-full pb-safe">
+      {/* Action Button Stack (Now in general flow, below the main content) */}
+      <div className="p-6 bg-surface flex flex-col gap-3 w-full max-w-md mx-auto">
         <button
           onClick={() => setShowRegisterModal(true)}
           disabled={isAdding || verifiedList.length === 0}
