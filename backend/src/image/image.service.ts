@@ -341,21 +341,21 @@ export class ImageService {
    */
   async searchWikipediaImage(foodName: string): Promise<string | null> {
     try {
-      console.log(`[Wikipedia API] 이미지 검색 시작: ${foodName}`);
+      console.log(`[Wikipedia API] 저용량 썸네일 검색 시작: ${foodName}`);
       const response = await axios.get("https://ko.wikipedia.org/w/api.php", {
         params: {
           action: "query",
           prop: "pageimages",
           format: "json",
           piprop: "thumbnail",
-          pithumbsize: 600, // 고화질 썸네일 사이즈 지정
+          pithumbsize: 200, // 저용량 썸네일 크기 (200px) 지정
           titles: foodName,
           redirects: 1, // 리다이렉트 자동 수행 (예: 소고기 -> 쇠고기)
         },
         headers: {
           "User-Agent": "PigoutApp/1.0 (contact@pigout.app)"
         },
-        timeout: 1500, // 빠른 분석을 위해 타임아웃을 1.5초로 줄임
+        timeout: 1500, // 빠른 분석을 위해 타임아웃 1.5초 유지
       });
 
       const pages = response.data?.query?.pages;
@@ -364,17 +364,16 @@ export class ImageService {
         if (pageId && pageId !== "-1") {
           const thumbnail = pages[pageId]?.thumbnail;
           if (thumbnail?.source) {
-            console.log(`[Wikipedia API] 이미지 매칭 성공:`, thumbnail.source);
+            console.log(`[Wikipedia API] 저용량 썸네일 매칭 성공:`, thumbnail.source);
             return thumbnail.source;
           }
         }
       }
-      console.log(`[Wikipedia API] 매칭 실패: ${foodName} -> Unsplash 고속 fallback 이미지 사용`);
-      // Wikipedia에 없는 음식일 경우 Unsplash의 다이렉트 이미지 썸네일로 즉시 대체 (대기 시간 0초)
-      return `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&h=400&q=80&sig=${encodeURIComponent(foodName)}`;
+      console.log(`[Wikipedia API] 매칭 실패: ${foodName} -> 디폴트 아이콘 사용하도록 null 반환`);
+      return null;
     } catch (error) {
-      this.logger.warn(`[Wikipedia API] 검색 실패: ${error.message} -> Unsplash fallback 사용`);
-      return `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&h=400&q=80&sig=${encodeURIComponent(foodName)}`;
+      this.logger.warn(`[Wikipedia API] 검색 실패: ${error.message} -> null 반환`);
+      return null;
     }
   }
 }

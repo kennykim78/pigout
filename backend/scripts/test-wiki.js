@@ -9,7 +9,7 @@ async function testWikipediaImage(foodName) {
         prop: "pageimages",
         format: "json",
         piprop: "thumbnail",
-        pithumbsize: 600,
+        pithumbsize: 200,
         titles: foodName,
         redirects: 1,
       },
@@ -26,17 +26,14 @@ async function testWikipediaImage(foodName) {
       if (pageId && pageId !== "-1") {
         const thumbnail = pages[pageId]?.thumbnail;
         if (thumbnail?.source) {
-          console.log(`[테스트] ✅ 이미지 찾기 성공!`);
+          console.log(`[테스트] ✅ 저용량 이미지 찾기 성공!`);
           console.log(`[테스트] 이미지 URL: ${thumbnail.source}`);
           return thumbnail.source;
         }
       }
     }
-    console.log(`[테스트] ❌ 매칭되는 문서 혹은 이미지가 위키백과에 없습니다.`);
-    // Fallback 주소 구성 테스트
-    const fallbackUrl = `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&h=400&q=80&sig=${encodeURIComponent(foodName)}`;
-    console.log(`[테스트] 대체 Unsplash URL: ${fallbackUrl}`);
-    return fallbackUrl;
+    console.log(`[테스트] ❌ 매칭 실패 -> null 반환`);
+    return null;
   } catch (error) {
     console.error(`[테스트] 🚨 오류 발생: ${error.message}`);
   }
