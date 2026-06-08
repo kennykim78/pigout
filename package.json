@@ -10,11 +10,13 @@
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.0.0",
+    "@capacitor/app": "^8.1.0",
     "@capacitor/camera": "^8.2.0",
     "@capacitor/filesystem": "^8.1.2",
     "@capacitor/share": "^8.0.1",
     "@yudiel/react-qr-scanner": "^2.4.1",
     "axios": "^1.13.2",
+    "capacitor-native-settings": "^8.1.0",
     "chart.js": "^4.5.1",
     "framer-motion": "^12.23.26",
     "html2canvas": "^1.4.1",

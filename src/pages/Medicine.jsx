@@ -17,6 +17,7 @@ import checkyakCamera from "../assets/images/checkyak_camera.svg";
 import { Capacitor } from "@capacitor/core";
 import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 import { useAdMob } from "../hooks/useAdMob";
+import { NativeSettings, AndroidSettings } from "capacitor-native-settings";
 
 const Medicine = () => {
   const navigate = useNavigate();
@@ -274,7 +275,16 @@ const Medicine = () => {
       stream.getTracks().forEach((track) => track.stop());
     } catch (err) {
       console.error("Microphone permission denied:", err);
-      alert("마이크 권한이 필요합니다. 안드로이드 설정에서 권한을 허용해 주세요.");
+      alert("마이크 권한이 필요합니다. 확인을 누르시면 설정 화면으로 이동합니다. 마이크 권한을 꼭 허용해 주세요.");
+      if (Capacitor.isNativePlatform()) {
+        try {
+          await NativeSettings.open({
+            optionAndroid: AndroidSettings.ApplicationDetails,
+          });
+        } catch (settingsErr) {
+          console.error("Failed to open settings:", settingsErr);
+        }
+      }
       return;
     }
 

@@ -1,5 +1,6 @@
 import { useEffect, Suspense, lazy } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from "react-router-dom";
+import { App as CapApp } from "@capacitor/app";
 import IntroSplash from "./pages/IntroSplash";
 import ProfileSetup from "./pages/ProfileSetup";
 import SelectOption from "./pages/SelectOption";
@@ -38,6 +39,33 @@ const LoadingFallback = () => (
   </div>
 );
 
+// 안드로이드 하드웨어 백 버튼 처리 핸들러 컴포넌트
+const BackButtonHandler = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const handleBackButton = (data) => {
+      const exitPaths = ["/main", "/medicine", "/select", "/"];
+      if (exitPaths.includes(location.pathname)) {
+        CapApp.exitApp();
+      } else {
+        navigate(-1);
+      }
+    };
+
+    const listenerPromise = CapApp.addListener("backButton", handleBackButton);
+
+    return () => {
+      listenerPromise.then((listener) => {
+        listener.remove();
+      });
+    };
+  }, [location, navigate]);
+
+  return null;
+};
+
 const App = () => {
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
 
@@ -47,6 +75,7 @@ const App = () => {
 
   return (
     <Router>
+      <BackButtonHandler />
       <Routes>
         {/* 온보딩 (빠른 로드 필수) */}
         <Route path="/" element={<IntroSplash />} />
