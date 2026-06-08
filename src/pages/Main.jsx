@@ -5,10 +5,12 @@ import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
 import { compressImage } from "../utils/imageUtils";
 import { useAnalysisMessages } from "../hooks/useAnalysisMessages";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 import { useAdMob } from "../hooks/useAdMob";
 import { NativeSettings, AndroidSettings } from "capacitor-native-settings";
+
+const MicrophonePermission = registerPlugin("MicrophonePermission");
 import {
   simpleAnalyzeFoodWithImage,
   simpleAnalyzeFoodByText,
@@ -261,6 +263,21 @@ const Main = () => {
     }
   };
 
+  const checkAndRequestMicPermission = async () => {
+    if (!Capacitor.isNativePlatform()) return "granted";
+    try {
+      const checkRes = await MicrophonePermission.checkPermission();
+      if (checkRes.status === "granted") {
+        return "granted";
+      }
+      const reqRes = await MicrophonePermission.requestPermission();
+      return reqRes.status;
+    } catch (err) {
+      console.error("Mic permission error:", err);
+      return "denied";
+    }
+  };
+
   const startVoiceRecognition = async () => {
     if (
       !("webkitSpeechRecognition" in window) &&
@@ -270,14 +287,11 @@ const Main = () => {
       return;
     }
 
-    // 안드로이드 하이브리드 앱 환경이므로 마이크 권한을 먼저 요청해봅니다.
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((track) => track.stop());
-    } catch (err) {
-      console.error("Microphone permission denied:", err);
-      alert("마이크 권한이 필요합니다. 확인을 누르시면 설정 화면으로 이동합니다. 마이크 권한을 꼭 허용해 주세요.");
-      if (Capacitor.isNativePlatform()) {
+    // 안드로이드 하이브리드 앱 환경이므로 네이티브 마이크 권한을 검사/요청합니다.
+    if (Capacitor.isNativePlatform()) {
+      const status = await checkAndRequestMicPermission();
+      if (status !== "granted") {
+        alert("마이크 권한이 필요합니다. 확인을 누르시면 설정 화면으로 이동합니다. 마이크 권한을 꼭 허용해 주세요.");
         try {
           await NativeSettings.open({
             optionAndroid: AndroidSettings.ApplicationDetails,
@@ -285,8 +299,8 @@ const Main = () => {
         } catch (settingsErr) {
           console.error("Failed to open settings:", settingsErr);
         }
+        return;
       }
-      return;
     }
 
     const SpeechRecognition =
