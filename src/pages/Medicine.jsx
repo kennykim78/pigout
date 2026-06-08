@@ -74,12 +74,25 @@ const Medicine = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showImageSourceModal, setShowImageSourceModal] = useState(false);
 
+  const [isInputModalOpen, setIsInputModalOpen] = useState(false);
+  const [modalInputType, setModalInputType] = useState("text"); // "text" | "voice"
+  const modalInputRef = useRef(null);
+
   const {
     analysisStages,
     analysisProgress,
     startMessageCycling,
     stopMessageCycling,
   } = useAnalysisMessages();
+
+  useEffect(() => {
+    if (isInputModalOpen && modalInputType === "text" && modalInputRef.current) {
+      const timer = setTimeout(() => {
+        modalInputRef.current?.focus();
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [isInputModalOpen, modalInputType]);
   const [recentMedHistory, setRecentMedHistory] = useState([]);
 
   useEffect(() => {
@@ -246,7 +259,7 @@ const Medicine = () => {
     }
   };
 
-  const handleVoiceClick = () => {
+  const startVoiceRecognition = async () => {
     if (
       !("webkitSpeechRecognition" in window) &&
       !("SpeechRecognition" in window)
@@ -254,6 +267,17 @@ const Medicine = () => {
       alert("음성 인식이 지원되지 않는 브라우저입니다.");
       return;
     }
+
+    // 안드로이드 하이브리드 앱 환경이므로 마이크 권한을 먼저 요청해봅니다.
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+    } catch (err) {
+      console.error("Microphone permission denied:", err);
+      alert("마이크 권한이 필요합니다. 안드로이드 설정에서 권한을 허용해 주세요.");
+      return;
+    }
+
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
@@ -268,12 +292,30 @@ const Medicine = () => {
     };
     recognition.onerror = (event) => {
       setIsListening(false);
-      if (event.error === "no-speech") alert("음성이 감지되지 않았습니다.");
-      else if (event.error === "not-allowed")
+      if (event.error === "no-speech") {
+        console.warn("음성이 감지되지 않았습니다.");
+      } else if (event.error === "not-allowed") {
         alert("마이크 권한이 필요합니다.");
+      }
     };
     recognition.onend = () => setIsListening(false);
     recognition.start();
+  };
+
+  const openInputModal = (type) => {
+    setVoiceText("");
+    setModalInputType(type);
+    setIsInputModalOpen(true);
+    if (type === "voice") {
+      setTimeout(() => {
+        startVoiceRecognition();
+      }, 300);
+    }
+  };
+
+  const closeInputModal = () => {
+    setIsInputModalOpen(false);
+    setIsListening(false);
   };
 
   const handleAnalyzeClick = async () => {
@@ -380,7 +422,6 @@ const Medicine = () => {
     }
   };
 
-  const canAnalyze = voiceText.trim() || selectedImage;
 
   return (
     <>
@@ -545,49 +586,54 @@ const Medicine = () => {
           />
         </div>
 
-        {/* Text Input */}
-        <div className="mb-6 w-full">
-          <div className="relative bg-white rounded-2xl flex items-center px-5 h-[60px] border border-surface-container shadow-[0_4px_12px_-2px_rgba(0,0,0,0.04)] focus-within:border-secondary/40 transition-all duration-300">
-            <input
-              type="text"
-              value={voiceText}
-              onChange={(e) => setVoiceText(e.target.value)}
-              onFocus={(e) => {
-                const target = e.target;
-                setTimeout(() => {
-                  target.scrollIntoView({ behavior: "smooth", block: "start" });
-                }, 200);
-              }}
-              placeholder="약 이름을 입력하세요."
-              className="flex-1 bg-transparent border-none focus:ring-0 text-[17px] text-on-surface placeholder:text-on-surface-variant/60 py-0 px-0 h-full w-full"
-            />
-            <button
-              onClick={handleVoiceClick}
-              aria-label="Voice Input"
-              className={`${
-                isListening ? "text-secondary scale-110" : "text-brand-magenta"
-              } p-2 -mr-1 hover:text-secondary transition-all`}
-            >
+        {/* 입력 방식 선택 버튼 (2가지 버튼형) */}
+        <div className="flex gap-4 w-full mb-10">
+          {/* 음성으로 입력 버튼 */}
+          <button
+            onClick={() => openInputModal("voice")}
+            className="flex-1 bg-white border border-surface-container rounded-[24px] p-4 flex items-center gap-3.5 shadow-[0_4px_12px_-2px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-all text-left"
+          >
+            <div className="w-[46px] h-[46px] rounded-[16px] bg-[#f5efe6] flex items-center justify-center text-[#4a3e3d] shrink-0">
               <span
                 className="material-symbols-outlined"
-                style={{ fontSize: "26px", fontVariationSettings: "'FILL' 1" }}
+                style={{ fontSize: "24px", fontVariationSettings: "'FILL' 1" }}
               >
-                {isListening ? "graphic_eq" : "mic"}
+                mic
               </span>
-            </button>
-          </div>
-        </div>
-
-        {/* CTA Button */}
-        {canAnalyze && (
-          <button
-            onClick={handleAnalyzeClick}
-            disabled={isLoading}
-            className="w-full h-[58px] bg-gradient-to-b from-on-surface to-primary text-surface-container-lowest rounded-2xl font-semibold text-[18px] flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100"
-          >
-            {isLoading ? "분석 중..." : "분석하기"}
+            </div>
+            <div className="flex flex-col">
+              <span className="font-bold text-[16px] text-[#2c201f] leading-tight">
+                음성으로
+              </span>
+              <span className="text-[12px] text-[#8e8281] mt-0.5 font-medium">
+                말로 입력
+              </span>
+            </div>
           </button>
-        )}
+
+          {/* 직접 입력 버튼 */}
+          <button
+            onClick={() => openInputModal("text")}
+            className="flex-1 bg-white border border-surface-container rounded-[24px] p-4 flex items-center gap-3.5 shadow-[0_4px_12px_-2px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-all text-left"
+          >
+            <div className="w-[46px] h-[46px] rounded-[16px] bg-[#f5efe6] flex items-center justify-center text-[#4a3e3d] shrink-0">
+              <span
+                className="material-symbols-outlined"
+                style={{ fontSize: "24px", fontVariationSettings: "'FILL' 1" }}
+              >
+                keyboard
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="font-bold text-[16px] text-[#2c201f] leading-tight">
+                직접 입력
+              </span>
+              <span className="text-[12px] text-[#8e8281] mt-0.5 font-medium">
+                이름 검색
+              </span>
+            </div>
+          </button>
+        </div>
 
         {/* Medication List Section */}
         <section className="mt-10">
@@ -740,6 +786,85 @@ const Medicine = () => {
         onSelectCamera={handleSelectCamera}
         onSelectGallery={handleSelectGallery}
       />
+
+      {/* 입력 레이어 팝업 */}
+      {isInputModalOpen && (
+        <>
+          {/* 오버레이 */}
+          <div
+            className="fixed inset-0 bg-on-surface/50 backdrop-blur-[2px] z-[100]"
+            onClick={closeInputModal}
+          />
+          {/* 팝업 */}
+          <div className="fixed inset-x-4 top-[20%] z-[101] max-w-sm mx-auto">
+            <div className="bg-surface-container-lowest rounded-[28px] p-6 shadow-[0_8px_40px_rgba(0,0,0,0.15)] flex flex-col gap-4">
+              <div className="flex justify-between items-center">
+                <h3 className="font-headline text-[18px] font-bold text-on-surface">
+                  {modalInputType === "voice" ? "음성으로 약 검색" : "약 이름 직접 입력"}
+                </h3>
+                <button
+                  onClick={closeInputModal}
+                  className="text-on-surface-variant p-1 rounded-full hover:bg-surface-container transition-colors"
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: "20px" }}>
+                    close
+                  </span>
+                </button>
+              </div>
+
+              <div className="relative bg-white rounded-2xl flex items-center px-4 h-[56px] border border-surface-container shadow-[inset_0_1px_2px_rgba(0,0,0,0.05)] focus-within:border-secondary/40 transition-all duration-300">
+                <input
+                  ref={modalInputRef}
+                  type="text"
+                  value={voiceText}
+                  onChange={(e) => setVoiceText(e.target.value)}
+                  placeholder="약 이름을 입력하세요."
+                  className="flex-1 bg-transparent border-none focus:ring-0 text-[16px] text-on-surface placeholder:text-on-surface-variant/40 py-0 px-0 h-full w-full"
+                />
+                
+                {modalInputType === "voice" && (
+                  <button
+                    onClick={startVoiceRecognition}
+                    disabled={isListening}
+                    aria-label="Restart Voice Input"
+                    className={`${
+                      isListening ? "text-secondary scale-110 animate-pulse" : "text-[#4a3e3d]"
+                    } p-2 -mr-1 hover:text-secondary transition-all flex items-center justify-center`}
+                  >
+                    <span
+                      className="material-symbols-outlined"
+                      style={{ fontSize: "22px", fontVariationSettings: "'FILL' 1" }}
+                    >
+                      {isListening ? "graphic_eq" : "mic"}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {isListening && (
+                <div className="flex items-center gap-2 justify-center py-1">
+                  <span className="w-2.5 h-2.5 rounded-full bg-secondary animate-ping" />
+                  <span className="text-[13px] text-secondary font-medium">
+                    음성을 듣고 있어요...
+                  </span>
+                </div>
+              )}
+
+              <button
+                onClick={async () => {
+                  if (!voiceText.trim()) return;
+                  closeInputModal();
+                  await handleAnalyzeClick();
+                }}
+                disabled={!voiceText.trim() || isLoading}
+                className="w-full h-[52px] bg-gradient-to-b from-on-surface to-primary text-surface-container-lowest rounded-2xl font-bold text-[16px] flex items-center justify-center shadow active:scale-[0.98] transition-all disabled:opacity-50 disabled:active:scale-100"
+              >
+                {isLoading ? "분석 중..." : "분석하기"}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </>
   );
 };
