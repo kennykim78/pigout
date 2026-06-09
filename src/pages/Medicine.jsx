@@ -333,9 +333,15 @@ const Medicine = () => {
     try {
       if (isListening) {
         if (Capacitor.isNativePlatform()) {
-          await SpeechRecognition.stop();
+          SpeechRecognition.stop().catch((e) => {
+            console.error("SpeechRecognition.stop() failed:", e);
+          });
         } else if (webRecognitionRef.current) {
-          webRecognitionRef.current.stop();
+          try {
+            webRecognitionRef.current.stop();
+          } catch (e) {
+            console.error("Web Speech stop failed:", e);
+          }
         }
         setIsListening(false);
       } else {
@@ -343,11 +349,13 @@ const Medicine = () => {
       }
     } catch (err) {
       console.error("Toggle voice recognition error:", err);
+      setIsListening(false);
     }
   };
 
   const openInputModal = (type) => {
     setVoiceText("");
+    setIsListening(false);
     setModalInputType(type);
     setIsInputModalOpen(true);
     if (type === "voice") {
@@ -360,14 +368,16 @@ const Medicine = () => {
   const closeInputModal = async () => {
     setIsInputModalOpen(false);
     if (isListening) {
-      try {
-        if (Capacitor.isNativePlatform()) {
-          await SpeechRecognition.stop();
-        } else if (webRecognitionRef.current) {
+      if (Capacitor.isNativePlatform()) {
+        SpeechRecognition.stop().catch((e) => {
+          console.error("SpeechRecognition.stop() failed on close:", e);
+        });
+      } else if (webRecognitionRef.current) {
+        try {
           webRecognitionRef.current.stop();
+        } catch (e) {
+          console.error("Web Speech stop failed on close:", e);
         }
-      } catch (err) {
-        console.error("Failed to stop voice on modal close:", err);
       }
       setIsListening(false);
     }
