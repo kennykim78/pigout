@@ -88,7 +88,9 @@ export class ExternalApiClient {
   
   // 메모리 캐시 (e약은요 등 잦은 API 호출 비용 절감용)
   private readonly inMemoryCache = new Map<string, { data: any[]; expires: number }>();
-  private readonly CACHE_TTL_MS = 1000 * 60 * 60 * 24; // 24시간
+  private readonly CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30일 (약물 e약은요 등 인메모리 캐시)
+  // 음식 공공데이터(영양성분/건강기능식품) 캐시 TTL - 영양데이터는 거의 변하지 않음
+  private readonly FOOD_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30일
 
   /**
    * SupabaseService 설정 (캐싱 활성화)
@@ -113,7 +115,11 @@ export class ExternalApiClient {
     );
   }
 
-  private async callMfdsApi(endpoint: string, params: Record<string, any>) {
+  private async callMfdsApi(
+    endpoint: string,
+    params: Record<string, any>,
+    options: { timeoutMs?: number } = {}
+  ) {
     if (!this.SERVICE_KEY) {
       console.warn(`[MFDS] SERVICE_KEY 미설정 - ${endpoint} 호출 불가`);
       return [];
@@ -129,7 +135,7 @@ export class ExternalApiClient {
     try {
       const response = await axios.get(url, {
         params: finalParams,
-        timeout: 15000,
+        timeout: options.timeoutMs ?? 15000,
         headers: { Accept: "application/json" },
       });
 
@@ -2738,6 +2744,24 @@ export class ExternalApiClient {
   async getFoodNutritionPublicData(
     params: FoodNutritionParams = {}
   ): Promise<any[]> {
+    // 인메모리 캐시 확인 (정규화된 음식명 기준)
+    const normalizedName = (params.foodName || "").trim().toLowerCase();
+    const cacheKey = `food_nutrition_${normalizedName}_${params.pageNo ?? ""}_${params.numOfRows ?? ""}`;
+    const now = Date.now();
+    // 지연된 GC (1% 확률)
+    if (Math.random() < 0.01) {
+      for (const [key, value] of this.inMemoryCache.entries()) {
+        if (value.expires <= now) this.inMemoryCache.delete(key);
+      }
+    }
+    const cached = this.inMemoryCache.get(cacheKey);
+    if (cached && cached.expires > now) {
+      console.log(
+        `[식품영양성분-메모리캐시] ✅ 캐시 히트: ${normalizedName} - MFDS 호출 생략`
+      );
+      return cached.data;
+    }
+
     // API 사용량 체크
     if (!canUseApi("nutritionApi")) {
       console.log(`[식품영양성분] 일일 한도 초과 - AI 분석으로 대체`);
@@ -2755,11 +2779,17 @@ export class ExternalApiClient {
         FOOD_CAT2_NM: params.foodCategory2,
         pageNo: params.pageNo,
         numOfRows: params.numOfRows,
-      }
+      },
+      { timeoutMs: 6000 } // 음식 경로 타임아웃 단축 (폴백 존재)
     );
 
     if (result && result.length > 0) {
       recordApiUsage("nutritionApi", 1);
+      // 캐시 미스 시에만 저장 (유효 결과만)
+      this.inMemoryCache.set(cacheKey, {
+        data: result,
+        expires: Date.now() + this.FOOD_CACHE_TTL_MS,
+      });
     }
     return result;
   }
@@ -2771,22 +2801,53 @@ export class ExternalApiClient {
   async getHealthFunctionalFoodList(
     params: HealthFunctionalFoodParams = {}
   ): Promise<any[]> {
+    // 인메모리 캐시 확인 (정규화된 제품/원료/업체명 기준)
+    const normalizedKey = [
+      (params.productName || "").trim().toLowerCase(),
+      (params.rawMaterialName || "").trim().toLowerCase(),
+      (params.companyName || "").trim().toLowerCase(),
+    ].join("|");
+    const cacheKey = `health_food_${normalizedKey}_${params.pageNo ?? ""}_${params.numOfRows ?? ""}`;
+    const now = Date.now();
+    // 지연된 GC (1% 확률)
+    if (Math.random() < 0.01) {
+      for (const [key, value] of this.inMemoryCache.entries()) {
+        if (value.expires <= now) this.inMemoryCache.delete(key);
+      }
+    }
+    const cached = this.inMemoryCache.get(cacheKey);
+    if (cached && cached.expires > now) {
+      console.log(
+        `[건강기능식품-메모리캐시] ✅ 캐시 히트: ${normalizedKey} - MFDS 호출 생략`
+      );
+      return cached.data;
+    }
+
     // API 사용량 체크
     if (!canUseApi("healthFoodApi")) {
       console.log(`[건강기능식품] 일일 한도 초과 - AI 분석으로 대체`);
       return [];
     }
 
-    const result = await this.callMfdsApi("HtfsInfoService03/getHtfsList01", {
-      Prduct: params.productName, // ✅ 제품명
-      Rawmtrl: params.rawMaterialName, // ✅ 원료명
-      Entrps: params.companyName, // ✅ 업체명
-      pageNo: params.pageNo,
-      numOfRows: params.numOfRows,
-    });
+    const result = await this.callMfdsApi(
+      "HtfsInfoService03/getHtfsList01",
+      {
+        Prduct: params.productName, // ✅ 제품명
+        Rawmtrl: params.rawMaterialName, // ✅ 원료명
+        Entrps: params.companyName, // ✅ 업체명
+        pageNo: params.pageNo,
+        numOfRows: params.numOfRows,
+      },
+      { timeoutMs: 6000 } // 음식 경로 타임아웃 단축 (폴백 존재)
+    );
 
     if (result && result.length > 0) {
       recordApiUsage("healthFoodApi", 1);
+      // 캐시 미스 시에만 저장 (유효 결과만)
+      this.inMemoryCache.set(cacheKey, {
+        data: result,
+        expires: Date.now() + this.FOOD_CACHE_TTL_MS,
+      });
     }
     return result;
   }

@@ -190,6 +190,17 @@ function parseServingSize(serving: any): { amount: number; unit: string } {
       unit: parenMatch[2].trim() || "인분",
     };
   }
+  // "N회 X단위" 패턴 (예: "1회 200ml", "2회 150g") - 실제 용량/단위를 추출
+  // 선행하는 "N회" 표기를 건너뛰고 뒤따르는 실제 용량을 우선 매칭
+  const perServingMatch = serving.match(
+    /\d+(?:\.\d+)?\s*회\s*분?\s*(\d+(?:\.\d+)?)\s*([^\d\s]+)/
+  );
+  if (perServingMatch) {
+    return {
+      amount: parseFloat(perServingMatch[1]),
+      unit: perServingMatch[2].trim() || "g",
+    };
+  }
   const match = serving.match(/(\d+(?:\.\d+)?)\s*([^\d\s]+)/);
   if (!match) return { amount: 100, unit: "g" };
   return {
@@ -1903,16 +1914,42 @@ export class FoodService {
         publicDataFailed,
       };
 
-      // AI 성분 분석
+      // ========== [B1] 단일 AI 콜로 수렴 (3콜 → 1콜) ==========
+      // 기존 analyzeFoodComponents + analyzeDrugFoodInteractions +
+      // generateFinalAnalysis 3개 순차 콜을 generateUIOptimizedAnalysis 1콜로 대체.
       const geminiClient = await this.getGeminiClient();
-      const foodAnalysis = await geminiClient.analyzeFoodComponents(
+      const ui = await geminiClient.generateUIOptimizedAnalysis(
         foodName,
         diseases,
-        supplementalPublicData,
+        drugDetails,
         profileInfo,
+        supplementalPublicData,
       );
 
-      // 2단계 완료: 음식 성분 분석 완료
+      // ui 결과를 기존 3콜 출력 형태로 매핑 (downstream 로직 호환)
+      const uiRiskFactors = ui.riskFactors || {};
+      const uiRiskFactorNotes = ui.riskFactorNotes || {};
+      const uiInteractions: any[] = ui.interactions || [];
+
+      // foodAnalysis (analyzeFoodComponents 대체분) 매핑
+      const foodAnalysis: any = {
+        components: ui.foodComponents || [],
+        riskFactors: uiRiskFactors,
+        riskFactorNotes: uiRiskFactorNotes,
+      };
+
+      // finalAnalysis (generateFinalAnalysis 대체분) 매핑
+      const finalAnalysis: any = {
+        pros: ui.pros || [],
+        cons: ui.cons || [],
+        nutrition: ui.nutrition,
+        summary: ui.summary,
+        timingGuide: ui.timingGuide,
+        servingSize: ui.servingSize,
+        riskFactors: uiRiskFactors,
+      };
+
+      // ----- 2단계 완료: 음식 성분 분석 -----
       sendEvent("stage", {
         stage: 2,
         name: "음식 분석",
@@ -1920,8 +1957,8 @@ export class FoodService {
         message: "음식 성분 분석 완료",
         data: {
           components: foodAnalysis.components?.slice(0, 5) || [],
-          riskFactors: Object.keys(foodAnalysis.riskFactors || {}).filter(
-            (k) => foodAnalysis.riskFactors[k],
+          riskFactors: Object.keys(uiRiskFactors).filter(
+            (k) => uiRiskFactors[k],
           ),
         },
       });
@@ -1931,39 +1968,22 @@ export class FoodService {
         type: "components",
         data: {
           foodComponents: foodAnalysis.components || [],
-          riskFactors: foodAnalysis.riskFactors || {},
-          riskFactorNotes: foodAnalysis.riskFactorNotes || {},
+          riskFactors: uiRiskFactors,
+          riskFactorNotes: uiRiskFactorNotes,
         },
       });
 
-      // ========== 3단계: 약물 상호작용 ==========
-      sendEvent("stage", {
-        stage: 3,
-        name: "약물 상호작용",
-        status: "loading",
-        message: "AI가 약물과의 상호작용을 분석하고 있어요...",
-      });
-
-      const interactionAnalysis =
-        await geminiClient.analyzeDrugFoodInteractions(
-          foodName,
-          foodAnalysis,
-          drugDetails,
-          diseases,
-        );
-
+      // ----- 3단계: 약물 상호작용 -----
       const dangerCount =
-        interactionAnalysis.interactions?.filter(
-          (i: any) => i.risk_level === "danger",
-        ).length || 0;
+        uiInteractions.filter((i: any) => i.risk_level === "danger").length ||
+        0;
       const cautionCount =
-        interactionAnalysis.interactions?.filter(
-          (i: any) => i.risk_level === "caution",
-        ).length || 0;
+        uiInteractions.filter((i: any) => i.risk_level === "caution").length ||
+        0;
 
       // 약물명 + 위험도 아이콘 프리뷰 생성
       const interactionPreview =
-        interactionAnalysis.interactions?.slice(0, 4).map((i: any) => ({
+        uiInteractions.slice(0, 4).map((i: any) => ({
           name: i.medicine_name || i.drug_name,
           icon:
             i.risk_level === "danger"
@@ -1990,34 +2010,14 @@ export class FoodService {
       sendEvent("partial", {
         type: "interactions",
         data: {
-          drug_food_interactions: (interactionAnalysis.interactions || []).map(
-            (i: any) => ({
-              ...i,
-              description: i.interaction_description,
-            }),
-          ),
+          drug_food_interactions: uiInteractions.map((i: any) => ({
+            ...i,
+            description: i.interaction_description,
+          })),
         },
       });
 
-      // ========== 4단계: 종합 평가 ==========
-      sendEvent("stage", {
-        stage: 4,
-        name: "종합 평가",
-        status: "loading",
-        message: "AI가 최종 분석 결과를 정리하고 있어요...",
-      });
-
-      const { finalAnalysis } = await geminiClient.generateFinalAnalysis(
-        foodName,
-        foodAnalysis,
-        interactionAnalysis,
-        diseases,
-        { needDetailedNutrition: needAINutritionData, publicDataFailed },
-        profileInfo,
-      );
-
-      // 상세 분석에서는 별도의 점수 계산을 하지 않음 (퀵 분석 점수 유지)
-
+      // ----- 4단계: 종합 평가 -----
       sendEvent("stage", {
         stage: 4,
         name: "종합 평가",
@@ -2116,14 +2116,12 @@ export class FoodService {
           ((finalAnalysis.nutrition as any)?.servingSize as string) ||
             inferServingSize(foodName),
         ),
-        interactions: (interactionAnalysis.interactions || []).map(
-          (i: any) => ({
-            medicine_name: i.medicine_name,
-            risk_level: i.risk_level,
-            interaction_description: i.interaction_description,
-            recommendation: i.recommendation,
-          }),
-        ),
+        interactions: uiInteractions.map((i: any) => ({
+          medicine_name: i.medicine_name,
+          risk_level: i.risk_level,
+          interaction_description: i.interaction_description,
+          recommendation: i.recommendation,
+        })),
       };
 
       // 🆕 [데이터 보정] 공공데이터가 있으면 AI 추론치보다 우선 적용 (정확도 100% 보장)

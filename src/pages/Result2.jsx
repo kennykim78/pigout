@@ -63,6 +63,16 @@ const parseServingSize = (value) => {
         unit: parenMatch[2].trim() || "인분",
       };
     }
+    // "1회 200ml", "2회 150g" 패턴 - "N회"보다 실제 용량/단위를 우선 추출
+    const servingMatch = value.match(
+      /\d+(?:\.\d+)?\s*회\s*분?\s*(\d+(?:\.\d+)?)\s*([^\d\s]+)/
+    );
+    if (servingMatch) {
+      return {
+        amount: parseFloat(servingMatch[1]),
+        unit: servingMatch[2].trim(),
+      };
+    }
     const match = value.match(/(\d+(?:\.\d+)?)\s*([^\d\s]+)/);
     if (match) {
       return {

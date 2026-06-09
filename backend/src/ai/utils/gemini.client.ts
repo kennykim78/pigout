@@ -1853,8 +1853,8 @@ ${medicineText}
 
 【출력 형식 (반드시 JSON만 반환)】
 {
-  "pros": ["일반적인 영양학적 장점 및 질환에 도움되는 점 3개 (짧은 문장, 약물 상호작용 관련 내용 제외)"],
-  "cons": ["일반적인 단점 및 질환 관점에서의 주의점 2개 (약물 충돌 관련 내용 제외)"],
+  "pros": ["영양학적 장점 3개. 각 항목은 핵심만 담은 간결한 구로 (최대 20자, 서술형 문장 금지. 예: '고단백 저지방', '식이섬유 풍부'). 약물 상호작용 관련 내용 제외"],
+  "cons": ["질환 관점 주의점 2개. 각 항목 간결한 구 (최대 20자, 예: '나트륨 과다', '혈당 급상승 우려'). 약물 충돌 관련 내용 제외"],
   "interactions": [
     {
       "medicine_name": "약물명 (복용 약물 목록에 있는 경우만)",
@@ -1863,6 +1863,11 @@ ${medicineText}
     }
   ],
   "foodComponents": ["핵심 영양 성분 3개 (예: 단백질, 비타민C, 불포화지방산)"],
+  "riskFactors": {
+    "alcohol": bool, "highSodium": bool, "highPotassium": bool, "caffeine": bool,
+    "citrus": bool, "dairy": bool, "highFat": bool, "vitaminK": bool
+  },
+  "riskFactorNotes": {"true인 플래그 키": "왜 위험/주의인지 1줄 설명"},
   "nutrition": {
     "calories": 숫자, "fat": 숫자, "protein": 숫자, "carbs": 숫자, "sodium": 숫자, "sugar": 숫자
   },
@@ -1876,10 +1881,14 @@ ${medicineText}
     "reason": "왜 해당 시간에 먹는 게 좋고 피해야 하는지 1줄 설명"
   },
   "summary": "AI 종합 의견 (약물 상호작용, 질환, 성분을 종합하여 친근하고 직설적인 조언 2~3문장)"
-}`;
+}
+
+※ riskFactors: 8개 플래그(alcohol/highSodium/highPotassium/caffeine/citrus/dairy/highFat/vitaminK) 중 [${foodName}]에 실제로 해당하는 성분만 true, 나머지는 false. riskFactorNotes에는 true인 플래그만 1줄 메모를 넣으세요.`;
 
       let rawText: string;
       try {
+        // deep 분석은 flash 유지. flash-lite 전환을 실측했으나 스트리밍 총 지연은
+        // 공공데이터 API 전처리(~25s)가 병목이라 단축 효과가 없었고 품질만 미세 저하되어 롤백.
         const result = await this.textModel.generateContent({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: {
@@ -1908,6 +1917,10 @@ ${medicineText}
         parsed.pros = ["이 음식은 균형 잡힌 영양소가 포함되어 있습니다."];
       if (!parsed.cons)
         parsed.cons = ["과다 섭취 시 주의가 필요할 수 있습니다."];
+      if (!parsed.riskFactors || typeof parsed.riskFactors !== "object")
+        parsed.riskFactors = {};
+      if (!parsed.riskFactorNotes || typeof parsed.riskFactorNotes !== "object")
+        parsed.riskFactorNotes = {};
 
       return parsed;
     } catch (error) {
