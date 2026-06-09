@@ -80,6 +80,7 @@ const Main = () => {
   const [modalInputType, setModalInputType] = useState("text"); // "text" | "voice"
   const modalInputRef = useRef(null);
   const [alertMsg, setAlertMsg] = useState(null);
+  const webRecognitionRef = useRef(null);
 
   const {
     analysisStages,
@@ -272,7 +273,6 @@ const Main = () => {
   const startVoiceRecognition = async () => {
     try {
       if (Capacitor.isNativePlatform()) {
-        // 1. 권한 확인
         const permResult = await SpeechRecognition.checkPermissions();
         if (permResult.speechRecognition !== "granted") {
           const reqResult = await SpeechRecognition.requestPermissions();
@@ -281,14 +281,19 @@ const Main = () => {
             return;
           }
         }
-        // 2. 이전 리스너 정리 후 새 리스너 등록
         await SpeechRecognition.removeAllListeners();
+        
         SpeechRecognition.addListener("partialResults", (data) => {
           if (data.matches && data.matches.length > 0) {
             setVoiceText(data.matches[0]);
           }
         });
-        // 3. 음성 인식 시작
+
+        SpeechRecognition.addListener("listeningState", (data) => {
+          console.log("Speech listeningState changed:", data.status);
+          setIsListening(data.status === "started");
+        });
+
         setIsListening(true);
         await SpeechRecognition.start({
           language: "ko-KR",
@@ -297,9 +302,7 @@ const Main = () => {
           partialResults: true,
           popup: false,
         });
-        setIsListening(false);
       } else {
-        // 웹 환경 fallback
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) {
           setAlertMsg("음성 인식이 지원되지 않는 환경입니다.");
@@ -318,11 +321,29 @@ const Main = () => {
         recognition.onerror = () => setIsListening(false);
         recognition.onend = () => setIsListening(false);
         recognition.start();
+        webRecognitionRef.current = recognition;
       }
     } catch (err) {
       console.error("Voice recognition error:", err);
       setIsListening(false);
       setAlertMsg("음성 인식 중 오류가 발생했습니다. 다시 시도해 주세요.");
+    }
+  };
+
+  const toggleVoiceRecognition = async () => {
+    try {
+      if (isListening) {
+        if (Capacitor.isNativePlatform()) {
+          await SpeechRecognition.stop();
+        } else if (webRecognitionRef.current) {
+          webRecognitionRef.current.stop();
+        }
+        setIsListening(false);
+      } else {
+        await startVoiceRecognition();
+      }
+    } catch (err) {
+      console.error("Toggle voice recognition error:", err);
     }
   };
 
@@ -337,9 +358,20 @@ const Main = () => {
     }
   };
 
-  const closeInputModal = () => {
+  const closeInputModal = async () => {
     setIsInputModalOpen(false);
-    setIsListening(false);
+    if (isListening) {
+      try {
+        if (Capacitor.isNativePlatform()) {
+          await SpeechRecognition.stop();
+        } else if (webRecognitionRef.current) {
+          webRecognitionRef.current.stop();
+        }
+      } catch (err) {
+        console.error("Failed to stop voice on modal close:", err);
+      }
+      setIsListening(false);
+    }
   };
 
   const hasSavedMedicines = () => savedMedicinesCount > 0;
@@ -845,18 +877,17 @@ const Main = () => {
                   <div className="relative w-28 h-28 flex items-center justify-center">
                     {isListening && (
                       <>
-                        <div className="absolute inset-0 bg-secondary/20 rounded-full animate-ripple-1" />
-                        <div className="absolute inset-0 bg-secondary/20 rounded-full animate-ripple-2" />
-                        <div className="absolute inset-0 bg-secondary/20 rounded-full animate-ripple-3" />
+                        <div className="absolute inset-0 bg-[#FF3D00]/20 rounded-full animate-ripple-1" />
+                        <div className="absolute inset-0 bg-[#FF3D00]/20 rounded-full animate-ripple-2" />
+                        <div className="absolute inset-0 bg-[#FF3D00]/20 rounded-full animate-ripple-3" />
                       </>
                     )}
                     <button
-                      onClick={startVoiceRecognition}
-                      disabled={isListening}
-                      aria-label="Restart Voice Input"
+                      onClick={toggleVoiceRecognition}
+                      aria-label="Toggle Voice Input"
                       className={`relative z-10 w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-md ${
                         isListening
-                          ? "bg-secondary text-surface-container-lowest scale-105"
+                          ? "bg-[#FF3D00] text-white scale-105"
                           : "bg-surface text-[#4a3e3d] border border-surface-container hover:bg-surface-variant"
                       }`}
                     >
@@ -871,7 +902,7 @@ const Main = () => {
 
                   {/* 상태 메시지 및 가이드 */}
                   <div className="text-center flex flex-col gap-1">
-                    <p className={`text-[15px] font-bold transition-all duration-300 ${isListening ? "text-secondary animate-pulse" : "text-on-surface-variant"}`}>
+                    <p className={`text-[15px] font-bold transition-all duration-300 ${isListening ? "text-[#FF3D00] animate-pulse" : "text-on-surface-variant"}`}>
                       {isListening ? "음성을 듣고 있어요..." : "음성 인식이 일시정지됨"}
                     </p>
                     <p className="text-[12px] text-on-surface-variant/60">
