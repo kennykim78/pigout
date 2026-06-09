@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git check-ignore *)",
+      "Bash(node .claude/skills/checkyak-qa/qa-gate.mjs*)",
+      "Bash(node .claude/skills/checkyak-impact/impact.mjs*)",
+      "Bash(node .claude/skills/checkyak-contract/contract.mjs*)",
+      "Bash(npm run build*)",
+      "Bash(cd backend && npm run build*)",
+      "Bash(npx tsc --noEmit*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/skills/checkyak-qa/post-edit-hook.mjs",
+            "asyncRewake": true,
+            "statusMessage": "CheckYak auto-QA (tsc)…",
+            "rewakeSummary": "CheckYak auto-QA found a regression",
+            "timeout": 240
+          }
+        ]
+      }
+    ]
+  }
+}

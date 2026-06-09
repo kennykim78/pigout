@@ -12,7 +12,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           // 라이브러리 벤더 청크
-          "vendor-charts": ["recharts", "chart.js", "react-chartjs-2"],
+          "vendor-charts": ["recharts"],
           "vendor-utils": [
             "axios",
             "zustand",

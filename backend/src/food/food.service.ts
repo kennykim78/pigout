@@ -1260,8 +1260,8 @@ export class FoodService {
         .eq("analysis_mode", "full")
         .gte(
           "created_at",
-          new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
-        ) // 90일 이내인 경우만
+          new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
+        ) // 180일 이내인 경우만 (저장 TTL과 일치, supabase.service.ts saveCachedAnalysis)
         .order("created_at", { ascending: false })
         .limit(1)
         .single();

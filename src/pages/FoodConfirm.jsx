@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { simpleAnalyzeFoodWithImage, simpleAnalyzeFoodByText } from "../services/api";
+import AppAlertModal from "../components/AppAlertModal";
 
 const FoodConfirm = () => {
   const location = useLocation();
@@ -11,6 +12,7 @@ const FoodConfirm = () => {
 
   const [foodName, setFoodName] = useState(initialFoodName || "");
   const [isLoading, setIsLoading] = useState(false);
+  const [alertMsg, setAlertMsg] = useState(null);
 
   // If directly navigated without data, go back
   useEffect(() => {
@@ -21,7 +23,7 @@ const FoodConfirm = () => {
 
   const handleAnalyze = async () => {
     if (!foodName.trim()) {
-      alert("음식 이름을 입력해주세요.");
+      setAlertMsg("음식 이름을 입력해주세요.");
       return;
     }
 
@@ -49,7 +51,7 @@ const FoodConfirm = () => {
       navigate("/food/quick-result", { state: navigationData });
     } catch (error) {
       console.error(error);
-      alert("분석에 실패했습니다.");
+      setAlertMsg("분석에 실패했습니다.");
     } finally {
       setIsLoading(false);
     }
@@ -148,6 +150,11 @@ const FoodConfirm = () => {
         </div>
       </main>
       <div className="h-10"></div>
+      <AppAlertModal
+        isOpen={!!alertMsg}
+        message={alertMsg}
+        onClose={() => setAlertMsg(null)}
+      />
     </div>
   );
 };

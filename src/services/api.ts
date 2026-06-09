@@ -30,8 +30,58 @@ const getApiBaseUrl = () => {
 
 export const API_BASE_URL = getApiBaseUrl();
 
+// ============================================
+// SSE 스트림 무이벤트(stall) 타임아웃 헬퍼
+// ============================================
+// 스트림이 일정 시간 동안 어떤 SSE 이벤트도 보내지 않으면(stall) 연결을 중단한다.
+// fetch + ReadableStream 기반 스트림(analyzeFoodByTextStream / analyzeAllMedicinesStream)에서
+// AbortController와 함께 사용. 통(전체) 타임아웃이 아니라 "마지막 이벤트 이후 경과 시간" 타임아웃이므로
+// 분석이 오래 걸려도 이벤트가 꾸준히 오면 중단되지 않는다.
+const STREAM_STALL_TIMEOUT_MS = 45000; // 45초 무이벤트 시 stall 처리
+
+interface StreamStallTimer {
+  /** 타이머 시작/연장 (이벤트 수신 시마다 호출) */
+  bump: () => void;
+  /** 타이머 정리 (정상 complete/result 또는 에러 종료 시 반드시 호출) */
+  clear: () => void;
+}
+
+const createStreamStallTimer = (
+  onStall: () => void,
+  label: string,
+): StreamStallTimer => {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let stalled = false;
+
+  const clear = () => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+
+  const bump = () => {
+    if (stalled) return; // 이미 stall 처리됨 - 재시작 방지
+    clear();
+    timer = setTimeout(() => {
+      stalled = true;
+      timer = null;
+      console.warn(
+        `[${label}] ${STREAM_STALL_TIMEOUT_MS}ms 동안 이벤트 없음 - stall 중단`,
+      );
+      onStall();
+    }, STREAM_STALL_TIMEOUT_MS);
+  };
+
+  return { bump, clear };
+};
+
+const STREAM_STALL_MESSAGE =
+  "응답이 지연되어 중단되었습니다. 다시 시도해주세요.";
+
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 30000, // 일반 REST 호출 무한 대기 방지 (30초). SSE 스트림은 이 인스턴스를 쓰지 않음.
   headers: {
     "Content-Type": "application/json",
   },
@@ -482,6 +532,14 @@ export const analyzeAllMedicinesStream = (
   const deviceId = getDeviceId();
   const abortController = new AbortController();
 
+  // 무이벤트(stall) 타임아웃: 일정 시간 SSE 이벤트가 없으면 abort + onError 통지
+  let stallNotified = false;
+  const stallTimer = createStreamStallTimer(() => {
+    stallNotified = true;
+    abortController.abort();
+    callbacks.onError?.({ message: STREAM_STALL_MESSAGE });
+  }, "Medicine SSE");
+
   // 나이/성별 정보 가져오기
   const userProfile = getUserProfile();
 
@@ -535,6 +593,8 @@ export const analyzeAllMedicinesStream = (
     signal: abortController.signal,
   })
     .then(async (response) => {
+      // 응답 헤더 수신 = 스트림 시작. stall 타이머 가동.
+      stallTimer.bump();
       console.log(
         "[Medicine SSE] Response status:",
         response.status,
@@ -579,6 +639,9 @@ export const analyzeAllMedicinesStream = (
               );
             }
 
+            // 어떤 이벤트든 수신 시 stall 타이머 연장
+            stallTimer.bump();
+
             switch (currentEvent) {
               case "start":
                 callbacks.onStart?.(parsedData);
@@ -590,12 +653,15 @@ export const analyzeAllMedicinesStream = (
                 callbacks.onPartial?.(parsedData);
                 break;
               case "result":
+                stallTimer.clear();
                 callbacks.onResult?.(parsedData);
                 break;
               case "error":
+                stallTimer.clear();
                 callbacks.onError?.(parsedData);
                 break;
               case "complete":
+                stallTimer.clear();
                 callbacks.onComplete?.();
                 break;
             }
@@ -612,6 +678,7 @@ export const analyzeAllMedicinesStream = (
 
         if (done) {
           processEvent();
+          stallTimer.clear();
           if (import.meta.env.DEV) console.log("[Medicine SSE] 스트림 종료");
           callbacks.onComplete?.();
           break;
@@ -643,7 +710,9 @@ export const analyzeAllMedicinesStream = (
       }
     })
     .catch((error) => {
-      if (error.name !== "AbortError") {
+      stallTimer.clear();
+      // stall에 의한 abort는 이미 onError를 보냈으므로 중복 통지 방지
+      if (error.name !== "AbortError" && !stallNotified) {
         console.error("[Medicine SSE] 연결 오류:", error);
         callbacks.onError?.({ message: error.message });
       }
@@ -843,6 +912,14 @@ export const analyzeFoodByTextStream = (
 
   const abortController = new AbortController();
 
+  // 무이벤트(stall) 타임아웃: 일정 시간 SSE 이벤트가 없으면 abort + onError 통지
+  let stallNotified = false;
+  const stallTimer = createStreamStallTimer(() => {
+    stallNotified = true;
+    abortController.abort();
+    callbacks.onError?.({ message: STREAM_STALL_MESSAGE });
+  }, "SSE");
+
   console.log("[SSE] 스트리밍 분석 요청:", {
     foodName,
     diseases,
@@ -866,6 +943,8 @@ export const analyzeFoodByTextStream = (
     signal: abortController.signal,
   })
     .then(async (response) => {
+      // 응답 헤더 수신 = 스트림 시작. stall 타이머 가동.
+      stallTimer.bump();
       console.log("[SSE] Response status:", response.status, response.ok);
 
       if (!response.ok) {
@@ -900,6 +979,9 @@ export const analyzeFoodByTextStream = (
             const parsedData = JSON.parse(currentData);
             console.log(`[SSE] 이벤트 수신: ${currentEvent}`, parsedData);
 
+            // 어떤 이벤트든 수신 시 stall 타이머 연장
+            stallTimer.bump();
+
             switch (currentEvent) {
               case "start":
                 callbacks.onStart?.(parsedData);
@@ -911,12 +993,15 @@ export const analyzeFoodByTextStream = (
                 callbacks.onPartial?.(parsedData);
                 break;
               case "result":
+                stallTimer.clear();
                 callbacks.onResult?.(parsedData);
                 break;
               case "error":
+                stallTimer.clear();
                 callbacks.onError?.(parsedData);
                 break;
               case "complete":
+                stallTimer.clear();
                 callbacks.onComplete?.();
                 break;
             }
@@ -934,6 +1019,7 @@ export const analyzeFoodByTextStream = (
         if (done) {
           // 남은 이벤트 처리
           processEvent();
+          stallTimer.clear();
           console.log("[SSE] 스트림 종료");
           callbacks.onComplete?.();
           break;
@@ -966,7 +1052,9 @@ export const analyzeFoodByTextStream = (
       }
     })
     .catch((error) => {
-      if (error.name !== "AbortError") {
+      stallTimer.clear();
+      // stall에 의한 abort는 이미 onError를 보냈으므로 중복 통지 방지
+      if (error.name !== "AbortError" && !stallNotified) {
         console.error("[SSE] 연결 오류:", error);
         callbacks.onError?.({ message: error.message });
       }

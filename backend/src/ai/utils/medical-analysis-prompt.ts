@@ -132,7 +132,7 @@ ${MEDICAL_ANALYSIS_SYSTEM_PROMPT}
 1) 음식 정보:
    - 음식명: ${foodName}
    - 영양 정보: ${
-     foodNutrition ? JSON.stringify(foodNutrition, null, 2) : "데이터 없음"
+     foodNutrition ? JSON.stringify(foodNutrition) : "데이터 없음"
    }
 
 2) 복용 중인 약물:
@@ -172,7 +172,7 @@ ${
    약물 상호작용 데이터 (Rule-based Analysis Results):
    ${
      ragData.drugInteractions
-       ? JSON.stringify(ragData.drugInteractions, null, 2)
+       ? JSON.stringify(ragData.drugInteractions)
        : "검색 결과 없음"
    }
    
@@ -182,21 +182,21 @@ ${
    영양 데이터베이스:
    ${
      ragData.nutritionFacts
-       ? JSON.stringify(ragData.nutritionFacts, null, 2)
+       ? JSON.stringify(ragData.nutritionFacts)
        : "검색 결과 없음"
    }
    
    질병별 가이드라인:
    ${
      ragData.diseaseGuidelines
-       ? JSON.stringify(ragData.diseaseGuidelines, null, 2)
+       ? JSON.stringify(ragData.diseaseGuidelines)
        : "검색 결과 없음"
    }
 
    ✅ [일반 음식 분석 정보 (Cached)]:
    ${
      ragData.cachedGeneralInfo
-       ? JSON.stringify(ragData.cachedGeneralInfo, null, 2)
+       ? JSON.stringify(ragData.cachedGeneralInfo)
        : "정보 없음 (새로 생성 필요)"
    }
    (이 정보는 이 음식의 일반적인 효능과 부작용입니다. 사용자 상황에 맞춰 재구성하여 답변에 활용하세요.)

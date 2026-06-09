@@ -13,13 +13,12 @@ import {
 import { compressImage } from "../utils/imageUtils";
 import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
+import AppAlertModal from "../components/AppAlertModal";
 import checkyakCamera from "../assets/images/checkyak_camera.svg";
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor } from "@capacitor/core";
 import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 import { useAdMob } from "../hooks/useAdMob";
-import { NativeSettings, AndroidSettings } from "capacitor-native-settings";
-
-const MicrophonePermission = registerPlugin("MicrophonePermission");
+import { SpeechRecognition } from "@capacitor-community/speech-recognition";
 
 const Medicine = () => {
   const navigate = useNavigate();
@@ -69,6 +68,7 @@ const Medicine = () => {
 
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
+  const analyzingRef = useRef(false);
 
   const [isListening, setIsListening] = useState(false);
   const [voiceText, setVoiceText] = useState("");
@@ -80,6 +80,7 @@ const Medicine = () => {
   const [isInputModalOpen, setIsInputModalOpen] = useState(false);
   const [modalInputType, setModalInputType] = useState("text"); // "text" | "voice"
   const modalInputRef = useRef(null);
+  const [alertMsg, setAlertMsg] = useState(null);
 
   const {
     analysisStages,
@@ -139,7 +140,7 @@ const Medicine = () => {
       await deleteMedicine(id);
       removeFromStore(id);
     } catch (error) {
-      alert("삭제에 실패했습니다.");
+      setAlertMsg("삭제에 실패했습니다.");
     }
   };
 
@@ -204,6 +205,10 @@ const Medicine = () => {
   // compressImage는 ../utils/imageUtils.js에서 import
 
   const analyzeImageAndNavigate = async (file) => {
+    // 재진입 가드: ref는 동기라 버튼 연타/병렬 흐름에서 이중 호출 차단
+    if (analyzingRef.current) return;
+    analyzingRef.current = true;
+
     // 1차 즉시 로딩 오버레이 및 배너 광고 활성화
     setIsLoading(true);
     startMessageCycling(true);
@@ -239,7 +244,7 @@ const Medicine = () => {
           },
         });
       } else {
-        alert(
+        setAlertMsg(
           result.message || "이미지 분석에 실패했습니다. 다시 시도해주세요.",
         );
         handleClearImage();
@@ -248,10 +253,12 @@ const Medicine = () => {
       }
     } catch (error) {
       console.error("Image analysis error:", error);
-      alert("이미지 분석 중 오류가 발생했습니다.");
+      setAlertMsg("이미지 분석 중 오류가 발생했습니다.");
       handleClearImage();
       stopMessageCycling();
       setIsLoading(false);
+    } finally {
+      analyzingRef.current = false;
     }
   };
 
@@ -262,68 +269,62 @@ const Medicine = () => {
     }
   };
 
-  const checkAndRequestMicPermission = async () => {
-    if (!Capacitor.isNativePlatform()) return "granted";
-    try {
-      const checkRes = await MicrophonePermission.checkPermission();
-      if (checkRes.status === "granted") {
-        return "granted";
-      }
-      const reqRes = await MicrophonePermission.requestPermission();
-      return reqRes.status;
-    } catch (err) {
-      console.error("Mic permission error:", err);
-      return "denied";
-    }
-  };
-
   const startVoiceRecognition = async () => {
-    if (
-      !("webkitSpeechRecognition" in window) &&
-      !("SpeechRecognition" in window)
-    ) {
-      alert("음성 인식이 지원되지 않는 브라우저입니다.");
-      return;
-    }
-
-    // 안드로이드 하이브리드 앱 환경이므로 네이티브 마이크 권한을 검사/요청합니다.
-    if (Capacitor.isNativePlatform()) {
-      const status = await checkAndRequestMicPermission();
-      if (status !== "granted") {
-        alert("마이크 권한이 필요합니다. 확인을 누르시면 설정 화면으로 이동합니다. 마이크 권한을 꼭 허용해 주세요.");
-        try {
-          await NativeSettings.open({
-            optionAndroid: AndroidSettings.ApplicationDetails,
-          });
-        } catch (settingsErr) {
-          console.error("Failed to open settings:", settingsErr);
+    try {
+      // 네이티브 앱: @capacitor-community/speech-recognition 사용
+      if (Capacitor.isNativePlatform()) {
+        // 1. 권한 확인
+        const permResult = await SpeechRecognition.checkPermissions();
+        if (permResult.speechRecognition !== "granted") {
+          // 권한 요청
+          const reqResult = await SpeechRecognition.requestPermissions();
+          if (reqResult.speechRecognition !== "granted") {
+            setAlertMsg("마이크 권한이 필요합니다. 설정에서 마이크 권한을 허용해 주세요.");
+            return;
+          }
         }
-        return;
+        // 2. 이전 리스너 정리 후 새 리스너 등록
+        await SpeechRecognition.removeAllListeners();
+        SpeechRecognition.addListener("partialResults", (data) => {
+          if (data.matches && data.matches.length > 0) {
+            setVoiceText(data.matches[0]);
+          }
+        });
+        // 3. 음성 인식 시작
+        setIsListening(true);
+        await SpeechRecognition.start({
+          language: "ko-KR",
+          maxResults: 1,
+          prompt: "약 이름을 말씀해 주세요",
+          partialResults: true,
+          popup: false,
+        });
+        setIsListening(false);
+      } else {
+        // 웹 환경 fallback
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          setAlertMsg("음성 인식이 지원되지 않는 환경입니다.");
+          return;
+        }
+        const recognition = new SR();
+        recognition.lang = "ko-KR";
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.onstart = () => setIsListening(true);
+        recognition.onresult = (event) => {
+          setVoiceText(event.results[0][0].transcript);
+          setIsListening(false);
+        };
+        recognition.onerror = () => setIsListening(false);
+        recognition.onend = () => setIsListening(false);
+        recognition.start();
       }
+    } catch (err) {
+      console.error("Voice recognition error:", err);
+      setIsListening(false);
+      setAlertMsg("음성 인식 중 오류가 발생했습니다. 다시 시도해 주세요.");
     }
-
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-    const recognition = new SpeechRecognition();
-    recognition.lang = "ko-KR";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-
-    recognition.onstart = () => setIsListening(true);
-    recognition.onresult = (event) => {
-      setVoiceText(event.results[0][0].transcript);
-      setIsListening(false);
-    };
-    recognition.onerror = (event) => {
-      setIsListening(false);
-      if (event.error === "no-speech") {
-        console.warn("음성이 감지되지 않았습니다.");
-      } else if (event.error === "not-allowed") {
-        alert("마이크 권한이 필요합니다.");
-      }
-    };
-    recognition.onend = () => setIsListening(false);
-    recognition.start();
   };
 
   const openInputModal = (type) => {
@@ -344,7 +345,7 @@ const Medicine = () => {
 
   const handleAnalyzeClick = async () => {
     if (!voiceText.trim() && !selectedImage) {
-      alert(
+      setAlertMsg(
         "분석하실 약병, 처방전 사진을 등록하거나 약물 이름을 텍스트로 입력해주세요.",
       );
       return;
@@ -355,6 +356,10 @@ const Medicine = () => {
       await analyzeImageAndNavigate(selectedImage);
       return;
     }
+
+    // 재진입 가드: ref는 동기라 버튼 연타/병렬 흐름에서 이중 호출 차단
+    if (analyzingRef.current) return;
+    analyzingRef.current = true;
 
     setIsLoading(true);
     startMessageCycling(false);
@@ -442,7 +447,9 @@ const Medicine = () => {
     } catch (error) {
       stopMessageCycling();
       setIsLoading(false);
-      alert(`분석 오류: ${error.message}\n\n다시 시도해주세요.`);
+      setAlertMsg(`분석 오류: ${error.message}\n\n다시 시도해주세요.`);
+    } finally {
+      analyzingRef.current = false;
     }
   };
 
@@ -809,6 +816,11 @@ const Medicine = () => {
         onClose={() => setShowImageSourceModal(false)}
         onSelectCamera={handleSelectCamera}
         onSelectGallery={handleSelectGallery}
+      />
+      <AppAlertModal
+        isOpen={!!alertMsg}
+        message={alertMsg}
+        onClose={() => setAlertMsg(null)}
       />
 
       {/* 입력 레이어 팝업 */}

@@ -1,0 +1,28 @@
+# CheckYak (피그아웃 / pigout_ko)
+
+AI 음식·OTC 안전성 분석 하이브리드 앱. React 18 + Vite 5 + React Router 7 + Zustand 5 + Tailwind CSS 3 (frontend, packaged as a Capacitor 8 Android app) / NestJS 11 + Express 5 + Supabase + Google Gemini (backend, `backend/`).
+
+Build: `npm run build` (frontend), `cd backend && npm run build` (backend, tsc). Dev: `npm run dev` / `cd backend && npm run start:dev`. **No test suite exists yet** (no root `test` script; backend `npm test` is a stub).
+
+## Deployment — FROZEN
+
+Frontend is deployed on **Vercel** and backend on **Koyeb**, both **git-linked**. Do NOT modify `vercel.json`, `Dockerfile`, `Procfile`, `eas.json`, the `capacitor.config.ts` server block, or `.env*` deploy wiring as a side effect of any task. If a change genuinely needs deploy config, flag it explicitly and let the user decide — never mutate it silently.
+
+## Frontend visual standard
+
+Styling is **Tailwind utility classes** (this project does NOT use SCSS modules). Design tokens are Material-Design-3 colors in `tailwind.config.js` — neutral grey `primary`, brand pink `secondary` (`#ad1d7d` / container `#fe64c1` / `#ffd8e9`). Use named token classes (`bg-secondary`, `text-on-secondary`, …), not raw hex. Korean UI copy.
+
+Known debt: many pages use raw browser `alert()`; prefer the existing modal components (`MedicineAlertModal`, `ImageSourceModal`, `ShareModal`, `StreamingPopup`, …).
+
+## Harness: CheckYak feature delivery
+
+**Goal:** Plan → implement → adversarially verify every change so nothing is reported "done" without real build evidence.
+
+**Trigger:** For any request to implement, build, add, change, fix, refactor, or ship something in CheckYak — and for follow-ups (redo / re-run / update / extend) — use the `checkyak-build` orchestrator skill. It dispatches the specialist agents (`architect`, `frontend-engineer`, `backend-engineer`, `qa-verifier`, plus `security-auditor` & `refactorer` on demand) and the `checkyak-*` tool-skills (`checkyak-impact`, `checkyak-contract`, `checkyak-qa`, `checkyak-test`, `checkyak-run`, `checkyak-screens`). Simple questions and single trivial edits can be answered directly.
+
+**Planning (BMAD):** PRD / architecture / epics → stories live under `docs/bmad/` via the `bmad-*` skills. BMAD is **plan-only** — implementation and the QA gate belong to this harness, never to `bmad-dev-story` / `bmad-quick-dev`. (`_bmad/`, `docs/bmad/`, and `.claude/skills/bmad-*` are personal and git-excluded via `.git/info/exclude`.)
+
+**Change history:**
+| Date | Change | Target | Reason |
+|------|--------|--------|--------|
+| 2026-06-09 | Set up CheckYak harness (6 agents + 7 `checkyak-*` skills incl. `checkyak-build` orchestrator) and installed BMAD (bmm) for planning, mirroring pigout_us | `.claude/agents/*`, `.claude/skills/checkyak-*`, `docs/bmad/`, CLAUDE.md | Bring KO project to parity with the US harness/planning setup |

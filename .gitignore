@@ -56,8 +56,19 @@ local-storage-debug.json
 # VSCode test history
 .history/
 
-# Optional: exclude compiled scss if you commit only sources
-# css/*.css.map
+# Dead pre-Tailwind compiled SCSS output (project is Tailwind-only; not imported)
+/css/
+
+# Debug/build artifacts (do not commit)
+*.log
+build_error.log
+tsc_output.txt
+migration-preview.txt
+failed_images.json
+food-rules-report.json
+food-rules-structure-report.json
+food_analysis_debug.png
+.playwright-mcp/
 
 # Git keep placeholders except real files
 !*README.md
