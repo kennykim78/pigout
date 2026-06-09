@@ -151,3 +151,26 @@ p, span, h1, h2, h3, h4, li {
   85% { transform: rotate(180deg); opacity: 0.8; }
   100% { transform: rotate(360deg); opacity: 0.4; }
 }
+
+/* Voice Ripple Animation */
+@keyframes ripple {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+.animate-ripple-1 {
+  animation: ripple 2s infinite ease-out;
+}
+.animate-ripple-2 {
+  animation: ripple 2s infinite ease-out;
+  animation-delay: 0.6s;
+}
+.animate-ripple-3 {
+  animation: ripple 2s infinite ease-out;
+  animation-delay: 1.2s;
+}

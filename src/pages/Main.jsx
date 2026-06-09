@@ -828,41 +828,81 @@ const Main = () => {
                 </button>
               </div>
 
-              <div className="relative bg-white rounded-2xl flex items-center px-4 h-[56px] border border-surface-container shadow-[inset_0_1px_2px_rgba(0,0,0,0.05)] focus-within:border-secondary/40 transition-all duration-300">
-                <input
-                  ref={modalInputRef}
-                  type="text"
-                  value={voiceText}
-                  onChange={(e) => setVoiceText(e.target.value)}
-                  placeholder="음식 이름을 입력하세요."
-                  className="flex-1 bg-transparent border-none focus:ring-0 text-[16px] text-on-surface placeholder:text-on-surface-variant/40 py-0 px-0 h-full w-full"
-                />
-                
-                {modalInputType === "voice" && (
-                  <button
-                    onClick={startVoiceRecognition}
-                    disabled={isListening}
-                    aria-label="Restart Voice Input"
-                    className={`${
-                      isListening ? "text-secondary scale-110 animate-pulse" : "text-[#4a3e3d]"
-                    } p-2 -mr-1 hover:text-secondary transition-all flex items-center justify-center`}
-                  >
-                    <span
-                      className="material-symbols-outlined"
-                      style={{ fontSize: "22px", fontVariationSettings: "'FILL' 1" }}
+              {modalInputType === "text" ? (
+                <div className="relative bg-white rounded-2xl flex items-center px-4 h-[56px] border border-surface-container shadow-[inset_0_1px_2px_rgba(0,0,0,0.05)] focus-within:border-secondary/40 transition-all duration-300">
+                  <input
+                    ref={modalInputRef}
+                    type="text"
+                    value={voiceText}
+                    onChange={(e) => setVoiceText(e.target.value)}
+                    placeholder="음식 이름을 입력하세요."
+                    className="flex-1 bg-transparent border-none focus:ring-0 text-[16px] text-on-surface placeholder:text-on-surface-variant/40 py-0 px-0 h-full w-full"
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-6 py-2">
+                  {/* 마이크 비주얼 영역 */}
+                  <div className="relative w-28 h-28 flex items-center justify-center">
+                    {isListening && (
+                      <>
+                        <div className="absolute inset-0 bg-secondary/20 rounded-full animate-ripple-1" />
+                        <div className="absolute inset-0 bg-secondary/20 rounded-full animate-ripple-2" />
+                        <div className="absolute inset-0 bg-secondary/20 rounded-full animate-ripple-3" />
+                      </>
+                    )}
+                    <button
+                      onClick={startVoiceRecognition}
+                      disabled={isListening}
+                      aria-label="Restart Voice Input"
+                      className={`relative z-10 w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-md ${
+                        isListening
+                          ? "bg-secondary text-surface-container-lowest scale-105"
+                          : "bg-surface text-[#4a3e3d] border border-surface-container hover:bg-surface-variant"
+                      }`}
                     >
-                      {isListening ? "graphic_eq" : "mic"}
-                    </span>
-                  </button>
-                )}
-              </div>
+                      <span
+                        className="material-symbols-outlined"
+                        style={{ fontSize: "36px", fontVariationSettings: "'FILL' 1" }}
+                      >
+                        {isListening ? "graphic_eq" : "mic"}
+                      </span>
+                    </button>
+                  </div>
 
-              {isListening && (
-                <div className="flex items-center gap-2 justify-center py-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-secondary animate-ping" />
-                  <span className="text-[13px] text-secondary font-medium">
-                    음성을 듣고 있어요...
-                  </span>
+                  {/* 상태 메시지 및 가이드 */}
+                  <div className="text-center flex flex-col gap-1">
+                    <p className={`text-[15px] font-bold transition-all duration-300 ${isListening ? "text-secondary animate-pulse" : "text-on-surface-variant"}`}>
+                      {isListening ? "음성을 듣고 있어요..." : "음성 인식이 일시정지됨"}
+                    </p>
+                    <p className="text-[12px] text-on-surface-variant/60">
+                      {isListening ? "음식 이름을 말씀해 주세요." : "마이크 버튼을 눌러 다시 말하기"}
+                    </p>
+                  </div>
+
+                  {/* 실시간 / 최종 인식 텍스트 편집 영역 */}
+                  <div className="w-full flex flex-col gap-1.5">
+                    <label className="text-[12px] font-bold text-on-surface-variant/70 px-1 self-start">인식 결과</label>
+                    <div className="relative bg-white rounded-2xl flex items-center px-4 w-full h-[56px] border border-surface-container shadow-[inset_0_1px_2px_rgba(0,0,0,0.05)] focus-within:border-secondary/40 transition-all duration-300">
+                      <input
+                        type="text"
+                        value={voiceText}
+                        onChange={(e) => setVoiceText(e.target.value)}
+                        disabled={isListening}
+                        placeholder={isListening ? "듣고 있는 중입니다..." : "이곳을 터치하여 수정 가능"}
+                        className="flex-1 bg-transparent border-none focus:ring-0 text-[16px] text-on-surface placeholder:text-on-surface-variant/40 py-0 px-0 h-full w-full"
+                      />
+                      {voiceText && !isListening && (
+                        <button
+                          onClick={() => setVoiceText("")}
+                          className="text-on-surface-variant/60 p-1 hover:text-on-surface transition-colors"
+                        >
+                          <span className="material-symbols-outlined" style={{ fontSize: "20px" }}>
+                            cancel
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
 
