@@ -237,6 +237,80 @@ export class FoodService {
     return this.geminiClient;
   }
 
+  /**
+   * 음식 대표 이미지 URL 해석 (서버 스토리지 미사용, 다이렉트 URL 반환)
+   * 해석 순서 (첫 히트 즉시 반환):
+   *   1) food_rules.image_url
+   *   2) food_image_cache (캐시)
+   *   3) Wikipedia 다이렉트 썸네일 URL
+   *   4) YouTube 다이렉트 썸네일 URL
+   * 3/4 히트 시 캐시에 upsert. 외부 호출 실패는 null로 안전 처리.
+   * NOTE: 서버 스토리지 업로드 경로는 절대 호출하지 않음 (다이렉트 URL만 사용).
+   */
+  async getRepresentativeImage(foodName: string): Promise<string | null> {
+    if (!foodName || !foodName.trim()) {
+      return null;
+    }
+
+    try {
+      // 1) food_rules.image_url
+      const rule = await this.supabaseService.getFoodRule(foodName);
+      if (rule?.imageUrl) {
+        return rule.imageUrl;
+      }
+
+      // 2) food_image_cache
+      const cached = await this.supabaseService.getFoodImageCache(foodName);
+      if (cached) {
+        return cached;
+      }
+
+      // 3) Wikipedia 다이렉트 썸네일 URL
+      try {
+        const wikiUrl = await this.imageService.searchWikipediaImage(foodName);
+        if (wikiUrl) {
+          await this.supabaseService.upsertFoodImageCache(
+            foodName,
+            wikiUrl,
+            "wikipedia",
+          );
+          return wikiUrl;
+        }
+      } catch (e) {
+        console.warn(
+          `[RepresentativeImage] Wikipedia 조회 실패:`,
+          (e as Error).message,
+        );
+      }
+
+      // 4) YouTube 다이렉트 썸네일 URL
+      try {
+        const yt = await this.imageService.searchYoutubeContent(foodName);
+        if (yt?.imageUrl) {
+          await this.supabaseService.upsertFoodImageCache(
+            foodName,
+            yt.imageUrl,
+            "youtube",
+          );
+          return yt.imageUrl;
+        }
+      } catch (e) {
+        console.warn(
+          `[RepresentativeImage] YouTube 조회 실패:`,
+          (e as Error).message,
+        );
+      }
+
+      return null;
+    } catch (error) {
+      console.warn(
+        `[RepresentativeImage] 해석 실패:`,
+        (error as Error).message,
+      );
+      return null;
+    }
+  }
+
   async analyzeFood(
     foodName: string,
     image?: Express.Multer.File,
@@ -246,22 +320,9 @@ export class FoodService {
       let imageUrl = null;
       let actualFoodName = foodName;
 
-      // 이미지가 있으면 업로드 및 AI 분석
+      // 이미지가 있으면 AI 분석 (서버 저장 안 함, 이미지는 기기 로컬에 보관)
       if (image) {
         try {
-          // 파일 확장자 추출
-          const fileExtension = image.originalname.split(".").pop() || "jpg";
-          // 안전한 파일명 생성 (타임스탬프 + 랜덤 문자열)
-          const safeFileName = `${Date.now()}-${Math.random()
-            .toString(36)
-            .substring(7)}.${fileExtension}`;
-          const uploadResult = await this.supabaseService.uploadImage(
-            image.buffer,
-            safeFileName,
-          );
-          imageUrl = uploadResult.publicUrl;
-          console.log("이미지 업로드 성공:", imageUrl);
-
           // AI로 이미지 분석하여 음식명 추출
           console.log("AI 이미지 분석 시작...");
           const imageBase64 = image.buffer.toString("base64");
@@ -298,55 +359,9 @@ export class FoodService {
           console.warn("이미지 처리 실패 (계속 진행):", uploadError.message);
           // 이미지 처리 실패해도 분석은 계속 진행
         }
-      } else {
-        // [New] 텍스트 분석 시 이미지 우선순위:
-        // 1. 타 사용자가 업로드한 동일 음식 이미지 (UGC 재활용)
-        // 2. Unsplash 이미지 (번역 -> 검색)
-
-        console.log(
-          "이미지 미업로드 - 기존 DB 이미지 검색 시도:",
-          actualFoodName,
-        );
-
-        let reusedImage = false;
-        try {
-          // 1. 기존 DB에서 검색
-          const existingImageUrl =
-            await this.supabaseService.findExistingFoodImage(actualFoodName);
-
-          if (existingImageUrl) {
-            imageUrl = existingImageUrl;
-            reusedImage = true;
-            console.log("기존 사용자 이미지 재활용 성공:", imageUrl);
-          } else {
-            // 2. YouTube 검색 시도 (Unsplash 대체)
-            console.log(
-              "기존 이미지 없음 - YouTube 검색 시도:",
-              actualFoodName,
-            );
-            const ytResult = await this.imageService.searchYoutubeContent(
-              `${actualFoodName} 레시피`,
-            );
-
-            if (ytResult && ytResult.imageUrl) {
-              const safeFileName = `food_yt_analysis_${Date.now()}`;
-              imageUrl = await this.imageService.processAndUploadImage(
-                ytResult.imageUrl,
-                safeFileName,
-              );
-              console.log("YouTube 썸네일 이미지 생성 성공:", imageUrl);
-            }
-          }
-        } catch (imgErr) {
-          console.warn("이미지 확보 과정 실패:", imgErr.message);
-        }
-
-        if (reusedImage) {
-          // 재활용된 이미지임을 표시하는 메타데이터 추가 등은 생략하고,
-          // 분석 텍스트에만 살짝 힌트를 주거나(사용자 요청),
-          // 여기서는 사용자 요청대로 "문구 삽입"은 분석 결과 텍스트에 포함시키는 것이 좋음.
-        }
       }
+      // 서버에는 사용자 사진을 저장하지 않음 (imageUrl=null).
+      // 결과/히스토리 화면은 기기 로컬 이미지 또는 대표 이미지 리졸버로 표시.
 
       // AI 분석 로직 - 질병 정보 포함
       console.log("음식명:", actualFoodName);
@@ -392,16 +407,8 @@ export class FoodService {
               : "";
 
           // 이미지 출처에 따른 문구 추가
-          let imageNote = "";
-          if (!image && imageUrl) {
-            // 텍스트로 요청했지만 이미지가 생성된 경우
-            imageNote =
-              "\n(참고: 표시된 이미지는 동일/유사한 음식의 예시 이미지입니다.)";
-          } else if (image) {
-            // 직접 촬영/업로드한 경우
-            imageNote =
-              "\n(안내: 등록하신 이미지는 서비스 품질 향상을 위해 익명으로 활용될 수 있습니다.)";
-          }
+          // 서버에 사진을 저장하지 않으므로 별도 안내 문구 없음
+          const imageNote = "";
 
           const standardDisclaimer =
             "\n\n※ 본 분석 결과는 AI에 기반한 참고용 정보이며, 의학적 진단을 대신할 수 없습니다.";

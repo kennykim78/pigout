@@ -1,6 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { analyzeFoodByTextStream, getFoodAnalysis } from "../services/api";
+import {
+  analyzeFoodByTextStream,
+  getFoodAnalysis,
+  getRepresentativeImage,
+} from "../services/api";
+import { getLocalFoodImage } from "../services/localFoodImages";
 import { getUserProfile } from "../utils/deviceId";
 import StreamingPopup from "../components/StreamingPopup";
 import { useAnalysisStore } from "../store/analysisStore";
@@ -89,6 +94,8 @@ const Result2 = () => {
   const navigate = useNavigate();
   const abortRef = useRef(null);
   const resultRef = useRef(null);
+  // 깨진 이미지 onError 폴백 1회 가드 (무한 루프 방지)
+  const imageFallbackTriedRef = useRef(false);
   const { showRewardedInterstitialAd } = useAdMob();
 
   const stopStreaming = () => {
@@ -122,6 +129,17 @@ const Result2 = () => {
 
   const handleBack = () => {
     navigate(-1);
+  };
+
+  // 깨진 이미지(예: 폐기된 Supabase 버킷 URL) → 대표 이미지로 폴백, 실패 시 아이콘(🍽️)
+  const handleImageError = async () => {
+    if (imageFallbackTriedRef.current) {
+      setFoodImage(null);
+      return;
+    }
+    imageFallbackTriedRef.current = true;
+    const rep = foodName ? await getRepresentativeImage(foodName) : null;
+    setFoodImage(rep || null);
   };
 
   // ============================================
@@ -305,14 +323,54 @@ const Result2 = () => {
       const stateFoodName = location.state.foodName;
       if (stateFoodName) setFoodName(stateFoodName);
 
+      // ============================================
+      // 표시 이미지 해상도 결정
+      //  1) 신선한 인메모리 사진(foodImage File / imageBase64 / data:·blob: imageUrl)
+      //  2) getLocalFoodImage(analysisId)
+      //  3) 원격 imageUrl (onError 시 대표 이미지로 폴백)
+      //  4) getRepresentativeImage(foodName)
+      // ============================================
+      imageFallbackTriedRef.current = false;
       let blobUrl = null;
+      const stateImageUrl = location.state.imageUrl;
+      const stateAnalysisId = location.state.analysisId;
+      const isFreshUrl =
+        typeof stateImageUrl === "string" &&
+        (stateImageUrl.startsWith("data:") ||
+          stateImageUrl.startsWith("blob:"));
+
       if (location.state.foodImage) {
+        // 1) 방금 선택/촬영한 File
         blobUrl = URL.createObjectURL(location.state.foodImage);
         setFoodImage(blobUrl);
-      } else if (location.state.imageUrl) {
-        setFoodImage(location.state.imageUrl);
       } else if (location.state.imageBase64) {
+        // 1) 인메모리 base64
         setFoodImage(`data:image/jpeg;base64,${location.state.imageBase64}`);
+      } else if (isFreshUrl) {
+        // 1) data:/blob: URL
+        setFoodImage(stateImageUrl);
+      } else {
+        // 2)~4) 비동기 해상도
+        setFoodImage(null);
+        (async () => {
+          if (stateAnalysisId) {
+            const local = await getLocalFoodImage(stateAnalysisId);
+            if (local) {
+              setFoodImage(local);
+              return;
+            }
+          }
+          if (typeof stateImageUrl === "string" && stateImageUrl) {
+            // 원격 URL 우선 시도 (실패 시 onError → 대표 이미지)
+            setFoodImage(stateImageUrl);
+            return;
+          }
+          const repTarget = location.state.foodName;
+          if (repTarget) {
+            const rep = await getRepresentativeImage(repTarget);
+            if (rep) setFoodImage(rep);
+          }
+        })();
       }
 
       const shouldUseStreaming = location.state.useStreaming !== false;
@@ -473,6 +531,7 @@ const Result2 = () => {
                   src={foodImage}
                   alt={foodName}
                   className="w-full h-full object-cover"
+                  onError={handleImageError}
                 />
               ) : (
                 <span>🍽️</span>

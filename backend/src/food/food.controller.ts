@@ -168,6 +168,15 @@ export class FoodController {
     );
   }
 
+  // 🆕 음식 대표 이미지 URL 조회 (food_rules → 캐시 → Wikipedia → YouTube)
+  @Get("representative-image")
+  async getRepresentativeImage(
+    @Query("foodName") foodName: string,
+  ): Promise<{ imageUrl: string | null }> {
+    const imageUrl = await this.foodService.getRepresentativeImage(foodName);
+    return { imageUrl };
+  }
+
   @Get(":id")
   async getFoodAnalysis(@Param("id") id: string) {
     return this.foodCacheService.getFoodAnalysis(id);

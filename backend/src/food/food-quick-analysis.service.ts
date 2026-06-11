@@ -71,7 +71,6 @@ export class FoodQuickAnalysisService {
         }
       }
 
-      const supabase = this.supabaseService.getClient();
       const medicines = await this.supabaseService.getUserMedicines(userId);
 
       const medicineNames = (medicines || []).map((m: any) => m.name);
@@ -139,47 +138,9 @@ export class FoodQuickAnalysisService {
           analysisMode: "quick",
         });
 
-        let ruleBasedImageUrl = foodRule.imageUrl || null;
-        
-        // 이미지 처리 백그라운드 비동기화 (Non-blocking)
-        const processImageBackground = async () => {
-          try {
-            let imgUrl = await this.supabaseService.findExistingFoodImage(normalizedFoodName);
-            if (!imgUrl) {
-              console.log("[규칙 기반] YouTube 이미지 검색 백그라운드 시작:", normalizedFoodName);
-              const ytResult = await this.imageService.searchYoutubeContent(
-                `${normalizedFoodName} 레시피`,
-              );
-              if (ytResult?.imageUrl) {
-                imgUrl = await this.imageService.processAndUploadImage(
-                  ytResult.imageUrl,
-                  `rule_${Date.now()}`,
-                );
-                console.log("[규칙 기반] YouTube 이미지 업로드 완료:", imgUrl);
-                // 규칙 테이블 및 분석 이력에 이미지 주입
-                await supabase
-                  .from("food_rules")
-                  .update({ image_url: imgUrl })
-                  .eq("food_name", normalizedFoodName);
-              }
-            }
-          } catch (imgErr) {
-            console.warn("[규칙 기반] 백그라운드 이미지 처리 실패:", imgErr.message);
-          }
-        };
-
-        // 기존 이미지가 있는지만 빠르게 동기 조회하고, 없으면 백그라운드로 탐색 넘김
-        try {
-          if (!ruleBasedImageUrl) {
-            ruleBasedImageUrl = await this.supabaseService.findExistingFoodImage(normalizedFoodName);
-          }
-          if (!ruleBasedImageUrl) {
-            // 백그라운드 비동기 실행 (대기 없음)
-            processImageBackground();
-          }
-        } catch (imgErr) {
-          console.warn("[규칙 기반] 빠른 이미지 조회 실패:", imgErr.message);
-        }
+        // 서버에 이미지를 저장/재활용하지 않음.
+        // 프런트엔드가 대표 이미지 리졸버(GET /food/representative-image)로 온디맨드 표시.
+        const ruleBasedImageUrl = null;
 
         const toArray = (str: string | string[]): string[] => {
           if (Array.isArray(str)) return str;
@@ -409,17 +370,8 @@ export class FoodQuickAnalysisService {
           cachedResult.detailed_analysis,
         );
 
-        let cachedImageUrl = null;
-        try {
-          cachedImageUrl = await this.supabaseService.findExistingFoodImage(
-            cachedResult.food_name,
-          );
-          if (cachedImageUrl) {
-            console.log("[Cache] 기존 이미지 재활용:", cachedImageUrl);
-          }
-        } catch (imgErr) {
-          console.warn("[Cache] 이미지 조회 실패:", imgErr.message);
-        }
+        // 서버에 사용자 이미지를 저장/재활용하지 않음. 프런트가 대표 이미지로 표시.
+        const cachedImageUrl = null;
 
         const responseData = {
           id: result[0].id,
@@ -465,25 +417,11 @@ export class FoodQuickAnalysisService {
             })
         : Promise.resolve([]);
 
-      const imagePromise = this.supabaseService.findExistingFoodImage(normalizedFoodName)
-        .then(async (existingImg) => {
-          if (existingImg) {
-            console.log("[SimpleAnalyze] 기존 이미지 활용:", existingImg);
-            return existingImg;
-          }
-          // 기존 이미지가 없을 때 Wikipedia API에서 다이렉트 썸네일 획득
-          return this.imageService.searchWikipediaImage(normalizedFoodName);
-        })
-        .catch((imgErr) => {
-          console.warn("[SimpleAnalyze] 이미지 조회 실패:", imgErr.message);
-          return null;
-        });
+      // 서버에 이미지를 저장/재활용하지 않음. 프런트가 대표 이미지로 온디맨드 표시.
+      const imageUrl = null;
 
-      console.log("[SimpleAnalyze] 1단계 병렬 처리 시작: 질병정보 조회 + 이미지 검색");
-      const [diseaseEnhancedInfo, imageUrl] = await Promise.all([
-        diseasePromise,
-        imagePromise
-      ]);
+      console.log("[SimpleAnalyze] 1단계 처리 시작: 질병정보 조회");
+      const diseaseEnhancedInfo = await diseasePromise;
 
       // 🆕 2단계: 획득한 질병 정보 및 이미지를 주입하여 AI 최종 빠른 분석 수행
       console.log("[SimpleAnalyze] 2단계 AI 분석 시작...");
@@ -581,17 +519,7 @@ export class FoodQuickAnalysisService {
 
       if (image) {
         try {
-          const fileExtension = image.originalname.split(".").pop() || "jpg";
-          const safeFileName = `${Date.now()}-${Math.random()
-            .toString(36)
-            .substring(7)}.${fileExtension}`;
-          const uploadResult = await this.supabaseService.uploadImage(
-            image.buffer,
-            safeFileName,
-          );
-          imageUrl = uploadResult.publicUrl;
-          console.log("[simpleAnalyze] 이미지 업로드 성공:", imageUrl);
-
+          // 서버에 이미지를 저장하지 않음 (imageUrl=null). 이미지는 기기 로컬에 보관.
           const imageBase64 = image.buffer.toString("base64");
           const geminiClient = await this.getGeminiClient();
           const visionResult =
@@ -635,7 +563,6 @@ export class FoodQuickAnalysisService {
           userId = newUser.id;
         }
       }
-      const supabase = this.supabaseService.getClient();
       const medicines = await this.supabaseService.getUserMedicines(userId);
 
       const medicineNames = (medicines || []).map((m: any) => m.name);

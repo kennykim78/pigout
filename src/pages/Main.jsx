@@ -20,6 +20,7 @@ import {
 import { useMedicineStore } from "../store/medicineStore";
 import { useAnalysisStore } from "../store/analysisStore";
 import { getUserProfile } from "../utils/deviceId";
+import { saveLocalFoodImage } from "../services/localFoodImages";
 import checkyakCamera from "../assets/images/checkyak_camera.svg";
 
 const Main = () => {
@@ -485,7 +486,24 @@ const Main = () => {
         setAlertMsg("분석 데이터가 완전하지 않습니다. 다시 시도해주세요.");
         return;
       }
-      
+
+      // 이미지 기반 분석에 한해, 사용자가 촬영/선택한 사진을 analysisId 기준으로 기기에 로컬 저장.
+      // (텍스트/음성 검색은 사진이 없으므로 건너뜀) 저장 실패가 화면 이동을 막지 않도록 try/catch 가드.
+      if (
+        isImageAnalysis &&
+        navigationData.analysisId &&
+        navigationData.imageBase64
+      ) {
+        try {
+          await saveLocalFoodImage(
+            navigationData.analysisId,
+            navigationData.imageBase64,
+          );
+        } catch (e) {
+          console.warn("[Main] 로컬 음식 사진 저장 실패(무시):", e);
+        }
+      }
+
       // AI 분석 완료 후 결과 페이지 진입 바로 직전에 3회당 1회 전면 광고 노출
       await checkAndTriggerQuickAd();
 

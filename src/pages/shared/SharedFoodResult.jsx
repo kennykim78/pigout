@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
-import { getFoodAnalysis } from "../../services/api";
+import { getFoodAnalysis, getRepresentativeImage } from "../../services/api";
 
 // 🆕 Result2와 동일한 컴포넌트들을 import하기 위해 필요 시 별도 분리 필요
 // 여기서는 간소화된 버전으로 핵심 정보만 표시
@@ -12,6 +12,10 @@ const SharedFoodResult = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // 표시할 음식 이미지 src (없으면 🍽️ 아이콘)
+  const [displayImageSrc, setDisplayImageSrc] = useState(null);
+  // 깨진 이미지 onError 폴백 1회 가드 (무한 루프 방지)
+  const imageFallbackTriedRef = useRef(false);
   const containerRef = useRef(null);
 
   useEffect(() => {
@@ -32,6 +36,49 @@ const SharedFoodResult = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  // ============================================
+  // 공유 화면 표시 이미지 해상도 결정
+  //  - 이 기기에는 로컬 사진/analysisId 가 없음 → 1·2단계(인메모리/로컬) 건너뜀
+  //  - 데이터의 원격 imageUrl 우선 시도 (onError 시 대표 이미지로 폴백)
+  //  - imageUrl 없으면 곧장 대표 이미지(foodName)
+  // ============================================
+  useEffect(() => {
+    if (!data) return;
+    let cancelled = false;
+    imageFallbackTriedRef.current = false;
+
+    const resolve = async () => {
+      if (typeof data.imageUrl === "string" && data.imageUrl) {
+        if (!cancelled) setDisplayImageSrc(data.imageUrl);
+        return;
+      }
+      if (data.foodName) {
+        const rep = await getRepresentativeImage(data.foodName);
+        if (!cancelled) setDisplayImageSrc(rep || null);
+        return;
+      }
+      if (!cancelled) setDisplayImageSrc(null);
+    };
+
+    resolve();
+    return () => {
+      cancelled = true;
+    };
+  }, [data]);
+
+  // 깨진 이미지(예: 폐기된 Supabase 버킷 URL) → 대표 이미지로 폴백, 실패 시 아이콘(🍽️)
+  const handleImageError = async () => {
+    if (imageFallbackTriedRef.current) {
+      setDisplayImageSrc(null);
+      return;
+    }
+    imageFallbackTriedRef.current = true;
+    const rep = data?.foodName
+      ? await getRepresentativeImage(data.foodName)
+      : null;
+    setDisplayImageSrc(rep || null);
   };
 
   if (loading) {
@@ -57,7 +104,7 @@ const SharedFoodResult = () => {
     );
   }
 
-  const { foodName, score, detailedAnalysis, imageUrl } = data;
+  const { foodName, score, detailedAnalysis } = data;
   const analysis = detailedAnalysis || data;
 
   // 영양소 데이터 추출
@@ -77,11 +124,12 @@ const SharedFoodResult = () => {
           <span className="text-[13px] font-bold text-primary">먹어도돼지 분석결과</span>
         </div>
         <div className="w-[100px] h-[100px] rounded-full overflow-hidden bg-white shadow-sm border-2 border-white mb-4 flex items-center justify-center text-4xl">
-          {imageUrl ? (
+          {displayImageSrc ? (
             <img
-              src={imageUrl}
+              src={displayImageSrc}
               alt={foodName}
               className="w-full h-full object-cover"
+              onError={handleImageError}
             />
           ) : (
             <span>🍽️</span>

@@ -4,6 +4,13 @@ import html2canvas from "html2canvas";
 import ShareModal from "../components/ShareModal";
 import { useAdMob } from "../hooks/useAdMob";
 import { shareAnalysisResult, saveAnalysisResult } from "../utils/shareHelper";
+import { getLocalFoodImage } from "../services/localFoodImages";
+import { getRepresentativeImage } from "../services/api";
+
+// data: / blob: URL 은 즉시 표시 가능한 "신선한 인메모리" 이미지로 간주
+const isFreshUrl = (url) =>
+  typeof url === "string" &&
+  (url.startsWith("data:") || url.startsWith("blob:"));
 
 const FoodQuickResult = () => {
   const location = useLocation();
@@ -30,6 +37,78 @@ const FoodQuickResult = () => {
     category,
     useStreaming,
   } = viewState || {};
+
+  // 표시할 음식 이미지 src (없으면 null → restaurant 아이콘)
+  const [displayImageSrc, setDisplayImageSrc] = useState(null);
+  // 깨진 이미지 onError 폴백이 무한 루프 돌지 않도록 1회 가드
+  const repFallbackTriedRef = useRef(false);
+
+  // ============================================
+  // 표시 이미지 해상도 결정 (비동기: local/representative 가 async)
+  //  1) 신선한 인메모리 사진(imageBase64 또는 data:/blob: imageUrl)
+  //  2) getLocalFoodImage(analysisId)
+  //  3) getRepresentativeImage(foodName)
+  //  4) null → restaurant 아이콘
+  // ============================================
+  useEffect(() => {
+    let cancelled = false;
+    repFallbackTriedRef.current = false;
+
+    const resolve = async () => {
+      // 1) 신선한 인메모리 사진
+      if (imageBase64) {
+        if (!cancelled) setDisplayImageSrc(`data:image/jpeg;base64,${imageBase64}`);
+        return;
+      }
+      if (isFreshUrl(imageUrl)) {
+        if (!cancelled) setDisplayImageSrc(imageUrl);
+        return;
+      }
+
+      // 2) 기기 로컬 저장 사진 (analysisId 키)
+      if (analysisId) {
+        const local = await getLocalFoodImage(analysisId);
+        if (cancelled) return;
+        if (local) {
+          setDisplayImageSrc(local);
+          return;
+        }
+      }
+
+      // 기존 imageUrl(원격) 이 있으면 우선 시도 (onError 시 대표 이미지로 폴백)
+      if (typeof imageUrl === "string" && imageUrl) {
+        if (!cancelled) setDisplayImageSrc(imageUrl);
+        return;
+      }
+
+      // 3) 대표 이미지
+      if (foodName) {
+        const rep = await getRepresentativeImage(foodName);
+        if (cancelled) return;
+        setDisplayImageSrc(rep || null);
+        return;
+      }
+
+      // 4) 없음
+      if (!cancelled) setDisplayImageSrc(null);
+    };
+
+    resolve();
+    return () => {
+      cancelled = true;
+    };
+  }, [imageBase64, imageUrl, analysisId, foodName]);
+
+  // 깨진 이미지(예: 폐기된 Supabase 버킷 URL) → 대표 이미지로 폴백, 실패 시 아이콘
+  const handleImageError = async () => {
+    if (repFallbackTriedRef.current) {
+      setDisplayImageSrc(null);
+      return;
+    }
+    repFallbackTriedRef.current = true;
+    const rep = foodName ? await getRepresentativeImage(foodName) : null;
+    setDisplayImageSrc(rep || null);
+  };
 
   const [isSharing, setIsSharing] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -184,12 +263,13 @@ const FoodQuickResult = () => {
         {/* Header Section: Food Profile */}
         <section className="flex flex-col items-center gap-4">
           <div className="relative w-32 h-32 rounded-full overflow-hidden shadow-lg bg-surface-container-lowest border-4 border-surface-container-lowest">
-            {imageUrl || imageBase64 ? (
+            {displayImageSrc ? (
               <img
-                src={imageUrl || `data:image/jpeg;base64,${imageBase64}`}
+                src={displayImageSrc}
                 alt={foodName}
                 className="w-full h-full object-cover"
                 crossOrigin="anonymous"
+                onError={handleImageError}
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-surface-variant">

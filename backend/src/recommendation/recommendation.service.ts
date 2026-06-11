@@ -408,14 +408,9 @@ JSON만 출력하세요.
         this.logger.log(`[Youtube] Found: ${ytResult.link}`);
         const videoId = extractVideoId(ytResult.link);
 
-        // 썸네일을 우리 Supabase Storage에 최적화하여 업로드
-        const optimizedImageUrl = await this.imageService.processAndUploadImage(
-          ytResult.imageUrl,
-          `${type}_yt_${Date.now()}`,
-        );
-
+        // 서버 저장 없이 YouTube 썸네일 다이렉트 CDN URL을 그대로 사용
         return {
-          imageUrl: optimizedImageUrl || ytResult.imageUrl,
+          imageUrl: ytResult.imageUrl,
           link: ytResult.link,
           videoId: videoId,
         };
@@ -453,19 +448,10 @@ JSON만 출력하세요.
       if (realUrl) {
         this.logger.log(`[Remedy] Found article: ${realUrl}`);
 
-        // 2. 해당 URL에서 OG 이미지 추출
+        // 2. 해당 URL에서 OG 이미지 추출 (서버 저장 없이 다이렉트 URL 사용)
         const ogImageUrl = await this.imageService.fetchOgImage(realUrl);
-
-        let imageUrl = "";
-        if (ogImageUrl) {
-          // 이미지 최적화 후 업로드
-          imageUrl =
-            (await this.imageService.processAndUploadImage(
-              ogImageUrl,
-              `remedy_og_${Date.now()}`,
-            )) || "";
-          this.logger.log(`[Remedy] OG Image: ${imageUrl || "none"}`);
-        }
+        const imageUrl = ogImageUrl || "";
+        this.logger.log(`[Remedy] OG Image: ${imageUrl || "none"}`);
 
         return {
           imageUrl,

@@ -173,55 +173,6 @@ export class SupabaseService {
     return data;
   }
 
-  /**
-   * 동일한 음식 이름의 이미지를 찾음 (최신순)
-   */
-  async findExistingFoodImage(foodName: string): Promise<string | null> {
-    try {
-      const { data, error } = await this.supabase
-        .from("food_analysis")
-        .select("image_url")
-        .eq("food_name", foodName)
-        .not("image_url", "is", null) // 이미지 있는 것만
-        .order("created_at", { ascending: false }) // 최신순
-        .limit(1)
-        .single();
-
-      if (error || !data) return null;
-      return data.image_url;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  // 이미지 업로드
-  async uploadImage(
-    file: Buffer,
-    fileName: string,
-    bucketName: string = "food-images",
-  ) {
-    const { data, error } = await this.supabase.storage
-      .from(bucketName)
-      .upload(fileName, file, {
-        contentType: "image/jpeg",
-        upsert: false,
-      });
-
-    if (error) {
-      console.error("Supabase upload error:", error);
-      throw new HttpException(
-        `이미지 업로드 실패: ${error.message}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-
-    const {
-      data: { publicUrl },
-    } = this.supabase.storage.from(bucketName).getPublicUrl(fileName);
-
-    return { path: data.path, publicUrl };
-  }
-
   // ================================================================
   // 캐시 관련 메서드
   // ================================================================
@@ -983,6 +934,72 @@ export class SupabaseService {
     } catch (error) {
       console.warn(`[FoodRule] ${foodName} 조회 실패:`, error.message);
       return null;
+    }
+  }
+
+  // ================================================================
+  // 음식 대표 이미지 URL 캐시 (food_image_cache)
+  // ================================================================
+
+  /**
+   * 음식 대표 이미지 URL 캐시 조회
+   * @param foodName 음식명 (정규화: trim + toLowerCase)
+   * @returns 캐시된 image_url 또는 null (미스/오류 시)
+   */
+  async getFoodImageCache(foodName: string): Promise<string | null> {
+    try {
+      const normalizedFood = foodName.trim().toLowerCase();
+
+      const { data, error } = await this.supabase
+        .from("food_image_cache")
+        .select("image_url")
+        .eq("food_name", normalizedFood)
+        .maybeSingle();
+
+      if (error || !data) {
+        return null;
+      }
+
+      return data.image_url || null;
+    } catch (error) {
+      console.warn(`[FoodImageCache] 조회 오류:`, (error as Error).message);
+      return null;
+    }
+  }
+
+  /**
+   * 음식 대표 이미지 URL 캐시 저장 (upsert)
+   * @param foodName 음식명 (정규화: trim + toLowerCase)
+   * @param imageUrl 대표 이미지 URL
+   * @param source 데이터 출처 (wikipedia, youtube 등)
+   */
+  async upsertFoodImageCache(
+    foodName: string,
+    imageUrl: string,
+    source: string,
+  ): Promise<void> {
+    try {
+      const normalizedFood = foodName.trim().toLowerCase();
+
+      const { error } = await this.supabase.from("food_image_cache").upsert(
+        [
+          {
+            food_name: normalizedFood,
+            image_url: imageUrl,
+            source: source,
+            updated_at: new Date().toISOString(),
+          },
+        ],
+        {
+          onConflict: "food_name",
+        },
+      );
+
+      if (error) {
+        console.warn(`[FoodImageCache] 저장 실패:`, error.message);
+      }
+    } catch (error) {
+      console.warn(`[FoodImageCache] 저장 오류:`, (error as Error).message);
     }
   }
 

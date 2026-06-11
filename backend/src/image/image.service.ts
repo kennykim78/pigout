@@ -3,7 +3,6 @@ import { ConfigService } from "@nestjs/config";
 import { SupabaseService } from "../supabase/supabase.service";
 import { GeminiClient } from "../ai/utils/gemini.client";
 import axios from "axios";
-import sharp from "sharp";
 
 @Injectable()
 export class ImageService {
@@ -247,90 +246,6 @@ export class ImageService {
       this.logger.error(
         `Image search failed for ${foodName}: ${error.message}`
       );
-      return null;
-    }
-  }
-
-  /**
-   * 이미지 다운로드, 리사이징, 압축 (<50KB), Supabase 업로드
-   * @returns Supabase Public URL
-   */
-  async processAndUploadImage(
-    imageUrl: string,
-    fileName: string
-  ): Promise<string | null> {
-    try {
-      // imageUrl이 상대 경로인 경우 처리 (드문 경우)
-      if (imageUrl.startsWith("/")) {
-        this.logger.warn(`Skipping relative imageUrl: ${imageUrl}`);
-        return null;
-      }
-
-      // 1. Download
-      const response = await axios.get(imageUrl, {
-        responseType: "arraybuffer",
-        timeout: 5000,
-      });
-      const buffer = Buffer.from(response.data, "binary");
-
-      // 2. Refresh & Compress via Sharp
-      // 사용자의 요청대로 600px, 50KB 이하 목표로 압축
-      let quality = 60;
-      let compressedBuffer = await sharp(buffer)
-        .resize({
-          width: 600,
-          height: 400,
-          fit: "cover",
-          position: "center",
-          withoutEnlargement: true,
-        })
-        .webp({ quality })
-        .toBuffer();
-
-      // 용량 체크 및 재압축 (50KB = 51200 bytes)
-      while (compressedBuffer.length > 51200 && quality > 10) {
-        quality -= 10;
-        this.logger.warn(
-          `Image size ${(compressedBuffer.length / 1024).toFixed(
-            1
-          )}KB > 50KB. Retrying with quality ${quality}`
-        );
-        compressedBuffer = await sharp(buffer)
-          .resize({
-            width: 600,
-            height: 400,
-            fit: "cover",
-            position: "center",
-            withoutEnlargement: true,
-          })
-          .webp({ quality })
-          .toBuffer();
-      }
-
-      // 3. Upload to Supabase
-      const path = `daily_images/${fileName}_${Date.now()}.webp`;
-      const client = this.supabaseService.getClient();
-
-      const { data, error } = await client.storage
-        .from("daily_images")
-        .upload(path, compressedBuffer, {
-          contentType: "image/webp",
-          upsert: true,
-        });
-
-      if (error) {
-        this.logger.error(`Supabase upload failed: ${error.message}`);
-        return null;
-      }
-
-      // 4. Get Public URL
-      const { data: publicUrlData } = client.storage
-        .from("daily_images")
-        .getPublicUrl(path);
-
-      return publicUrlData.publicUrl;
-    } catch (error) {
-      this.logger.error(`Image processing failed: ${error.message}`);
       return null;
     }
   }

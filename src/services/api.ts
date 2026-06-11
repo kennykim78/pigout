@@ -258,6 +258,74 @@ export const getFoodAnalysis = async (id: string) => {
   return response.data;
 };
 
+// ============================================
+// 대표 이미지 (representative image) 조회 + 기기 로컬 URL 캐시
+// ============================================
+// foodName 기준으로 백엔드 대표 이미지 URL을 1회 조회하고, 결과를 localStorage 에 캐싱한다.
+// (기기당 음식별 1회만 네트워크 호출 → 캐시 히트 시 네트워크 생략)
+// @capacitor/preferences 미설치이므로 프로젝트 관행대로 localStorage 사용 (예: utils/deviceId.ts).
+const REP_IMAGE_CACHE_PREFIX = "repImg:";
+const REP_IMAGE_CACHE_TTL = 1000 * 60 * 60 * 24 * 30; // 30일
+
+// foodName 키 정규화 (trim + 소문자)
+const normalizeFoodKey = (foodName: string): string =>
+  (foodName || "").trim().toLowerCase();
+
+const readRepImageCache = (key: string): { url: string | null } | undefined => {
+  try {
+    const raw = localStorage.getItem(REP_IMAGE_CACHE_PREFIX + key);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw);
+    // TTL 만료 시 캐시 무시 (재조회)
+    if (
+      typeof parsed?.ts === "number" &&
+      Date.now() - parsed.ts > REP_IMAGE_CACHE_TTL
+    ) {
+      return undefined;
+    }
+    return { url: typeof parsed?.url === "string" ? parsed.url : null };
+  } catch {
+    return undefined;
+  }
+};
+
+const writeRepImageCache = (key: string, url: string | null): void => {
+  try {
+    localStorage.setItem(
+      REP_IMAGE_CACHE_PREFIX + key,
+      JSON.stringify({ url, ts: Date.now() }),
+    );
+  } catch {
+    // 저장 실패(용량/시크릿 모드 등)는 무시 — 캐시는 best-effort
+  }
+};
+
+// foodName 의 대표 이미지 URL 조회. 없으면 null.
+// 기기 로컬 캐시(localStorage)에 음식별로 한 번만 결과를 저장하여 재호출을 방지한다.
+export const getRepresentativeImage = async (
+  foodName: string,
+): Promise<string | null> => {
+  const key = normalizeFoodKey(foodName);
+  if (!key) return null;
+
+  // 캐시 히트 시 네트워크 호출 생략 (null 결과도 캐싱되어 반복 호출 방지)
+  const cached = readRepImageCache(key);
+  if (cached !== undefined) return cached.url;
+
+  try {
+    const response = await apiClient.get("/food/representative-image", {
+      params: { foodName },
+    });
+    const url =
+      typeof response.data?.imageUrl === "string" ? response.data.imageUrl : null;
+    writeRepImageCache(key, url);
+    return url;
+  } catch (error) {
+    console.warn("[API] getRepresentativeImage 실패:", foodName, error);
+    return null;
+  }
+};
+
 // 최근 내 음식 분석 이력 조회
 export const getMyFoodHistory = async (limit: number = 10) => {
   try {
