@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   deleteUser,
   getUserHistory,
@@ -74,6 +74,8 @@ const HISTORY_COLUMNS = [
 const AdminUserDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const deviceId = location.state?.deviceId;
 
   const [status, setStatus] = useState(null);
   const [statusLoading, setStatusLoading] = useState(true);
@@ -86,7 +88,6 @@ const AdminUserDetail = () => {
 
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState({
-    nickname: "",
     age: "",
     gender: "",
     diseases: "",
@@ -161,7 +162,6 @@ const AdminUserDetail = () => {
         ? status
         : {};
     setEditForm({
-      nickname: profile.nickname ?? "",
       age: profile.age ?? "",
       gender: profile.gender ?? "",
       diseases: Array.isArray(profile.diseases)
@@ -177,7 +177,6 @@ const AdminUserDetail = () => {
     setActionError(null);
     try {
       const payload = {
-        nickname: editForm.nickname || null,
         gender: editForm.gender || null,
       };
       if (editForm.age !== "" && editForm.age !== null) {
@@ -263,7 +262,21 @@ const AdminUserDetail = () => {
         </div>
       </div>
 
-      <p className="mb-6 text-xs text-on-surface-variant">ID: {id}</p>
+      {deviceId ? (
+        <div className="mb-6">
+          <p className="text-xs text-on-surface-variant">
+            기기 ID:{" "}
+            <span className="font-mono font-semibold text-on-surface">
+              {deviceId}
+            </span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-on-surface-variant/70">
+            내부 ID: {id}
+          </p>
+        </div>
+      ) : (
+        <p className="mb-6 text-xs text-on-surface-variant">ID: {id}</p>
+      )}
 
       {actionError && (
         <div className="mb-4 rounded-xl border border-error/30 bg-error-container px-4 py-3 text-sm text-on-error-container">
@@ -337,19 +350,6 @@ const AdminUserDetail = () => {
               사용자 수정
             </h2>
             <div className="space-y-4">
-              <label className="block">
-                <span className="mb-1 block text-sm font-semibold text-on-surface-variant">
-                  닉네임
-                </span>
-                <input
-                  type="text"
-                  value={editForm.nickname}
-                  onChange={(e) =>
-                    setEditForm((f) => ({ ...f, nickname: e.target.value }))
-                  }
-                  className="w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 text-sm text-on-surface outline-none focus:border-secondary"
-                />
-              </label>
               <label className="block">
                 <span className="mb-1 block text-sm font-semibold text-on-surface-variant">
                   나이

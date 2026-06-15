@@ -28,22 +28,19 @@ const formatDate = (value) => {
 
 const COLUMNS = [
   {
-    key: "nickname",
-    label: "닉네임",
-    render: (row) => (
-      <span className="font-semibold text-on-surface">
-        {row.nickname || "(이름 없음)"}
-      </span>
-    ),
-  },
-  {
-    key: "id",
-    label: "ID / 기기",
-    render: (row) => (
-      <span className="block max-w-[220px] truncate text-xs text-on-surface-variant">
-        {row.device_id || row.id || "-"}
-      </span>
-    ),
+    key: "device_id",
+    label: "기기 ID",
+    render: (row) => {
+      const value = row.device_id || row.id || "-";
+      return (
+        <span
+          title={value}
+          className="block max-w-[260px] truncate font-mono text-xs font-semibold text-on-surface"
+        >
+          {value}
+        </span>
+      );
+    },
   },
   {
     key: "diseases",
@@ -59,6 +56,15 @@ const COLUMNS = [
     render: (row) => (
       <span className="whitespace-nowrap text-on-surface-variant">
         {formatDate(row.created_at)}
+      </span>
+    ),
+  },
+  {
+    key: "last_active_at",
+    label: "최근활동",
+    render: (row) => (
+      <span className="whitespace-nowrap text-on-surface-variant">
+        {formatDate(row.last_active_at)}
       </span>
     ),
   },
@@ -118,7 +124,7 @@ const AdminUsers = () => {
 
       <div className="mb-4">
         <SearchBar
-          placeholder="닉네임 / 이메일 / 기기ID 검색..."
+          placeholder="기기 ID 검색..."
           onSearch={handleSearch}
         />
       </div>
@@ -128,7 +134,11 @@ const AdminUsers = () => {
         rows={users}
         loading={loading}
         emptyText="사용자가 없습니다."
-        onRowClick={(row) => navigate(`/admin/users/${row.id}`)}
+        onRowClick={(row) =>
+          navigate(`/admin/users/${row.id}`, {
+            state: { deviceId: row.device_id },
+          })
+        }
       />
 
       <Pagination
