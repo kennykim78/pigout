@@ -1,0 +1,46 @@
+# Cloud Run image for the CheckYak backend (NestJS).
+# Build context = backend/  (matches the existing backend/Dockerfile).
+#   docker build -f backend/Dockerfile.cloudrun -t checkyak-backend ./backend
+#
+# Cloud Run injects PORT=8080 (PORT is a RESERVED env on Cloud Run — do NOT set it).
+# main.ts honors $PORT (parseInt(process.env.PORT || "3001")), so no ENV PORT here.
+# No Docker HEALTHCHECK — Cloud Run uses the startupProbe in service.yaml.
+#
+# sharp note: sharp (^0.34.5) is still listed in package.json but is now unused in
+# src/ (its removal is DEFERRED to post-cutover cleanup). We deliberately do NOT
+# install the native build toolchain (python3/make/g++/vips-dev) and do NOT run
+# `npm rebuild sharp`. On node:20-alpine, npm installs sharp's prebuilt musl
+# binaries, which bundle libvips — so no system `vips` package is required at
+# build or runtime. If a future sharp bump drops alpine prebuilts, add
+# `RUN apk add --no-cache vips` to the runner stage as a fallback.
+
+# ---- Build stage ----
+FROM node:20-alpine AS builder
+WORKDIR /app
+
+# Install all deps (incl. devDependencies) for the TypeScript build.
+COPY package.json package-lock.json* ./
+RUN npm ci --legacy-peer-deps
+
+# Compile TypeScript -> dist/
+COPY tsconfig.json ./
+COPY src ./src
+RUN npm run build
+
+# ---- Runtime stage ----
+FROM node:20-alpine AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+# Production deps only (sharp prebuilt musl binaries; no toolchain, no rebuild).
+COPY package.json package-lock.json* ./
+RUN npm ci --omit=dev --legacy-peer-deps
+
+# Built application.
+COPY --from=builder /app/dist ./dist
+
+# Documentation only — Cloud Run routes to the injected $PORT (8080).
+EXPOSE 8080
+
+CMD ["node", "dist/main.js"]
