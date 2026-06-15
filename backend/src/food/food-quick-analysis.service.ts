@@ -3,6 +3,7 @@ import { SupabaseService } from "../supabase/supabase.service";
 import { UsersService } from "../users/users.service";
 import { ImageService } from "../image/image.service";
 import { FoodCacheService } from "./food-cache.service";
+import { FoodValidationService } from "./food-validation.service";
 
 /**
  * 퀵 분석 서비스 (공공데이터 없이 AI만으로 빠른 분석)
@@ -19,6 +20,7 @@ export class FoodQuickAnalysisService {
     private readonly usersService: UsersService,
     private readonly imageService: ImageService,
     private readonly foodCacheService: FoodCacheService,
+    private readonly foodValidationService: FoodValidationService,
   ) {}
 
   private async getGeminiClient() {
@@ -406,6 +408,16 @@ export class FoodQuickAnalysisService {
 
       console.log("[Cache] 캐시 미스. 새로운 AI 분석 수행...");
 
+      // 🆕 사전 검증 게이트: 비음식·비약품·비건기식이면 400 거부 (fail-open)
+      const gate =
+        await this.foodValidationService.validateFoodTerm(normalizedFoodName);
+      if (!gate.valid) {
+        throw new HttpException(
+          `입력하신 '${foodName}'은(는) 음식·약품·건강기능식품으로 확인되지 않았습니다. 정확한 이름으로 다시 시도해 주세요.`,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
       const geminiClient = await this.getGeminiClient();
 
       // 🆕 1단계: [질병 상세 정보 조회]와 [이미지 썸네일 검색]을 병렬(Promise.all)로 동시 실행
@@ -497,6 +509,9 @@ export class FoodQuickAnalysisService {
       };
     } catch (error) {
       console.error("simpleAnalyzeFoodByText 오류:", error);
+      if (error instanceof HttpException) {
+        throw error;
+      }
       throw new HttpException(
         error.message || "빠른 음식 분석 중 오류가 발생했습니다.",
         HttpStatus.INTERNAL_SERVER_ERROR,

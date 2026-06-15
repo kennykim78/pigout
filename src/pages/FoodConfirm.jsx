@@ -51,7 +51,11 @@ const FoodConfirm = () => {
       navigate("/food/quick-result", { state: navigationData });
     } catch (error) {
       console.error(error);
-      setAlertMsg("분석에 실패했습니다.");
+      const msg =
+        error?.response?.data?.message ||
+        error?.message ||
+        "분석에 실패했습니다.";
+      setAlertMsg(msg);
     } finally {
       setIsLoading(false);
     }

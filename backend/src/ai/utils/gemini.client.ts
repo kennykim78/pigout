@@ -4085,4 +4085,80 @@ ${interactions.substring(0, 500)}
       };
     }
   }
+
+  /**
+   * 사전 검증 게이트 (flash-lite 전용).
+   * 입력어가 실존하는 음식/음료/식재료/약품/건강기능식품인지 관대하게 판정한다.
+   * 이중 안전망: 파싱 실패/필드 누락 시 fail-open(valid)로 반환(throw 금지).
+   */
+  public async classifyTerm(
+    term: string,
+  ): Promise<{
+    valid: boolean;
+    category: "food" | "medicine" | "health_food" | "invalid";
+    reason?: string;
+  }> {
+    this.activeFeature = "food.validate_term";
+
+    const prompt = `당신은 입력어 분류기입니다. 아래 "입력어"가 실존하는 음식/음료/식재료/약품(일반/전문 의약품)/건강기능식품 중 하나인지 판정하세요.
+관대하게 판정: 지역명·외국어·브랜드·신조어라도 실제 먹거나 복용하는 것일 가능성이 있으면 valid.
+명백한 비음식(사물·인물·장소·동작·무의미 문자열)만 invalid.
+입력어: "${term}"
+JSON만 반환:
+{"valid": true|false, "category": "food"|"medicine"|"health_food"|"invalid", "reason": "한 줄 사유"}`;
+
+    try {
+      let rawText: string;
+      try {
+        const result = await this.liteModel.generateContent({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0,
+            maxOutputTokens: 128,
+          },
+        });
+        const response = await result.response;
+        this.recordUsage("gemini-2.5-flash-lite", response);
+        rawText = response.text();
+      } catch (sdkError) {
+        console.log("classifyTerm SDK 오류, REST API로 재시도...");
+        rawText = await this.callWithRestApi(
+          "gemini-2.5-flash-lite",
+          [{ text: prompt }],
+          undefined,
+          15000,
+          {
+            responseMimeType: "application/json",
+            maxOutputTokens: 128,
+          },
+        );
+      }
+
+      const parsed = this.extractJsonObject(rawText);
+
+      // 필드 누락 시 fail-open
+      if (
+        !parsed ||
+        typeof parsed.valid !== "boolean" ||
+        typeof parsed.category !== "string"
+      ) {
+        console.warn("[classifyTerm] 응답 필드 누락, fail-open(valid)");
+        return { valid: true, category: "food" };
+      }
+
+      return {
+        valid: parsed.valid,
+        category: parsed.category,
+        reason: parsed.reason,
+      };
+    } catch (error) {
+      // 이중 안전망: 파싱 실패 등 모든 내부 오류 시 fail-open (throw 금지)
+      console.warn(
+        "[classifyTerm] 분류 실패, fail-open(valid):",
+        (error as Error)?.message,
+      );
+      return { valid: true, category: "food" };
+    }
+  }
 }

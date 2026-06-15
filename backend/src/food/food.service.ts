@@ -5,6 +5,7 @@ import { OpenDataService } from "../opendata/opendata.service";
 import { ExternalApiClient } from "../ai/utils/external-api.client";
 import { UsersService } from "../users/users.service";
 import { ImageService } from "../image/image.service";
+import { FoodValidationService } from "./food-validation.service";
 
 /**
  * 음식 이름 기반으로 적절한 servingSize를 추론하는 함수
@@ -220,6 +221,7 @@ export class FoodService {
     private readonly externalApiClient: ExternalApiClient,
     private readonly usersService: UsersService,
     private readonly imageService: ImageService,
+    private readonly foodValidationService: FoodValidationService,
   ) {
     // 의약품 검색 캐싱을 위해 SupabaseService 주입
     this.externalApiClient.setSupabaseService(supabaseService);
@@ -661,6 +663,16 @@ export class FoodService {
       console.log("[Cache-Result02] 캐시 미스. 새로운 상세 분석 수행...");
       // ================================================================
 
+      // 🆕 사전 검증 게이트: 비음식·비약품·비건기식이면 400 거부 (fail-open)
+      const gate =
+        await this.foodValidationService.validateFoodTerm(normalizedFoodName);
+      if (!gate.valid) {
+        throw new HttpException(
+          `입력하신 '${foodName}'은(는) 음식·약품·건강기능식품으로 확인되지 않았습니다. 정확한 이름으로 다시 시도해 주세요.`,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
       // 2단계: e약은요 API로 각 약물의 상세 정보 조회 (핵심 API만 사용)
       // - 낱알식별, 허가정보 API 제거 (중복 + API 사용량 절약)
       // - e약은요에 주의사항, 상호작용, 효능 모두 포함됨
@@ -1001,6 +1013,9 @@ export class FoodService {
       };
     } catch (error) {
       console.error("텍스트 분석 오류:", error);
+      if (error instanceof HttpException) {
+        throw error;
+      }
       throw new HttpException(
         error.message || "음식 분석 중 오류가 발생했습니다.",
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -1369,6 +1384,20 @@ export class FoodService {
 
         console.log("=== 스트리밍 분석 캐시로 조기 완료 ===");
         return;
+      }
+
+      // 🆕 사전 검증 게이트: 신규 분석 직전(룰 HIT은 검증된 DB 음식이라 제외).
+      // 스트리밍은 HttpException을 못 던지므로 SSE error 이벤트로 거부 후 종료.
+      if (!foodRule) {
+        const gate =
+          await this.foodValidationService.validateFoodTerm(normalizedFoodName);
+        if (!gate.valid) {
+          sendEvent("error", {
+            message: `입력하신 '${foodName}'은(는) 음식·약품·건강기능식품으로 확인되지 않았습니다. 정확한 이름으로 다시 시도해 주세요.`,
+          });
+          console.log("=== 스트리밍 분석 게이트 거부 종료 ===");
+          return;
+        }
       }
 
       sendEvent("stage", {
