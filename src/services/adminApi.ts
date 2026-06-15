@@ -236,4 +236,8 @@ export const clearAllFoodAnalysis = async () => {
   return response.data;
 };
 
+// ==================== 캐시 이벤트 통계 (GAP-1) ====================
+export const getCacheEventStats = async (days = 7) =>
+  (await adminClient.get("/cache-stats", { params: { days } })).data;
+
 export default adminClient;

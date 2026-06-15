@@ -29,7 +29,13 @@ const SharedMedicineResult = lazy(
 // 어드민 (웹 전용 — 모바일 UI/네비에서 미링크)
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const RequireAdmin = lazy(() => import("./pages/admin/RequireAdmin"));
-const AdminHome = lazy(() => import("./pages/admin/AdminHome"));
+const AdminLayout = lazy(() => import("./pages/admin/components/AdminLayout"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminUserDetail = lazy(() => import("./pages/admin/AdminUserDetail"));
+const AdminAnalysis = lazy(() => import("./pages/admin/AdminAnalysis"));
+const AdminFoodRules = lazy(() => import("./pages/admin/AdminFoodRules"));
+const AdminCache = lazy(() => import("./pages/admin/AdminCache"));
 
 // 지연 로딩 레이아웃
 const SharedLayoutLazy = lazy(() => import("./layout/SharedLayout"));
@@ -208,14 +214,19 @@ const App = () => {
           }
         >
           <Route
-            index
             element={
               <Suspense fallback={<LoadingFallback />}>
-                <AdminHome />
+                <AdminLayout />
               </Suspense>
             }
-          />
-          {/* Phase 3 어드민 하위 화면이 여기에 추가됩니다. */}
+          >
+            <Route index element={<AdminDashboard />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="users/:id" element={<AdminUserDetail />} />
+            <Route path="analysis" element={<AdminAnalysis />} />
+            <Route path="food-rules" element={<AdminFoodRules />} />
+            <Route path="cache" element={<AdminCache />} />
+          </Route>
         </Route>
 
         {/* 약관 */}
