@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getDashboard } from "../../services/adminApi";
 
 /**
@@ -132,10 +133,32 @@ const AdminDashboard = () => {
         </div>
       </section>
 
-      {/* Phase 4 운영지표 진입 슬롯 (준비 중) */}
+      {/* Phase 4 운영지표 진입 카드 */}
       <section className="mt-8">
-        <div className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low px-4 py-6 text-center text-sm text-on-surface-variant">
-          운영 지표(AI 토큰·비용, 광고 노출·수익)는 준비 중입니다.
+        <h2 className="mb-3 text-lg font-bold text-on-surface">운영 지표</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Link
+            to="/admin/metrics/tokens"
+            className="group rounded-xl border border-outline-variant bg-surface-container-lowest p-5 transition-colors hover:bg-surface-container-high"
+          >
+            <p className="mb-1 text-base font-bold text-secondary group-hover:underline">
+              AI 토큰·비용
+            </p>
+            <p className="text-sm text-on-surface-variant">
+              일·모델·기능별 토큰 사용량과 예상 비용(USD)을 집계합니다.
+            </p>
+          </Link>
+          <Link
+            to="/admin/metrics/ads"
+            className="group rounded-xl border border-outline-variant bg-surface-container-lowest p-5 transition-colors hover:bg-surface-container-high"
+          >
+            <p className="mb-1 text-base font-bold text-secondary group-hover:underline">
+              광고 노출
+            </p>
+            <p className="text-sm text-on-surface-variant">
+              일자별 광고 노출량을 집계합니다(네이티브 앱 기준).
+            </p>
+          </Link>
         </div>
       </section>
     </div>

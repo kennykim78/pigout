@@ -36,6 +36,10 @@ const AdminUserDetail = lazy(() => import("./pages/admin/AdminUserDetail"));
 const AdminAnalysis = lazy(() => import("./pages/admin/AdminAnalysis"));
 const AdminFoodRules = lazy(() => import("./pages/admin/AdminFoodRules"));
 const AdminCache = lazy(() => import("./pages/admin/AdminCache"));
+const AdminMetricsTokens = lazy(
+  () => import("./pages/admin/AdminMetricsTokens"),
+);
+const AdminMetricsAds = lazy(() => import("./pages/admin/AdminMetricsAds"));
 
 // 지연 로딩 레이아웃
 const SharedLayoutLazy = lazy(() => import("./layout/SharedLayout"));
@@ -226,6 +230,8 @@ const App = () => {
             <Route path="analysis" element={<AdminAnalysis />} />
             <Route path="food-rules" element={<AdminFoodRules />} />
             <Route path="cache" element={<AdminCache />} />
+            <Route path="metrics/tokens" element={<AdminMetricsTokens />} />
+            <Route path="metrics/ads" element={<AdminMetricsAds />} />
           </Route>
         </Route>
 

@@ -240,4 +240,24 @@ export const clearAllFoodAnalysis = async () => {
 export const getCacheEventStats = async (days = 7) =>
   (await adminClient.get("/cache-stats", { params: { days } })).data;
 
+// ==================== 운영지표 (Phase 4) ====================
+// AI 토큰/비용 집계 — 일/모델/기능별 그룹 + 기간 합계
+export const getAiUsage = async (params: {
+  from?: string;
+  to?: string;
+  groupBy?: "day" | "model" | "feature";
+}) => {
+  const response = await adminClient.get("/metrics/ai-usage", { params });
+  return response.data;
+};
+
+// 광고 노출량 — 일자별 카운트(+ad_type 분리)
+export const getAdImpressions = async (params: {
+  from?: string;
+  to?: string;
+}) => {
+  const response = await adminClient.get("/metrics/ad-impressions", { params });
+  return response.data;
+};
+
 export default adminClient;

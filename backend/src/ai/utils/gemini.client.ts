@@ -1,8 +1,15 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import axios from "axios";
+import { recordGeminiUsage } from "./ai-usage-logger";
 
 interface GenerateContentCandidatePartText {
   text?: string;
+}
+
+interface GeminiUsageMetadata {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  totalTokenCount?: number;
 }
 
 interface GenerateContentResponse {
@@ -11,6 +18,7 @@ interface GenerateContentResponse {
       parts?: GenerateContentCandidatePartText[];
     };
   }>;
+  usageMetadata?: GeminiUsageMetadata;
 }
 
 export class GeminiClient {
@@ -23,6 +31,9 @@ export class GeminiClient {
   private useBackupKey: boolean = false;
   private lastRequestTime: number = 0;
   private minRequestInterval: number = 1000; // 최소 1초 간격
+  // 현재 실행 중인 분석 메서드의 기능 태그 (사용량 로깅용).
+  // 각 public 분석 메서드 시작 시점에 설정한다. analytics-grade(동시성 caveat 허용).
+  private activeFeature: string = "unknown";
 
   constructor(apiKey: string) {
     this.genAI = new GoogleGenerativeAI(apiKey);
@@ -62,6 +73,31 @@ export class GeminiClient {
     }
 
     this.lastRequestTime = Date.now();
+  }
+
+  /**
+   * Gemini 응답의 usageMetadata를 읽어 토큰 사용량을 기록한다.
+   *
+   * CRITICAL: 절대 throw하지 않는다. 기록기는 fire-and-forget이며,
+   * 어떤 오류도 분석 경로로 전파되어선 안 된다.
+   */
+  private recordUsage(model: string, response: any): void {
+    try {
+      const usage: GeminiUsageMetadata | undefined = response?.usageMetadata;
+      if (!usage) return;
+      recordGeminiUsage({
+        model,
+        feature: this.activeFeature,
+        promptTokens: usage.promptTokenCount,
+        candidatesTokens: usage.candidatesTokenCount,
+        totalTokens: usage.totalTokenCount,
+      });
+    } catch (err) {
+      console.warn(
+        "[Gemini] recordUsage 무시된 예외:",
+        (err as Error)?.message,
+      );
+    }
   }
 
   private getBaseUrl(): string {
@@ -138,6 +174,8 @@ export class GeminiClient {
     };
     const resp = await axios.post(url, body, { timeout: timeoutMs });
     const data: GenerateContentResponse = resp.data;
+    // REST 경로 토큰 사용량 기록 (fire-and-forget, non-throwing)
+    this.recordUsage(model, data);
     const text =
       data.candidates?.[0]?.content?.parts
         ?.map((p) => p.text)
@@ -292,6 +330,7 @@ export class GeminiClient {
     try {
       const result = await this.textModel.generateContent(prompt);
       const response = await result.response;
+      this.recordUsage("gemini-2.5-flash", response);
       return response.text();
     } catch (error) {
       // Fallback to REST API if SDK fails (using existing logic pattern)
@@ -309,6 +348,7 @@ export class GeminiClient {
     message: string;
     reason?: string;
   }> {
+    this.activeFeature = "medicine.quick_compat";
     const currentList = currentMedicineNames.filter(Boolean).join(", ");
     const newList = newMedicineNames.filter(Boolean).join(", ");
 
@@ -365,6 +405,7 @@ JSON 형식으로만 응답:
     confidence: number;
     rejectReason?: string;
   }> {
+    this.activeFeature = "food.image";
     let lastError: any;
 
     for (let attempt = 0; attempt <= retries; attempt++) {
@@ -410,6 +451,7 @@ JSON 형식으로만 응답:
             },
           ]);
           const response = await result.response;
+          this.recordUsage("gemini-2.5-flash", response);
           rawText = response.text();
         } catch (sdkError) {
           console.log(
@@ -478,6 +520,7 @@ JSON 형식으로만 응답:
     rawText?: string; // OCR로 인식된 전체 텍스트
     message?: string;
   }> {
+    this.activeFeature = "medicine.image";
     let lastError: any;
 
     for (let attempt = 0; attempt <= retries; attempt++) {
@@ -544,6 +587,7 @@ JSON 형식으로만 응답:
             },
           ]);
           const response = await result.response;
+          this.recordUsage("gemini-2.5-flash", response);
           rawText = response.text();
         } catch (sdkError) {
           console.log(
@@ -592,6 +636,7 @@ JSON 형식으로만 응답:
   }
 
   async extractFoodNameFromText(textInput: string): Promise<string> {
+    this.activeFeature = "food.text_extract";
     try {
       const prompt = `당신은 음식명 추출 전문가입니다.
 사용자가 입력한 텍스트에서 음식명을 추출하세요.
@@ -609,6 +654,7 @@ JSON 형식으로만 응답:
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -647,6 +693,7 @@ JSON 형식으로만 응답:
       vitaminK?: boolean;
     };
   }> {
+    this.activeFeature = "food.suitability";
     const maxRetries = 2;
     let lastError: any;
 
@@ -755,6 +802,7 @@ JSON 형식으로만 응답:
             },
           });
           const response = await result.response;
+          this.recordUsage("gemini-2.5-flash", response);
           rawText = response.text();
         } catch (sdkError) {
           console.log(
@@ -849,6 +897,7 @@ JSON 형식으로만 응답:
     suitabilityScore: number;
     briefSummary: string;
   }> {
+    this.activeFeature = "food.quick";
     const maxRetries = 2;
     let lastError: any;
 
@@ -949,6 +998,7 @@ JSON 형식:
             },
           });
           const response = await result.response;
+          this.recordUsage("gemini-2.5-flash-lite", response);
           rawText = response.text();
         } catch (sdkError) {
           console.log(
@@ -1018,6 +1068,7 @@ JSON 형식:
     alternatives: Array<{ name: string; reason: string }>;
     summary: string;
   }> {
+    this.activeFeature = "food.detailed";
     try {
       const diseaseList = diseases.join(", ");
       const nutritionInfo = nutritionData
@@ -1090,6 +1141,7 @@ JSON 포맷:
           },
         });
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi(
@@ -1138,6 +1190,7 @@ JSON 포맷:
     cooking_tips: string[];
     nutrition_summary: string;
   }> {
+    this.activeFeature = "food.general_info";
     const nutritionInfo = nutritionData
       ? JSON.stringify(nutritionData)
       : "정보 없음";
@@ -1168,6 +1221,7 @@ JSON 포맷:
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -1193,11 +1247,13 @@ JSON 포맷:
    * 의학적 분석 수행 (RAG 기반 프롬프트)
    */
   async generateMedicalAnalysis(prompt: string): Promise<any> {
+    this.activeFeature = "food.medical_rag";
     try {
       let rawText: string;
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -1364,6 +1420,7 @@ JSON 포맷:
     riskFactorNotes: Record<string, string>;
     referenceData?: any;
   }> {
+    this.activeFeature = "food.components";
     try {
       const diseaseList = diseases.length > 0 ? diseases.join(", ") : "없음";
 
@@ -1417,6 +1474,7 @@ JSON만 반환:
           },
         });
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         return response.text();
       }, 4);
 
@@ -1458,6 +1516,7 @@ JSON만 반환:
     }>;
     summary: string;
   }> {
+    this.activeFeature = "food.drug_interactions";
     try {
       const diseaseList = diseases.length > 0 ? diseases.join(", ") : "없음";
       const profileInfo = userProfile
@@ -1558,6 +1617,7 @@ ${medicinesSummary
         rawText = await this.callWithRetry(async () => {
           const result = await this.proModel.generateContent(prompt);
           const response = await result.response;
+          this.recordUsage("gemini-2.5-flash", response);
           return response.text();
         });
       } catch (sdkError: any) {
@@ -1765,6 +1825,7 @@ JSON 형식으로만 응답:
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -1801,6 +1862,7 @@ JSON 형식으로만 응답:
     userProfile?: { age?: number; gender?: string },
     publicDatasets?: any,
   ) {
+    this.activeFeature = "food.ui_optimized";
     try {
       const diseaseList = diseases.length > 0 ? diseases.join(", ") : "없음";
       const profileInfo = userProfile
@@ -1896,6 +1958,7 @@ ${medicineText}
           },
         });
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi(
@@ -1959,6 +2022,7 @@ ${medicineText}
       summary: string;
     };
   }> {
+    this.activeFeature = "food.final";
     try {
       const diseaseList = diseases.length > 0 ? diseases.join(", ") : "없음";
       const profileInfo = userProfile
@@ -2024,6 +2088,7 @@ JSON 출력:
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -2245,6 +2310,7 @@ JSON 출력:
     };
     summary: string;
   }> {
+    this.activeFeature = "medicine.all_interactions";
     try {
       const drugNames = drugDetails.map((d) => d.name).join(", ");
       const existingDrugNames = Array.from(
@@ -2455,6 +2521,7 @@ ${baselinePrompt}
     productName: string,
     numOfRows: number = 5,
   ): Promise<any[]> {
+    this.activeFeature = "medicine.info";
     try {
       console.log(`[AI] 의약품/건강기능식품 정보 생성: ${productName}`);
 
@@ -2495,6 +2562,7 @@ ${baselinePrompt}
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -2541,6 +2609,7 @@ ${baselinePrompt}
     keyword: string,
     numOfRows: number = 10,
   ): Promise<any[]> {
+    this.activeFeature = "medicine.health_food_info";
     try {
       console.log(`[AI] 건강기능식품 정보 생성: ${keyword}`);
 
@@ -2582,6 +2651,7 @@ ${baselinePrompt}
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -2627,6 +2697,7 @@ ${baselinePrompt}
   async classifyProductType(
     keyword: string,
   ): Promise<"medicine" | "healthFood" | "unknown"> {
+    this.activeFeature = "medicine.classify_type";
     try {
       console.log(`[AI] 제품 유형 분류: ${keyword}`);
 
@@ -2650,6 +2721,7 @@ ${baselinePrompt}
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text().trim().toLowerCase();
       } catch (sdkError) {
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -2683,6 +2755,7 @@ ${baselinePrompt}
    * Unsplash 검색어 생성을 위해 사용 (Gemini Flash 모델 사용)
    */
   async translateText(text: string): Promise<string> {
+    this.activeFeature = "util.translate";
     try {
       const prompt = `Translate the following Korean food name or keyword into English for image search.
       Korean: "${text}"
@@ -2693,6 +2766,7 @@ ${baselinePrompt}
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -2746,6 +2820,7 @@ ${baselinePrompt}
     mainIngredient: string;
     drugClass: string;
   }> {
+    this.activeFeature = "medicine.components";
     try {
       const prompt = `당신은 약학 전문가입니다. 다음 의약품/건강기능식품의 주요 성분(활성성분)을 추출해주세요.
 
@@ -2781,6 +2856,7 @@ ${baselinePrompt}
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -2837,6 +2913,7 @@ ${baselinePrompt}
     components: Array<{ name: string; description: string }>;
     dataCompleteness: "complete" | "partial" | "ai_enhanced";
   }> {
+    this.activeFeature = "medicine.analyze_info";
     try {
       const publicDataStr = publicData
         ? JSON.stringify(publicData)
@@ -2926,6 +3003,7 @@ JSON 형식으로만 응답:
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi("gemini-2.5-flash", [
@@ -2965,6 +3043,7 @@ JSON 형식으로만 응답:
     dosagePerTime: string;
     recommendation: string;
   }> {
+    this.activeFeature = "medicine.schedule";
     try {
       const publicDataStr = publicData
         ? JSON.stringify(publicData)
@@ -3122,6 +3201,7 @@ JSON 형식으로만 응답:
       interactions: string;
     };
   }> {
+    this.activeFeature = "medicine.enhanced_info";
     try {
       console.log(`[AI 약 정보 강화] 시작: ${medicineData.itemName}`);
 
@@ -3275,6 +3355,7 @@ ${interactions.substring(0, 500)}
     complicationRisks: string[];
     generalPrecautions: string[];
   }> {
+    this.activeFeature = "disease.enhanced_info";
     try {
       console.log(`[AI 질병 정보 강화] 시작: ${diseaseName}`);
 
@@ -3404,6 +3485,7 @@ ${interactions.substring(0, 500)}
       };
     };
   }> {
+    this.activeFeature = "medicine.comprehensive";
     try {
       console.log(`[AI 통합 분석] 시작: ${medicineName}`);
       const publicDataStr = publicData
@@ -3527,6 +3609,7 @@ ${interactions.substring(0, 500)}
       reason: string;
     };
   }> {
+    this.activeFeature = "food.personalize";
     try {
       console.log(`[AI 개인화] 시작: ${params.foodName}`);
 
@@ -3943,6 +4026,7 @@ ${interactions.substring(0, 500)}
     description: string;
     recommendation: string;
   }> {
+    this.activeFeature = "food.medicine_pair";
     let patientInfo = "";
     if (userProfile?.age && userProfile?.gender) {
       const genderKo = userProfile.gender === "male" ? "남성" : "여성";
@@ -3970,6 +4054,7 @@ ${interactions.substring(0, 500)}
       try {
         const result = await this.liteModel.generateContent(prompt);
         const response = await result.response;
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkErr) {
         rawText = await this.callWithRestApi(

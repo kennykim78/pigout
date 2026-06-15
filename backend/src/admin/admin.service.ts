@@ -489,4 +489,178 @@ export class AdminService {
   async getCacheEventStats(days: number = 7) {
     return this.supabaseService.getCacheEventStats(days);
   }
+
+  // ==================== 운영 메트릭 (Phase 4) ====================
+
+  /**
+   * from/to 기본 범위 계산 (기본: 최근 7일).
+   * 잘못된 입력은 무시하고 기본값으로 폴백한다.
+   */
+  private resolveRange(
+    from?: string,
+    to?: string,
+  ): { fromISO: string; toISO: string } {
+    const now = new Date();
+    const defaultFrom = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+    const parsedTo = to ? new Date(to) : now;
+    const parsedFrom = from ? new Date(from) : defaultFrom;
+
+    const toISO = isNaN(parsedTo.getTime())
+      ? now.toISOString()
+      : parsedTo.toISOString();
+    const fromISO = isNaN(parsedFrom.getTime())
+      ? defaultFrom.toISOString()
+      : parsedFrom.toISOString();
+
+    return { fromISO, toISO };
+  }
+
+  /**
+   * AI 토큰 사용량/추정 비용 집계.
+   * groupBy: day | model | feature (기본 day)
+   */
+  async getAiUsageMetrics(
+    from?: string,
+    to?: string,
+    groupBy: "day" | "model" | "feature" = "day",
+  ) {
+    const safeGroupBy =
+      groupBy === "model" || groupBy === "feature" ? groupBy : "day";
+    const { fromISO, toISO } = this.resolveRange(from, to);
+
+    const { data, error } = await this.supabase
+      .from("ai_usage_log")
+      .select(
+        "created_at, model, feature, prompt_tokens, candidates_tokens, total_tokens, est_cost_usd",
+      )
+      .gte("created_at", fromISO)
+      .lte("created_at", toISO);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+
+    const rows = data || [];
+
+    const groups = new Map<
+      string,
+      {
+        key: string;
+        promptTokens: number;
+        candidatesTokens: number;
+        totalTokens: number;
+        estCostUsd: number;
+        count: number;
+      }
+    >();
+
+    const periodTotal = {
+      promptTokens: 0,
+      candidatesTokens: 0,
+      totalTokens: 0,
+      estCostUsd: 0,
+      count: 0,
+    };
+
+    for (const row of rows) {
+      let key: string;
+      if (safeGroupBy === "model") {
+        key = row.model || "unknown";
+      } else if (safeGroupBy === "feature") {
+        key = row.feature || "unknown";
+      } else {
+        // day: created_at(YYYY-MM-DD)
+        key = (row.created_at || "").slice(0, 10) || "unknown";
+      }
+
+      const prompt = Number(row.prompt_tokens) || 0;
+      const candidates = Number(row.candidates_tokens) || 0;
+      const total = Number(row.total_tokens) || prompt + candidates;
+      const cost = Number(row.est_cost_usd) || 0;
+
+      const existing =
+        groups.get(key) ||
+        {
+          key,
+          promptTokens: 0,
+          candidatesTokens: 0,
+          totalTokens: 0,
+          estCostUsd: 0,
+          count: 0,
+        };
+      existing.promptTokens += prompt;
+      existing.candidatesTokens += candidates;
+      existing.totalTokens += total;
+      existing.estCostUsd += cost;
+      existing.count += 1;
+      groups.set(key, existing);
+
+      periodTotal.promptTokens += prompt;
+      periodTotal.candidatesTokens += candidates;
+      periodTotal.totalTokens += total;
+      periodTotal.estCostUsd += cost;
+      periodTotal.count += 1;
+    }
+
+    const groupsArray = Array.from(groups.values()).sort((a, b) =>
+      a.key < b.key ? -1 : a.key > b.key ? 1 : 0,
+    );
+
+    return {
+      from: fromISO,
+      to: toISO,
+      groupBy: safeGroupBy,
+      groups: groupsArray,
+      total: periodTotal,
+    };
+  }
+
+  /**
+   * 광고 노출(impression) 일자별 집계 (ad_type별 분리 포함).
+   */
+  async getAdImpressionMetrics(from?: string, to?: string) {
+    const { fromISO, toISO } = this.resolveRange(from, to);
+
+    const { data, error } = await this.supabase
+      .from("ad_impression_log")
+      .select("created_at, ad_type")
+      .gte("created_at", fromISO)
+      .lte("created_at", toISO);
+
+    if (error)
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+
+    const rows = data || [];
+
+    // day -> { total, byAdType: { [adType]: count } }
+    const perDay = new Map<
+      string,
+      { day: string; total: number; byAdType: Record<string, number> }
+    >();
+    let total = 0;
+
+    for (const row of rows) {
+      const day = (row.created_at || "").slice(0, 10) || "unknown";
+      const adType = row.ad_type || "unknown";
+
+      const entry =
+        perDay.get(day) || { day, total: 0, byAdType: {} as Record<string, number> };
+      entry.total += 1;
+      entry.byAdType[adType] = (entry.byAdType[adType] || 0) + 1;
+      perDay.set(day, entry);
+
+      total += 1;
+    }
+
+    const days = Array.from(perDay.values()).sort((a, b) =>
+      a.day < b.day ? -1 : a.day > b.day ? 1 : 0,
+    );
+
+    return {
+      from: fromISO,
+      to: toISO,
+      total,
+      days,
+    };
+  }
 }

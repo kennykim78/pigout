@@ -13,6 +13,8 @@ const NAV_ITEMS = [
   { to: "/admin/analysis", label: "분석기록", end: false },
   { to: "/admin/food-rules", label: "음식룰", end: false },
   { to: "/admin/cache", label: "캐시", end: false },
+  { to: "/admin/metrics/tokens", label: "토큰/비용", end: false },
+  { to: "/admin/metrics/ads", label: "광고", end: false },
 ];
 
 const LayoutFallback = () => (

@@ -102,6 +102,32 @@ apiClient.interceptors.request.use((config) => {
 });
 
 // ============================================
+// 광고 노출 메트릭 (PUBLIC, fire-and-forget)
+// ============================================
+// 광고가 실제로 노출된 시점에 1건씩 보고한다.
+// PUBLIC 엔드포인트(POST /metrics/ad-impression) — adminClient(x-admin-key) 아님, 일반 apiClient 사용.
+// 절대 UX를 막지 않도록 모든 에러를 삼킨다(fire-and-forget). 네이티브 호출부(useAdMob)에서만 호출됨.
+export const reportAdImpression = (
+  adType: "banner" | "rewarded_interstitial",
+): void => {
+  try {
+    const deviceId = getDeviceId();
+    // await 하지 않음 — 응답을 기다리지 않고 발사. 실패는 무시.
+    apiClient
+      .post("/metrics/ad-impression", {
+        deviceId,
+        adType,
+        ts: Date.now(),
+      })
+      .catch(() => {
+        // 메트릭 보고 실패는 무시 (UX 비방해)
+      });
+  } catch {
+    // deviceId 조회 등 동기 단계 실패도 무시
+  }
+};
+
+// ============================================
 // 사용자/기기 관리 API
 // ============================================
 

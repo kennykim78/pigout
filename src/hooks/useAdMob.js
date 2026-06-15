@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
 import { AdMob } from "@capacitor-community/admob";
+import { reportAdImpression } from "../services/api";
 
 // 모듈 레벨 상태: 컴포넌트 리렌더링과 무관하게 광고 상태 유지
 let isAdMobInitialized = false;
@@ -85,6 +86,8 @@ export const useAdMob = () => {
       // Show the ad
       const result = await AdMob.showRewardInterstitialAd();
       console.log("Rewarded interstitial ad shown successfully:", result);
+      // 실제 노출 성공 시 1회 보고 (fire-and-forget, 가드는 위 isNative/isAndroid에서 처리됨)
+      reportAdImpression("rewarded_interstitial");
       return true;
     } catch (error) {
       console.error("Failed to show rewarded interstitial ad:", error);
@@ -152,6 +155,9 @@ export const useAdMob = () => {
         margin: 0,
       });
       console.log("Banner ad shown");
+      // 배너 실제 노출 성공 직후 1회만 보고 (단일 choke-point — 컴포넌트 호출부 5곳이 아닌 여기서)
+      // 위 isNative/isAndroid/초기화 가드를 통과한 경우에만 도달하므로 웹에서는 호출되지 않음.
+      reportAdImpression("banner");
     } catch (error) {
       isBannerActive = false;
       console.error("Failed to show banner ad:", error);

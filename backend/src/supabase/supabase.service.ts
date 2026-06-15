@@ -2,6 +2,7 @@ import { Injectable, HttpException, HttpStatus } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import * as crypto from "crypto";
+import { setUsageSink } from "../ai/utils/ai-usage-logger";
 
 @Injectable()
 export class SupabaseService {
@@ -70,6 +71,14 @@ export class SupabaseService {
     }
 
     this.supabase = createClient(supabaseUrl, supabaseKey);
+
+    // AI 사용량 기록기에 service-role 클라이언트를 공유 (lazy 생성 회피).
+    // setUsageSink는 절대 throw하지 않는 단순 대입이며, 실패해도 무관.
+    try {
+      setUsageSink(this.supabase);
+    } catch {
+      /* no-op */
+    }
   }
 
   getClient(): SupabaseClient {

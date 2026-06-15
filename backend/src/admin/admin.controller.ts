@@ -191,4 +191,34 @@ export class AdminController {
   async clearAllFoodAnalysis() {
     return this.adminService.clearAllFoodAnalysis();
   }
+
+  // ==================== 운영 메트릭 (Phase 4) ====================
+
+  /**
+   * AI 토큰 사용량/추정 비용 집계.
+   * @param from ISO 날짜/시각 (기본: 7일 전)
+   * @param to   ISO 날짜/시각 (기본: now)
+   * @param groupBy day | model | feature (기본: day)
+   */
+  @Get("metrics/ai-usage")
+  async getAiUsageMetrics(
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+    @Query("groupBy") groupBy?: "day" | "model" | "feature",
+  ) {
+    return this.adminService.getAiUsageMetrics(from, to, groupBy);
+  }
+
+  /**
+   * 광고 노출(impression) 일자별 집계.
+   * @param from ISO 날짜/시각 (기본: 7일 전)
+   * @param to   ISO 날짜/시각 (기본: now)
+   */
+  @Get("metrics/ad-impressions")
+  async getAdImpressionMetrics(
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    return this.adminService.getAdImpressionMetrics(from, to);
+  }
 }
