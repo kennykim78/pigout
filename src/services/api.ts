@@ -105,18 +105,6 @@ apiClient.interceptors.request.use((config) => {
 // 사용자/기기 관리 API
 // ============================================
 
-// 소셜 로그인 (카카오, 네이버, 구글)
-export const loginSocial = async (provider: string, token: string) => {
-  const deviceId = getDeviceId();
-  const response = await apiClient.post("/auth/login/social", {
-    provider,
-    token,
-    deviceId,
-  });
-  console.log("[API] Social Login Response:", response.data);
-  return response.data;
-};
-
 // 기기 등록 또는 조회 (첫 접속 시 자동 호출)
 export const registerDevice = async () => {
   const deviceId = getDeviceId();
@@ -887,36 +875,6 @@ export const getActivityHistory = async (
   return response.data;
 };
 
-// [NEW] 내 추천 (Daily Recommendation) 조회
-export const getDailyRecommendation = async () => {
-  // 백엔드에서 X-Device-Id 헤더로 사용자 식별 (다른 API와 일관성 유지)
-  const response = await apiClient.get("/recommendation/daily");
-  return response.data;
-};
-
-// [NEW] 🔥 음식 랭킹 조회 (최근 7일 인기 음식)
-export const getFoodRanking = async (limit: number = 5) => {
-  const response = await apiClient.get("/recommendation/ranking", {
-    params: { limit },
-  });
-  return response.data;
-};
-
-// [NEW] ⚖️ 주간 밸런스 게임 조회
-export const getBalanceGame = async () => {
-  const response = await apiClient.get("/recommendation/balance-game");
-  return response.data;
-};
-
-// [NEW] ⚖️ 밸런스 게임 투표
-export const submitBalanceVote = async (gameId: string, option: "A" | "B") => {
-  const response = await apiClient.post("/recommendation/balance-game/vote", {
-    gameId,
-    option,
-  });
-  return response.data;
-};
-
 // ============================================
 // AI 종합 분석 API (신규)
 // ============================================
@@ -1131,141 +1089,6 @@ export const analyzeFoodByTextStream = (
   return {
     abort: () => abortController.abort(),
   };
-};
-
-// ============================================
-// 🆕 피그라운지 (Lounge) API
-// ============================================
-
-// 피드 목록 조회
-export const getFeed = async (
-  limit: number = 20,
-  offset: number = 0,
-  sort: string = "latest",
-) => {
-  const response = await apiClient.get("/lounge/feed", {
-    params: { limit, offset, sort },
-  });
-  return response.data;
-};
-
-// 게시글 작성
-export const createPost = async (postData: {
-  foodName: string;
-  score: number;
-  lifeChange: number;
-  comment: string;
-  imageUrl?: string;
-  tags?: string[];
-}) => {
-  const response = await apiClient.post("/lounge/feed", postData);
-  return response.data;
-};
-
-// 좋아요 토글
-export const toggleLike = async (postId: string) => {
-  const response = await apiClient.post(`/lounge/feed/${postId}/like`);
-  return response.data;
-};
-
-// 북마크 토글
-export const toggleLoungeBookmark = async (postId: string) => {
-  const response = await apiClient.post(`/lounge/feed/${postId}/bookmark`);
-  return response.data;
-};
-
-// 신고하기
-export const reportPost = async (postId: string, reason: string) => {
-  const response = await apiClient.post(`/lounge/feed/${postId}/report`, {
-    reason,
-  });
-  return response.data;
-};
-
-// 게시글 수정
-export const updatePost = async (
-  postId: string,
-  data: { comment?: string; tags?: string[]; imageUrl?: string },
-) => {
-  const response = await apiClient.post(`/lounge/feed/${postId}/update`, data);
-  return response.data;
-};
-
-// 게시글 삭제
-export const deletePost = async (postId: string) => {
-  const response = await apiClient.delete(`/lounge/feed/${postId}`);
-  return response.data;
-};
-
-// 댓글 목록 조회
-export const getComments = async (
-  postId: string,
-  limit: number = 20,
-  offset: number = 0,
-) => {
-  const response = await apiClient.get(`/lounge/feed/${postId}/comments`, {
-    params: { limit, offset },
-  });
-  return response.data;
-};
-
-// 댓글 작성
-export const createComment = async (postId: string, content: string) => {
-  const response = await apiClient.post(`/lounge/feed/${postId}/comments`, {
-    content,
-  });
-  return response.data;
-};
-
-// 댓글 삭제
-export const deleteComment = async (commentId: string) => {
-  const response = await apiClient.delete(`/lounge/comments/${commentId}`);
-  return response.data;
-};
-
-// 일반 피드 작성 (음식 무관)
-export const createGeneralPost = async (postData: {
-  comment: string;
-  imageUrl?: string;
-  tags?: string[];
-}) => {
-  const response = await apiClient.post("/lounge/feed/general", postData);
-  return response.data;
-};
-
-// ============================================
-// 🔔 알림 API
-// ============================================
-
-// 알림 목록 조회
-export const getNotifications = async (
-  limit: number = 20,
-  offset: number = 0,
-) => {
-  const response = await apiClient.get("/lounge/notifications", {
-    params: { limit, offset },
-  });
-  return response.data;
-};
-
-// 읽지 않은 알림 개수
-export const getUnreadNotificationCount = async () => {
-  const response = await apiClient.get("/lounge/notifications/unread-count");
-  return response.data;
-};
-
-// 전체 알림 읽음 처리
-export const markAllNotificationsAsRead = async () => {
-  const response = await apiClient.post("/lounge/notifications/read-all");
-  return response.data;
-};
-
-// 특정 알림 읽음 처리
-export const markNotificationAsRead = async (notificationId: string) => {
-  const response = await apiClient.post(
-    `/lounge/notifications/${notificationId}/read`,
-  );
-  return response.data;
 };
 
 export default apiClient;

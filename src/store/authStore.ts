@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { loginSocial } from "../services/api";
 
 interface UserProfile {
   id: string;
@@ -19,7 +18,6 @@ interface AuthStore {
   // Actions
   setUser: (user: UserProfile | null) => void;
   updateDiseases: (diseases: string[]) => void;
-  login: (provider: string, token: string, keepLoggedIn?: boolean) => Promise<void>;
   logout: () => void;
   initializeAuth: () => void;
   setLoading: (loading: boolean) => void;
@@ -42,30 +40,6 @@ export const useAuthStore = create<AuthStore>((set) => ({
     set((state) => ({
       user: state.user ? { ...state.user, diseases } : null,
     })),
-
-  login: async (provider, token, keepLoggedIn = false) => {
-    set({ isLoading: true, error: null });
-    try {
-      const response = await loginSocial(provider, token);
-      if (response && response.user) {
-        set({ user: response.user, isAuthenticated: true, isLoading: false });
-
-        // Token Storage
-        const storage = keepLoggedIn ? localStorage : sessionStorage;
-        storage.setItem("auth_token", token);
-        storage.setItem("auth_provider", provider);
-        storage.setItem("user_data", JSON.stringify(response.user)); // Cache user data
-
-        // Persist last login provider for UI indication (always in localStorage)
-        localStorage.setItem("last_login_provider", provider);
-      } else {
-        throw new Error("Login failed: No user data");
-      }
-    } catch (error: any) {
-      set({ error: error.message || "Login failed", isLoading: false });
-      throw error;
-    }
-  },
 
   logout: () => {
     localStorage.removeItem("auth_token");

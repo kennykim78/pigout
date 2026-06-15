@@ -39,6 +39,32 @@ const adminClient = axios.create({
   },
 });
 
+// 요청 인터셉터: 저장된 어드민 키를 모든 요청 헤더(x-admin-key)에 첨부
+adminClient.interceptors.request.use((config) => {
+  const adminKey =
+    typeof window !== "undefined"
+      ? sessionStorage.getItem("adminKey")
+      : null;
+  if (adminKey) {
+    config.headers.set("x-admin-key", adminKey);
+  }
+  return config;
+});
+
+// 응답 인터셉터: 401 발생 시 키를 비우고 로그인으로 리다이렉트
+adminClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.response?.status === 401 && typeof window !== "undefined") {
+      sessionStorage.removeItem("adminKey");
+      if (window.location.pathname !== "/admin/login") {
+        window.location.href = "/admin/login";
+      }
+    }
+    return Promise.reject(error);
+  },
+);
+
 // ==================== 대시보드 ====================
 export const getDashboard = async () => {
   const response = await adminClient.get("/dashboard");
@@ -79,65 +105,6 @@ export const getUserHistory = async (
 ) => {
   const response = await adminClient.get(`/users/${userId}/history`, {
     params: { page, limit },
-  });
-  return response.data;
-};
-
-// ==================== 게시글 관리 ====================
-export const getPosts = async (
-  page: number = 1,
-  limit: number = 20,
-  search?: string,
-) => {
-  const response = await adminClient.get("/posts", {
-    params: { page, limit, search },
-  });
-  return response.data;
-};
-
-export const updatePostVisibility = async (
-  postId: string,
-  isPublic: boolean,
-) => {
-  const response = await adminClient.put(`/posts/${postId}/visibility`, {
-    isPublic,
-  });
-  return response.data;
-};
-
-export const deletePost = async (postId: string) => {
-  const response = await adminClient.delete(`/posts/${postId}`);
-  return response.data;
-};
-
-// ==================== 댓글 관리 ====================
-export const getComments = async (
-  page: number = 1,
-  limit: number = 30,
-  postId?: string,
-) => {
-  const response = await adminClient.get("/comments", {
-    params: { page, limit, postId },
-  });
-  return response.data;
-};
-
-export const deleteComment = async (commentId: string) => {
-  const response = await adminClient.delete(`/comments/${commentId}`);
-  return response.data;
-};
-
-// ==================== 신고 관리 ====================
-export const getReports = async (status?: string) => {
-  const response = await adminClient.get("/reports", {
-    params: { status },
-  });
-  return response.data;
-};
-
-export const updateReportStatus = async (reportId: string, status: string) => {
-  const response = await adminClient.put(`/reports/${reportId}/status`, {
-    status,
   });
   return response.data;
 };
@@ -246,79 +213,6 @@ export const getFoodAnalysis = async (
 
 export const deleteFoodAnalysis = async (analysisId: string) => {
   const response = await adminClient.delete(`/food-analysis/${analysisId}`);
-  return response.data;
-};
-
-// ==================== 추천 관리 ====================
-export const getRecommendations = async (
-  page: number = 1,
-  limit: number = 20,
-  search?: string,
-) => {
-  const response = await adminClient.get("/recommendations", {
-    params: { page, limit, search },
-  });
-  return response.data;
-};
-
-export const deleteRecommendation = async (id: string) => {
-  const response = await adminClient.delete(`/recommendations/${id}`);
-  return response.data;
-};
-
-export const getRecommendationCache = async (search?: string) => {
-  const response = await adminClient.get("/recommendation-cache", {
-    params: { search },
-  });
-  return response.data;
-};
-
-export const deleteRecommendationCache = async (id: string) => {
-  const response = await adminClient.delete(`/recommendation-cache/${id}`);
-  return response.data;
-};
-
-export const clearExpiredRecommendationCache = async () => {
-  const response = await adminClient.delete("/recommendation-cache/expired");
-  return response.data;
-};
-
-export const getBalanceGames = async () => {
-  const response = await adminClient.get("/balance-games");
-  return response.data;
-};
-
-export const createBalanceGame = async (gameData: any) => {
-  const response = await adminClient.post("/balance-games", gameData);
-  return response.data;
-};
-
-export const updateBalanceGame = async (gameId: string, gameData: any) => {
-  const response = await adminClient.put(`/balance-games/${gameId}`, gameData);
-  return response.data;
-};
-
-export const deleteBalanceGame = async (gameId: string) => {
-  const response = await adminClient.delete(`/balance-games/${gameId}`);
-  return response.data;
-};
-
-// ==================== 게시글/댓글 수정 ====================
-export const updatePost = async (
-  postId: string,
-  updateData: { comment?: string; food_name?: string },
-) => {
-  const response = await adminClient.put(`/posts/${postId}`, updateData);
-  return response.data;
-};
-
-export const updateComment = async (commentId: string, content: string) => {
-  const response = await adminClient.put(`/comments/${commentId}`, { content });
-  return response.data;
-};
-
-export const getCommentsByPostId = async (postId: string) => {
-  const response = await adminClient.get(`/posts/${postId}/comments`);
   return response.data;
 };
 

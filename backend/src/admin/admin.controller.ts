@@ -9,13 +9,13 @@ import {
   Query,
   HttpException,
   HttpStatus,
+  UseGuards,
 } from "@nestjs/common";
 import { AdminService } from "./admin.service";
 import { SupabaseService } from "../supabase/supabase.service";
+import { AdminGuard } from "./admin.guard";
 
-// 간단한 관리자 인증 (프로덕션에서는 더 강력한 인증 필요)
-const ADMIN_AUTH_KEY = process.env.ADMIN_AUTH_KEY || "pigout-admin-2025";
-
+@UseGuards(AdminGuard)
 @Controller("admin")
 export class AdminController {
   constructor(
@@ -56,57 +56,6 @@ export class AdminController {
   ) {
     const offset = (parseInt(page) - 1) * parseInt(limit);
     return this.adminService.getUserHistory(id, parseInt(limit), offset);
-  }
-
-  // ==================== 게시글 관리 ====================
-  @Get("posts")
-  async getPosts(
-    @Query("page") page: string = "1",
-    @Query("limit") limit: string = "20",
-    @Query("search") search?: string,
-  ) {
-    return this.adminService.getPosts(parseInt(page), parseInt(limit), search);
-  }
-
-  @Put("posts/:id/visibility")
-  async updatePostVisibility(
-    @Param("id") id: string,
-    @Body("isPublic") isPublic: boolean,
-  ) {
-    return this.adminService.updatePostVisibility(id, isPublic);
-  }
-
-  @Delete("posts/:id")
-  async deletePost(@Param("id") id: string) {
-    return this.adminService.deletePost(id);
-  }
-
-  // ==================== 댓글 관리 ====================
-  @Get("comments")
-  async getComments(
-    @Query("page") page: string = "1",
-    @Query("limit") limit: string = "30",
-  ) {
-    return this.adminService.getComments(parseInt(page), parseInt(limit));
-  }
-
-  @Delete("comments/:id")
-  async deleteComment(@Param("id") id: string) {
-    return this.adminService.deleteComment(id);
-  }
-
-  // ==================== 신고 관리 ====================
-  @Get("reports")
-  async getReports(@Query("status") status?: string) {
-    return this.adminService.getReports(status);
-  }
-
-  @Put("reports/:id/status")
-  async updateReportStatus(
-    @Param("id") id: string,
-    @Body("status") status: string,
-  ) {
-    return this.adminService.updateReportStatus(id, status);
   }
 
   // ==================== 음식 룰베이스 관리 ====================
@@ -215,79 +164,6 @@ export class AdminController {
   @Get("dashboard")
   async getDashboardStats() {
     return this.adminService.getDashboardStats();
-  }
-
-  // ==================== 추천 관리 ====================
-  @Get("recommendations")
-  async getRecommendations(
-    @Query("page") page: string = "1",
-    @Query("limit") limit: string = "20",
-    @Query("search") search?: string,
-  ) {
-    return this.adminService.getRecommendations(
-      parseInt(page),
-      parseInt(limit),
-      search,
-    );
-  }
-
-  @Delete("recommendations/:id")
-  async deleteRecommendation(@Param("id") id: string) {
-    return this.adminService.deleteRecommendation(id);
-  }
-
-  @Get("recommendation-cache")
-  async getRecommendationCache(@Query("search") search?: string) {
-    return this.adminService.getRecommendationCache(search);
-  }
-
-  @Delete("recommendation-cache/expired")
-  async clearExpiredRecommendationCache() {
-    return this.adminService.clearExpiredRecommendationCache();
-  }
-
-  @Delete("recommendation-cache/:id")
-  async deleteRecommendationCache(@Param("id") id: string) {
-    return this.adminService.deleteRecommendationCache(id);
-  }
-
-  @Get("balance-games")
-  async getBalanceGames() {
-    return this.adminService.getBalanceGames();
-  }
-
-  @Post("balance-games")
-  async createBalanceGame(@Body() gameData: any) {
-    return this.adminService.createBalanceGame(gameData);
-  }
-
-  @Put("balance-games/:id")
-  async updateBalanceGame(@Param("id") id: string, @Body() gameData: any) {
-    return this.adminService.updateBalanceGame(id, gameData);
-  }
-
-  @Delete("balance-games/:id")
-  async deleteBalanceGame(@Param("id") id: string) {
-    return this.adminService.deleteBalanceGame(id);
-  }
-
-  // ==================== 게시글/댓글 수정 ====================
-  @Put("posts/:id")
-  async updatePost(@Param("id") id: string, @Body() updateData: any) {
-    return this.adminService.updatePost(id, updateData);
-  }
-
-  @Put("comments/:id")
-  async updateComment(
-    @Param("id") id: string,
-    @Body("content") content: string,
-  ) {
-    return this.adminService.updateComment(id, content);
-  }
-
-  @Get("posts/:id/comments")
-  async getCommentsByPostId(@Param("id") postId: string) {
-    return this.adminService.getCommentsByPostId(postId);
   }
 
   // ==================== 캐시 상세/수정/전체삭제 ====================

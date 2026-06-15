@@ -3,13 +3,12 @@ import { ConfigModule } from "@nestjs/config";
 import { FoodModule } from "./food/food.module";
 import { SupabaseModule } from "./supabase/supabase.module";
 import { AiModule } from "./ai/ai.module";
-import { RecommendationModule } from "./recommendation/recommendation.module";
 import { MedicineModule } from "./medicine/medicine.module";
 import { OpenDataModule } from "./opendata/opendata.module";
 import { UsersModule } from "./users/users.module";
 import { ImageModule } from "./image/image.module";
-import { AuthModule } from "./auth/auth.module";
 import { AdminModule } from "./admin/admin.module";
+import { HealthModule } from "./health/health.module";
 
 @Module({
   imports: [
@@ -20,13 +19,12 @@ import { AdminModule } from "./admin/admin.module";
     SupabaseModule,
     OpenDataModule,
     UsersModule,
-    AuthModule,
     FoodModule,
     AiModule,
-    RecommendationModule, // Replaces RewardModule
     MedicineModule,
     ImageModule,
     AdminModule, // 관리자 API
+    HealthModule, // Cloud Run 헬스 체크 (GET /api/health)
   ],
 })
 export class AppModule {}
