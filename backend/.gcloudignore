@@ -1,0 +1,7 @@
+# Cloud Build 업로드 제외 (Koyeb/Vercel 배포와 무관)
+node_modules/
+dist/
+.git/
+*.log
+.env
+.env.*

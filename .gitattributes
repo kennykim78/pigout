@@ -1,0 +1,2 @@
+# 셸 스크립트는 LF 고정 — 윈도우 autocrlf로 CRLF 변환 시 bash가 깨짐.
+*.sh text eol=lf
