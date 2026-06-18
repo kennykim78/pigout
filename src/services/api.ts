@@ -341,10 +341,13 @@ export const getRepresentativeImage = async (
 };
 
 // 최근 내 음식 분석 이력 조회
-export const getMyFoodHistory = async (limit: number = 10) => {
+export const getMyFoodHistory = async (
+  limit: number = 10,
+  offset: number = 0,
+) => {
   try {
     const response = await apiClient.get(`/food/my-history`, {
-      params: { limit },
+      params: { limit, offset },
     });
     return response.data;
   } catch (error) {
@@ -535,10 +538,13 @@ export const saveMedicineAnalysisHistory = async (data: {
 };
 
 // 약 분석 이력 조회
-export const getMedicineAnalysisHistory = async (limit: number = 10) => {
+export const getMedicineAnalysisHistory = async (
+  limit: number = 10,
+  offset: number = 0,
+) => {
   try {
     const response = await apiClient.get("/medicine/analysis-history", {
-      params: { limit },
+      params: { limit, offset },
     });
     return response.data;
   } catch (error) {

@@ -2138,14 +2138,21 @@ export class SupabaseService {
   /**
    * 약 분석 이력 조회
    */
-  async getMedicineAnalysisHistory(userId: string, limit: number = 10) {
+  async getMedicineAnalysisHistory(
+    userId: string,
+    limit: number = 10,
+    offset: number = 0,
+  ) {
     try {
+      const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 10;
+      const safeOffset = Number.isFinite(offset) && offset > 0 ? offset : 0;
+
       const { data, error } = await this.supabase
         .from("medicine_analysis_history")
         .select("*")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
-        .limit(limit);
+        .range(safeOffset, safeOffset + safeLimit - 1);
 
       if (error) {
         console.error("[MedicineAnalysisHistory] 조회 실패:", error);

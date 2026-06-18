@@ -353,9 +353,16 @@ export class MedicineController {
   async getAnalysisHistory(
     @Headers("x-device-id") deviceId: string,
     @Query("limit") limit: string = "10",
+    @Query("offset") offset: string = "0",
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
     console.log(`[Medicine] getAnalysisHistory - userId: ${userId}`);
-    return this.medicineService.getAnalysisHistory(userId, parseInt(limit, 10));
+    const parsedLimit = parseInt(limit, 10);
+    const parsedOffset = parseInt(offset, 10);
+    return this.medicineService.getAnalysisHistory(
+      userId,
+      Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 10,
+      Number.isFinite(parsedOffset) && parsedOffset > 0 ? parsedOffset : 0,
+    );
   }
 }

@@ -760,15 +760,28 @@ const Main = () => {
         {/* 최근 분석 이력 섹션 */}
         {recentHistory.length > 0 && (
           <section className="px-6 pb-6 w-full">
-            <h2 className="text-[14px] font-bold text-on-surface-variant uppercase tracking-wider mb-3 flex items-center gap-2">
-              <span
-                className="material-symbols-outlined text-[18px] text-secondary"
-                style={{ fontVariationSettings: "'FILL' 1" }}
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-[14px] font-bold text-on-surface-variant uppercase tracking-wider flex items-center gap-2">
+                <span
+                  className="material-symbols-outlined text-[18px] text-secondary"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  history
+                </span>
+                최근 분석 이력
+              </h2>
+              <button
+                onClick={() =>
+                  navigate("/settings/history", { state: { tab: "food" } })
+                }
+                className="flex items-center gap-0.5 text-[13px] font-semibold text-secondary active:opacity-70 transition-opacity"
               >
-                history
-              </span>
-              최근 분석 이력
-            </h2>
+                더보기
+                <span className="material-symbols-outlined text-[16px]">
+                  chevron_right
+                </span>
+              </button>
+            </div>
             <div className="flex flex-col gap-2">
               {recentHistory.map((item) => {
                 const score = item.score || 0;

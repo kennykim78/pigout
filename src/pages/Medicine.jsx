@@ -753,15 +753,28 @@ const Medicine = () => {
         {/* 최근 약 분석 이력 */}
         {recentMedHistory.length > 0 && (
           <section className="mt-6">
-            <h2 className="text-[15px] font-bold text-on-surface mb-3 flex items-center gap-2">
-              <span
-                className="material-symbols-outlined text-[18px] text-secondary"
-                style={{ fontVariationSettings: "'FILL' 1" }}
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-[15px] font-bold text-on-surface flex items-center gap-2">
+                <span
+                  className="material-symbols-outlined text-[18px] text-secondary"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  history
+                </span>
+                최근 분석 이력
+              </h2>
+              <button
+                onClick={() =>
+                  navigate("/settings/history", { state: { tab: "medicine" } })
+                }
+                className="flex items-center gap-0.5 text-[13px] font-semibold text-secondary active:opacity-70 transition-opacity"
               >
-                history
-              </span>
-              최근 분석 이력
-            </h2>
+                더보기
+                <span className="material-symbols-outlined text-[16px]">
+                  chevron_right
+                </span>
+              </button>
+            </div>
             <div className="flex flex-col gap-2">
               {recentMedHistory.map((item) => (
                 <button

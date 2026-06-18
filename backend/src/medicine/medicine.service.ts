@@ -2848,11 +2848,16 @@ JSON 형식으로만 응답:
   /**
    * 약 분석 이력 조회
    */
-  async getAnalysisHistory(userId: string, limit: number = 10) {
+  async getAnalysisHistory(
+    userId: string,
+    limit: number = 10,
+    offset: number = 0,
+  ) {
     try {
       return await this.supabaseService.getMedicineAnalysisHistory(
         userId,
         limit,
+        offset,
       );
     } catch (error) {
       console.error("[분석이력조회] 오류:", error);

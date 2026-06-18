@@ -62,12 +62,19 @@ export class FoodCacheService {
   /**
    * 유저별 최근 음식 분석 이력 조회
    */
-  async getMyFoodHistory(deviceId: string, limit: number = 10) {
+  async getMyFoodHistory(
+    deviceId: string,
+    limit: number = 10,
+    offset: number = 0,
+  ) {
     try {
       const userId = await this.usersService.getUserIdByDeviceId(deviceId);
       if (!userId) {
         return { success: true, data: [] };
       }
+
+      const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 10;
+      const safeOffset = Number.isFinite(offset) && offset > 0 ? offset : 0;
 
       const supabase = this.supabaseService.getClient();
       const { data, error } = await supabase
@@ -77,7 +84,7 @@ export class FoodCacheService {
         )
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
-        .limit(limit);
+        .range(safeOffset, safeOffset + safeLimit - 1);
 
       if (error) {
         console.error("[FoodHistory] 조회 실패:", error.message);

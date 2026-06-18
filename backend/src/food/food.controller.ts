@@ -161,10 +161,14 @@ export class FoodController {
   async getMyFoodHistory(
     @Headers("x-device-id") deviceId: string,
     @Query("limit") limit?: string,
+    @Query("offset") offset?: string,
   ) {
+    const parsedLimit = parseInt(limit ?? "10", 10);
+    const parsedOffset = parseInt(offset ?? "0", 10);
     return this.foodCacheService.getMyFoodHistory(
       deviceId,
-      parseInt(limit || "10", 10),
+      Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 10,
+      Number.isFinite(parsedOffset) && parsedOffset > 0 ? parsedOffset : 0,
     );
   }
 

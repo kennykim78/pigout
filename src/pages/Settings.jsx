@@ -134,6 +134,10 @@ const Settings = () => {
               </h2>
               <div className="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm border border-outline-variant/20">
                 <MenuItem
+                  label="분석 이력"
+                  onClick={() => navigate("/settings/history")}
+                />
+                <MenuItem
                   label="이용약관"
                   onClick={() => window.open("/terms", "_blank")}
                 />

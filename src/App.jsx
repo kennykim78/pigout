@@ -19,6 +19,7 @@ const MedicineQuickResult = lazy(() => import("./pages/MedicineQuickResult"));
 const MedicineConfirm = lazy(() => import("./pages/MedicineConfirm"));
 const Result2 = lazy(() => import("./pages/Result2"));
 const Settings = lazy(() => import("./pages/Settings"));
+const SettingsHistory = lazy(() => import("./pages/SettingsHistory"));
 const FoodConfirm = lazy(() => import("./pages/FoodConfirm"));
 const FoodQuickResult = lazy(() => import("./pages/FoodQuickResult"));
 const SharedFoodResult = lazy(() => import("./pages/shared/SharedFoodResult"));
@@ -169,6 +170,14 @@ const App = () => {
           element={
             <Suspense fallback={<LoadingFallback />}>
               <Settings />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/settings/history"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <SettingsHistory />
             </Suspense>
           }
         />
