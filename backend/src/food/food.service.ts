@@ -1291,18 +1291,14 @@ export class FoodService {
         "full",
       );
 
-      const { data: fullCachedData } = await supabase
-        .from("cached_analysis")
-        .select("detailed_analysis, analysis")
-        .eq("cache_key", fullCacheKey)
-        .eq("analysis_mode", "full")
-        .gte(
-          "created_at",
-          new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
-        ) // 180일 이내인 경우만 (저장 TTL과 일치, supabase.service.ts saveCachedAnalysis)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .single();
+      // 🛠️ [캐시 버그 수정] 저장은 saveCachedAnalysis가 analysis_cache 테이블에 하는데,
+      // 과거 읽기는 존재하지 않는 cached_analysis 테이블을 조회해 영구 미스였다.
+      // 저장과 동일 소스(analysis_cache)를 읽는 getCachedAnalysis를 재사용한다.
+      // - 동일 cache_key(generateCacheKey(..., "full")) 사용 → analysis_mode="full" 엔트리를 유일하게 식별
+      // - TTL은 expires_at(저장 시 now+180일) 기준으로 필터 → 저장 TTL과 정확히 일치
+      // - 반환 행 컬럼(detailed_analysis, analysis)은 saveCachedAnalysis 저장 컬럼과 동일
+      const fullCachedData =
+        await this.supabaseService.getCachedAnalysis(fullCacheKey);
 
       if (fullCachedData) {
         console.log(
