@@ -1066,77 +1066,82 @@ JSON 형식으로만 응답:
 
       // 🆕 감지된 약품들에 대해 공공데이터 API로 검증만 수행 (상세정보는 제외)
       // 상세정보(효능, 용법 등)는 사용자가 등록 시점에 조회
-      const verifiedMedicines = [];
+      // ⚡ TIER1 M-1: 약물별 검증을 순차 await → Promise.all 병렬화 (map은 인덱스 순서 보존)
+      const __tVerify = Date.now();
+      const verifiedMedicines = await Promise.all(
+        detectedMedicines.map(async (medicine) => {
+          console.log(`[약품 이미지 분석] 검증 중: ${medicine.name}`);
 
-      for (const medicine of detectedMedicines) {
-        console.log(`[약품 이미지 분석] 검증 중: ${medicine.name}`);
+          // e약은요 API로 약품 검색 - 약품명/제조사만 가져오고 상세정보는 제외
+          const apiResults = await this.externalApiClient.getMedicineInfo(
+            medicine.name,
+            3,
+          );
 
-        // e약은요 API로 약품 검색 - 약품명/제조사만 가져오고 상세정보는 제외
-        const apiResults = await this.externalApiClient.getMedicineInfo(
-          medicine.name,
-          3,
-        );
-
-        if (apiResults && apiResults.length > 0) {
-          // API에서 찾은 결과 - 약품명/제조사만 포함 (효능/용법은 나중에 등록 시 조회)
-          const matched = apiResults[0];
-          verifiedMedicines.push({
-            detectedName: medicine.name,
-            confidence: medicine.confidence / 100, // 0-100 → 0-1
-            type: medicine.shape,
-            verified: true,
-            apiMatch: {
-              itemSeq: matched.itemSeq,
-              itemName: matched.itemName,
-              entpName: matched.entpName,
-              // 🆕 상세 정보는 제외 (등록 시 조회)
-              // efcyQesitm, useMethodQesitm, atpnQesitm, intrcQesitm, seQesitm 제외
-            },
-            shape: medicine.shape,
-            color: medicine.color,
-            imprint: medicine.imprint,
-          });
-        } else {
-          // API에서 못 찾은 경우 - 낱알정보로 시도
-          const pillResults =
-            await this.externalApiClient.getPillIdentificationInfo({
-              itemName: medicine.name,
-              numOfRows: 3,
-            });
-
-          if (pillResults && pillResults.length > 0) {
-            const matched = pillResults[0];
-            verifiedMedicines.push({
+          if (apiResults && apiResults.length > 0) {
+            // API에서 찾은 결과 - 약품명/제조사만 포함 (효능/용법은 나중에 등록 시 조회)
+            const matched = apiResults[0];
+            return {
               detectedName: medicine.name,
-              confidence: medicine.confidence / 100,
+              confidence: medicine.confidence / 100, // 0-100 → 0-1
               type: medicine.shape,
               verified: true,
               apiMatch: {
-                itemSeq: matched.ITEM_SEQ,
-                itemName: matched.ITEM_NAME,
-                entpName: matched.ENTP_NAME,
+                itemSeq: matched.itemSeq,
+                itemName: matched.itemName,
+                entpName: matched.entpName,
                 // 🆕 상세 정보는 제외 (등록 시 조회)
+                // efcyQesitm, useMethodQesitm, atpnQesitm, intrcQesitm, seQesitm 제외
               },
-              shape: medicine.shape || matched.DRUG_SHAPE,
-              color: medicine.color || matched.COLOR_CLASS1,
-              imprint: medicine.imprint || matched.PRINT_FRONT,
-            });
-          } else {
-            // 검증 실패 - AI 감지 정보만 반환
-            verifiedMedicines.push({
-              detectedName: medicine.name,
-              confidence: medicine.confidence / 100,
-              type: medicine.shape,
-              verified: false,
-              apiMatch: null,
               shape: medicine.shape,
               color: medicine.color,
               imprint: medicine.imprint,
-              manufacturer: medicine.manufacturer,
-            });
+            };
+          } else {
+            // API에서 못 찾은 경우 - 낱알정보로 시도
+            const pillResults =
+              await this.externalApiClient.getPillIdentificationInfo({
+                itemName: medicine.name,
+                numOfRows: 3,
+              });
+
+            if (pillResults && pillResults.length > 0) {
+              const matched = pillResults[0];
+              return {
+                detectedName: medicine.name,
+                confidence: medicine.confidence / 100,
+                type: medicine.shape,
+                verified: true,
+                apiMatch: {
+                  itemSeq: matched.ITEM_SEQ,
+                  itemName: matched.ITEM_NAME,
+                  entpName: matched.ENTP_NAME,
+                  // 🆕 상세 정보는 제외 (등록 시 조회)
+                },
+                shape: medicine.shape || matched.DRUG_SHAPE,
+                color: medicine.color || matched.COLOR_CLASS1,
+                imprint: medicine.imprint || matched.PRINT_FRONT,
+              };
+            } else {
+              // 검증 실패 - AI 감지 정보만 반환
+              return {
+                detectedName: medicine.name,
+                confidence: medicine.confidence / 100,
+                type: medicine.shape,
+                verified: false,
+                apiMatch: null,
+                shape: medicine.shape,
+                color: medicine.color,
+                imprint: medicine.imprint,
+                manufacturer: medicine.manufacturer,
+              };
+            }
           }
-        }
-      }
+        }),
+      );
+      console.log(
+        `[PERF][med-image] verifyMeds=${Date.now() - __tVerify}ms count=${detectedMedicines.length}`,
+      );
 
       console.log(
         `[약품 이미지 분석] 완료 - 검증됨: ${
@@ -2281,6 +2286,7 @@ JSON 형식으로만 응답:
     });
 
     try {
+      const __t0 = Date.now();
       // 1단계: 약물 목록 조회
       sendEvent("stage", {
         stage: 1,
@@ -2652,6 +2658,8 @@ JSON 형식으로만 응답:
             .substring(0, 120)
         : undefined;
 
+      console.log(`[PERF][med-deep] dbLookups=${Date.now() - __t0}ms`);
+      const __tAi = Date.now();
       const analysisResult: any = await geminiClient.analyzeAllDrugInteractions(
         drugDetails,
         userProfile,
@@ -2660,6 +2668,9 @@ JSON 형식으로만 응답:
           newDrugNames: newMedicines.map((m) => m?.name).filter(Boolean),
           existingBaselineSummary,
         },
+      );
+      console.log(
+        `[PERF][med-deep] ai=${Date.now() - __tAi}ms total=${Date.now() - __t0}ms`,
       );
 
       sendEvent("stage", {

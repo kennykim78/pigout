@@ -1207,11 +1207,16 @@ export class SupabaseService {
     try {
       const normalizedKeyword = searchKeyword.trim().toLowerCase();
 
+      // ⚡ TIER1 M-5: .single() → .maybeSingle()
+      // 같은 search_keyword 다행 존재 시 .single()은 PostgREST 에러 → 캐시미스 → 재fetch
+      // .order+limit(1)로 단일 행만 가져오고, 0행이면 null 반환(기존 미스 동작과 동일)
       const { data, error } = await this.supabase
         .from("medicine_cache")
         .select("*")
         .eq("search_keyword", normalizedKeyword)
-        .single();
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
       if (error || !data) {
         return null;

@@ -254,8 +254,13 @@ export class ExternalApiClient {
     numOfRows: number = 20
   ): Promise<any> {
     try {
-      const memCacheKey = `med_info_${medicineName}_${numOfRows}`;
-      
+      // ⚡ TIER2 M-2: 인메모리 캐시 키에서 numOfRows 제거.
+      // 캐시는 numOfRows와 무관하게 저장된 전체 결과를 반환하며(DB 캐시 getMedicineCached와 동일),
+      // 각 호출처(검색=다행 사용, 이미지/배경/상호작용=[0]만 사용)는 모두 충분한 데이터를 받는다.
+      // 기존: 읽기키 med_info_${name}_${numOfRows} ↔ 쓰기키 med_info_${name}_20 불일치로
+      // numOfRows≠20 호출은 메모리 캐시를 영구 미스 + 경로별 파편화. → 키 통일로 공유.
+      const memCacheKey = `med_info_${medicineName}`;
+
       const now = Date.now();
       // 지연된 GC (1% 확률)
       if (Math.random() < 0.01) {
@@ -351,7 +356,10 @@ export class ExternalApiClient {
             pageNo: 1,
             type: "json",
           },
-          timeout: 15000,
+          // ⚡ TIER2 M-3: 의약품 e약은요 경로 timeout 15000→10000ms.
+          // e약은요+허가정보 순차 폴백 시 최악 15+15=30초 → 10+10=20초.
+          // 타임아웃 후 기존 AI 생성 폴백 유지(데이터 공백 없음). 음식 경로(6000ms)는 불변.
+          timeout: 10000,
           headers: {
             Accept: "application/json",
           },
@@ -483,7 +491,7 @@ export class ExternalApiClient {
   ): Promise<void> {
     if (results && results.length > 0) {
       // 1. 메모리 캐시 저장
-      const memCacheKey = `med_info_${keyword}_20`; // 기본 numOfRows가 20이므로 통일
+      const memCacheKey = `med_info_${keyword}`; // ⚡ TIER2 M-2: 읽기 키와 통일 (numOfRows 제거)
       this.inMemoryCache.set(memCacheKey, {
         data: results,
         expires: Date.now() + this.CACHE_TTL_MS,
@@ -2676,7 +2684,10 @@ export class ExternalApiClient {
         prduct_prmisn_no: params.permitNo,
         pageNo: params.pageNo,
         numOfRows: params.numOfRows,
-      }
+      },
+      // ⚡ TIER2 M-3: 의약품 허가정보 목록 검색(getMedicineInfo 2단계) timeout 15000→10000ms.
+      // e약은요(10초)+허가정보(10초) 순차 폴백으로 최악 대기 30→20초. 음식 경로(6000ms)는 별도 불변.
+      { timeoutMs: 10000 }
     );
   }
 
@@ -2696,7 +2707,8 @@ export class ExternalApiClient {
           item_seq: itemSeq,
           type: "json",
         },
-        timeout: 15000,
+        // ⚡ TIER2 M-3: 의약품 허가정보 상세 경로 timeout 15000→10000ms (음식 경로 불변)
+        timeout: 10000,
         headers: {
           Accept: "application/json",
         },

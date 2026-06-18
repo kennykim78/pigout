@@ -1065,6 +1065,7 @@ export class FoodService {
     analysisId?: string,
   ) {
     try {
+      const __t0 = Date.now();
       console.log("=== 스트리밍 분석 시작 ===");
       console.log("음식명:", foodName);
       console.log("질병 정보:", diseases);
@@ -1141,38 +1142,42 @@ export class FoodService {
 
       // 🆕 [히스토리 우선] 동일 사용자, 동일 음식, 상세분석(full)인 내역이 최근(예: 30일 이내)에 있으면 불러오기
       if (userId !== "00000000-0000-0000-0000-000000000000") {
-        const { data: recentHistory } = await supabase
-          .from("food_analysis")
-          .select(
-            "detailed_analysis_json, detailed_analysis, analysis, score, image_url, id",
-          )
-          .eq("food_name", normalizedFoodName)
-          .eq("user_id", userId)
-          .is("analysis_mode", null) // 상세분석은 보통 analysis_mode가 null 이거나 full
-          .gte(
-            "created_at",
-            new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-          )
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        // analysis_mode 추가 확인
-        const { data: recentHistoryFull } = await supabase
-          .from("food_analysis")
-          .select(
-            "detailed_analysis_json, detailed_analysis, analysis, score, image_url, id",
-          )
-          .eq("food_name", normalizedFoodName)
-          .eq("user_id", userId)
-          .eq("analysis_mode", "full")
-          .gte(
-            "created_at",
-            new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-          )
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        // ⚡ TIER1 F-2: 두 히스토리 조회를 순차 await → Promise.all 병렬화
+        // (analysis_mode=null / full 별도 쿼리는 우선순위 의미 보존을 위해 유지)
+        const [{ data: recentHistory }, { data: recentHistoryFull }] =
+          await Promise.all([
+            supabase
+              .from("food_analysis")
+              .select(
+                "detailed_analysis_json, detailed_analysis, analysis, score, image_url, id",
+              )
+              .eq("food_name", normalizedFoodName)
+              .eq("user_id", userId)
+              .is("analysis_mode", null) // 상세분석은 보통 analysis_mode가 null 이거나 full
+              .gte(
+                "created_at",
+                new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+              )
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+            // analysis_mode 추가 확인
+            supabase
+              .from("food_analysis")
+              .select(
+                "detailed_analysis_json, detailed_analysis, analysis, score, image_url, id",
+              )
+              .eq("food_name", normalizedFoodName)
+              .eq("user_id", userId)
+              .eq("analysis_mode", "full")
+              .gte(
+                "created_at",
+                new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+              )
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+          ]);
 
         const targetHistory = recentHistoryFull || recentHistory;
 
@@ -1817,6 +1822,24 @@ export class FoodService {
         return;
       }
 
+      // ⚡ TIER1 F-1: 공공데이터 fetch를 캐시 미스 확정 분기 안에서 조기 시작.
+      // full 캐시·히스토리 히트는 위에서 이미 조기 return 했고, foodRule 경로도
+      // 위에서 return 하므로 이 지점은 "신규 AI 분석 미스 확정" 경로다.
+      // 여기서 promise만 던져두고 섹션캐시 선조회 등 DB작업과 시간적으로 겹친 뒤
+      // AI 콜 직전에 await 한다. AI에 넘기는 데이터는 기존과 100% 동일.
+      console.log(`[PERF][food-deep] dbLookups=${Date.now() - __t0}ms`);
+      const __tPublic = Date.now();
+      const publicFoodDataPromise: Promise<[any[], any[]]> = Promise.all([
+        this.externalApiClient.getFoodNutritionPublicData({
+          foodName,
+          numOfRows: 5,
+        }),
+        this.externalApiClient.getHealthFunctionalFoodList({
+          productName: foodName,
+          numOfRows: 5,
+        }),
+      ]);
+
       // ========== [Phase 2B] 섹션 캐시 선조회 ==========
       // 약물과 무관한 섹션(nutrition, pros_cons)은 약물이 달라도 재사용 가능
       const [cachedNutrition, cachedPros] = await Promise.all([
@@ -1913,20 +1936,14 @@ export class FoodService {
       let publicDataFailed = false;
 
       try {
-        [nutritionRows, healthFoodRows] = await Promise.all([
-          this.externalApiClient.getFoodNutritionPublicData({
-            foodName,
-            numOfRows: 5,
-          }),
-          this.externalApiClient.getHealthFunctionalFoodList({
-            productName: foodName,
-            numOfRows: 5,
-          }),
-        ]);
+        // ⚡ TIER1 F-1: 위에서 조기 시작한 공공데이터 promise를 여기서 await
+        // (섹션캐시 등 DB작업과 시간적으로 중첩됨). 결과/실패처리는 기존과 동일.
+        [nutritionRows, healthFoodRows] = await publicFoodDataPromise;
       } catch (apiError) {
         console.warn("[보강 데이터] API 조회 실패:", apiError.message);
         publicDataFailed = true;
       }
+      console.log(`[PERF][food-deep] publicData=${Date.now() - __tPublic}ms`);
 
       const needAINutritionData = !nutritionRows || nutritionRows.length === 0;
 
@@ -1954,12 +1971,16 @@ export class FoodService {
       // 기존 analyzeFoodComponents + analyzeDrugFoodInteractions +
       // generateFinalAnalysis 3개 순차 콜을 generateUIOptimizedAnalysis 1콜로 대체.
       const geminiClient = await this.getGeminiClient();
+      const __tAi = Date.now();
       const ui = await geminiClient.generateUIOptimizedAnalysis(
         foodName,
         diseases,
         drugDetails,
         profileInfo,
         supplementalPublicData,
+      );
+      console.log(
+        `[PERF][food-deep] ai=${Date.now() - __tAi}ms total=${Date.now() - __t0}ms`,
       );
 
       // ui 결과를 기존 3콜 출력 형태로 매핑 (downstream 로직 호환)
