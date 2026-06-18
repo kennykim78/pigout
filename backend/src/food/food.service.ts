@@ -1065,7 +1065,6 @@ export class FoodService {
     analysisId?: string,
   ) {
     try {
-      const __t0 = Date.now();
       console.log("=== 스트리밍 분석 시작 ===");
       console.log("음식명:", foodName);
       console.log("질병 정보:", diseases);
@@ -1836,8 +1835,6 @@ export class FoodService {
       // 위에서 return 하므로 이 지점은 "신규 AI 분석 미스 확정" 경로다.
       // 여기서 promise만 던져두고 섹션캐시 선조회 등 DB작업과 시간적으로 겹친 뒤
       // AI 콜 직전에 await 한다. AI에 넘기는 데이터는 기존과 100% 동일.
-      console.log(`[PERF][food-deep] dbLookups=${Date.now() - __t0}ms`);
-      const __tPublic = Date.now();
       const publicFoodDataPromise: Promise<[any[], any[]]> = Promise.all([
         this.externalApiClient.getFoodNutritionPublicData({
           foodName,
@@ -1969,7 +1966,6 @@ export class FoodService {
         console.warn("[보강 데이터] API 조회 실패:", apiError.message);
         publicDataFailed = true;
       }
-      console.log(`[PERF][food-deep] publicData=${Date.now() - __tPublic}ms`);
 
       const needAINutritionData = !nutritionRows || nutritionRows.length === 0;
 
@@ -1997,16 +1993,12 @@ export class FoodService {
       // 기존 analyzeFoodComponents + analyzeDrugFoodInteractions +
       // generateFinalAnalysis 3개 순차 콜을 generateUIOptimizedAnalysis 1콜로 대체.
       const geminiClient = await this.getGeminiClient();
-      const __tAi = Date.now();
       const ui = await geminiClient.generateUIOptimizedAnalysis(
         foodName,
         diseases,
         drugDetails,
         profileInfo,
         supplementalPublicData,
-      );
-      console.log(
-        `[PERF][food-deep] ai=${Date.now() - __tAi}ms total=${Date.now() - __t0}ms`,
       );
 
       // ui 결과를 기존 3콜 출력 형태로 매핑 (downstream 로직 호환)

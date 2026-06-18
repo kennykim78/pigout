@@ -1067,7 +1067,6 @@ JSON 형식으로만 응답:
       // 🆕 감지된 약품들에 대해 공공데이터 API로 검증만 수행 (상세정보는 제외)
       // 상세정보(효능, 용법 등)는 사용자가 등록 시점에 조회
       // ⚡ TIER1 M-1: 약물별 검증을 순차 await → Promise.all 병렬화 (map은 인덱스 순서 보존)
-      const __tVerify = Date.now();
       const verifiedMedicines = await Promise.all(
         detectedMedicines.map(async (medicine) => {
           console.log(`[약품 이미지 분석] 검증 중: ${medicine.name}`);
@@ -1138,9 +1137,6 @@ JSON 형식으로만 응답:
             }
           }
         }),
-      );
-      console.log(
-        `[PERF][med-image] verifyMeds=${Date.now() - __tVerify}ms count=${detectedMedicines.length}`,
       );
 
       console.log(
@@ -2286,7 +2282,6 @@ JSON 형식으로만 응답:
     });
 
     try {
-      const __t0 = Date.now();
       // 1단계: 약물 목록 조회
       sendEvent("stage", {
         stage: 1,
@@ -2658,8 +2653,6 @@ JSON 형식으로만 응답:
             .substring(0, 120)
         : undefined;
 
-      console.log(`[PERF][med-deep] dbLookups=${Date.now() - __t0}ms`);
-      const __tAi = Date.now();
       const analysisResult: any = await geminiClient.analyzeAllDrugInteractions(
         drugDetails,
         userProfile,
@@ -2668,9 +2661,6 @@ JSON 형식으로만 응답:
           newDrugNames: newMedicines.map((m) => m?.name).filter(Boolean),
           existingBaselineSummary,
         },
-      );
-      console.log(
-        `[PERF][med-deep] ai=${Date.now() - __tAi}ms total=${Date.now() - __t0}ms`,
       );
 
       sendEvent("stage", {
