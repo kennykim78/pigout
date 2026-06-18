@@ -1093,14 +1093,19 @@ export class FoodService {
 
       const { normalizeFoodName } = require("./food-rules");
       const normalizedFoodName = normalizeFoodName(foodName);
-      const foodRule =
-        await this.supabaseService.getFoodRule(normalizedFoodName);
+
+      // ⚡ TIER1: stage1 직렬 DB 왕복 병렬화 (1) getFoodRule은 userId 비의존이므로
+      // getUserIdByDeviceId와 함께 동시에 발사. 데이터·순서 의미 보존.
+      console.log("[Stream] Device ID:", deviceId);
+      const [foodRule, foundUserId] = await Promise.all([
+        this.supabaseService.getFoodRule(normalizedFoodName),
+        deviceId
+          ? this.usersService.getUserIdByDeviceId(deviceId)
+          : Promise.resolve(null),
+      ]);
 
       let userId = "00000000-0000-0000-0000-000000000000";
-      console.log("[Stream] Device ID:", deviceId);
       if (deviceId) {
-        const foundUserId =
-          await this.usersService.getUserIdByDeviceId(deviceId);
         console.log("[Stream] User ID:", foundUserId);
         if (foundUserId) {
           userId = foundUserId;
@@ -1109,26 +1114,37 @@ export class FoodService {
 
       const supabase = this.supabaseService.getClient();
 
+      // ⚡ TIER1: stage1 직렬 DB 왕복 병렬화 (2) userId 확정 후 약물조회 + 프로필조회를
+      // 동시에 발사. 프로필은 userProfile 미전달 시에만 조회하는 기존 분기 유지.
+      const needProfileLookup =
+        !userProfile && userId !== "00000000-0000-0000-0000-000000000000";
+      console.log("[Stream] 약물 조회 시작 - User ID:", userId);
+      if (needProfileLookup) {
+        console.log("[Stream] 프로필 조회 시작 - User ID:", userId);
+      } else if (userProfile) {
+        console.log("[Stream] 프로필 정보 (파라미터):", userProfile);
+      }
+      const [medicines, profileQueryResult] = await Promise.all([
+        this.supabaseService.getUserMedicines(userId),
+        needProfileLookup
+          ? supabase
+              .from("users")
+              .select("age, gender")
+              .eq("id", userId)
+              .single()
+          : Promise.resolve(null),
+      ]);
+
       // 🆕 프로필 정보 조회 (userProfile로 전달되지 않은 경우 DB에서 조회)
       let profileInfo = userProfile;
-      if (!profileInfo && userId !== "00000000-0000-0000-0000-000000000000") {
-        console.log("[Stream] 프로필 조회 시작 - User ID:", userId);
-        const { data: profile } = await supabase
-          .from("users")
-          .select("age, gender")
-          .eq("id", userId)
-          .single();
-
+      if (needProfileLookup) {
+        const profile = profileQueryResult?.data;
         if (profile) {
           profileInfo = { age: profile.age, gender: profile.gender };
           console.log("[Stream] 프로필 조회 완료:", profileInfo);
         }
-      } else if (profileInfo) {
-        console.log("[Stream] 프로필 정보 (파라미터):", profileInfo);
       }
 
-      console.log("[Stream] 약물 조회 시작 - User ID:", userId);
-      const medicines = await this.supabaseService.getUserMedicines(userId);
       const medicineError = null; // 호환성 유지
       console.log("[Stream] 조회된 약물:", medicines?.length || 0, "개");
       if (medicines && medicines.length > 0) {
@@ -1389,17 +1405,14 @@ export class FoodService {
 
       // 🆕 사전 검증 게이트: 신규 분석 직전(룰 HIT은 검증된 DB 음식이라 제외).
       // 스트리밍은 HttpException을 못 던지므로 SSE error 이벤트로 거부 후 종료.
-      if (!foodRule) {
-        const gate =
-          await this.foodValidationService.validateFoodTerm(normalizedFoodName);
-        if (!gate.valid) {
-          sendEvent("error", {
-            message: `입력하신 '${foodName}'은(는) 음식·약품·건강기능식품으로 확인되지 않았습니다. 정확한 이름으로 다시 시도해 주세요.`,
-          });
-          console.log("=== 스트리밍 분석 게이트 거부 종료 ===");
-          return;
-        }
-      }
+      // ⚡ TIER1: 게이트(내부 flash-lite AI 콜)를 여기서 promise로만 시작해
+      // 공공데이터 fetch·섹션캐시 DB작업과 시간적으로 겹친 뒤, 메인 AI 콜 직전에
+      // await 한다. invalid면 그 시점에 error 이벤트 후 return → 메인 AI는 절대
+      // 호출되지 않으므로 안전 의미 100% 보존(메인 결과를 먼저 보내지 않음).
+      // foodRule HIT은 검증된 DB 음식이라 게이트 스킵(기존 규칙 유지).
+      const gatePromise = foodRule
+        ? null
+        : this.foodValidationService.validateFoodTerm(normalizedFoodName);
 
       sendEvent("stage", {
         stage: 2,
@@ -1836,6 +1849,23 @@ export class FoodService {
         }),
       ]);
 
+      // ⚡ TIER1: 안전 게이트 await — 위에서 promise로 시작한 게이트(flash-lite)를
+      // 공공데이터 fetch와 시간적으로 겹친 뒤 여기서 await. 섹션캐시 선조회·stage2·
+      // partial·메인 AI 콜보다 앞이므로, invalid면 메인 AI 결과는 물론 어떤
+      // stage/partial 이벤트도 먼저 보내지 않는다(이벤트 순서·안전 의미 100% 보존).
+      // gatePromise는 foodRule HIT면 null(게이트 스킵). validateFoodTerm 내부
+      // 인메모리 캐시/fail-open 동작은 서비스 측에서 그대로 유지된다.
+      if (gatePromise) {
+        const gate = await gatePromise;
+        if (!gate.valid) {
+          sendEvent("error", {
+            message: `입력하신 '${foodName}'은(는) 음식·약품·건강기능식품으로 확인되지 않았습니다. 정확한 이름으로 다시 시도해 주세요.`,
+          });
+          console.log("=== 스트리밍 분석 게이트 거부 종료 ===");
+          return;
+        }
+      }
+
       // ========== [Phase 2B] 섹션 캐시 선조회 ==========
       // 약물과 무관한 섹션(nutrition, pros_cons)은 약물이 달라도 재사용 가능
       const [cachedNutrition, cachedPros] = await Promise.all([
@@ -2216,9 +2246,16 @@ export class FoodService {
         },
       };
 
-      // 🆕 분석 결과 DB에 최종 저장 (히스토리에 남김)
-      try {
-        const savedResult = await this.supabaseService.saveFoodAnalysis({
+      // ⚡ TIER1: 최종 result 이벤트를 먼저 전송하고, DB 저장은 fire-and-forget으로
+      // 비동기화(섹션캐시 저장이 이미 비동기인 패턴과 동일). 프론트(Result2.jsx
+      // onResult)는 result.data.id를 즉시 사용하지 않고 detailedAnalysis만 소비하므로
+      // (재조회/공유/네비게이션에 id 미사용) 비동기화로 인한 회귀 없음.
+      // 반환 스키마·이벤트 순서는 그대로 유지된다.
+      sendEvent("result", finalPayload);
+
+      // 🆕 분석 결과 DB에 최종 저장 (히스토리에 남김) — result 전송 뒤 비동기 저장
+      this.supabaseService
+        .saveFoodAnalysis({
           id: analysisId, // 🆕 기존 분석 내역이 있으면 업데이트
           foodName: normalizedFoodName,
           analysis: finalAnalysis.summary || "",
@@ -2226,15 +2263,10 @@ export class FoodService {
           userId,
           detailedAnalysis: JSON.stringify(detailedAnalysis),
           analysisMode: "full", // 상세분석 완료 후 모드 변경
+        })
+        .catch((saveErr) => {
+          console.warn("[Stream] 최종 결과 DB 저장 실패:", saveErr?.message);
         });
-        if (savedResult && savedResult.length > 0) {
-          finalPayload.data.id = savedResult[0].id; // 생성된 실제 DB ID로 교체
-        }
-      } catch (saveErr) {
-        console.warn("[Stream] 최종 결과 DB 저장 실패:", saveErr.message);
-      }
-
-      sendEvent("result", finalPayload);
 
       // 🆕 섹션별 글로벌 캐시 저장 (비동기)
       // 연령대 계산
