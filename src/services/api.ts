@@ -108,7 +108,7 @@ apiClient.interceptors.request.use((config) => {
 // PUBLIC 엔드포인트(POST /metrics/ad-impression) — adminClient(x-admin-key) 아님, 일반 apiClient 사용.
 // 절대 UX를 막지 않도록 모든 에러를 삼킨다(fire-and-forget). 네이티브 호출부(useAdMob)에서만 호출됨.
 export const reportAdImpression = (
-  adType: "banner" | "rewarded_interstitial",
+  adType: "banner" | "rewarded_interstitial" | "interstitial",
 ): void => {
   try {
     const deviceId = getDeviceId();

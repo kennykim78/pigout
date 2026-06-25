@@ -17,12 +17,12 @@ const FoodQuickResult = () => {
   const navigate = useNavigate();
   const resultRef = useRef(null);
   const [viewState, setViewState] = useState(location.state || null);
-  const { showBannerAd, removeBannerAd } = useAdMob();
+  const { showBanner, removeBanner } = useAdMob();
 
   useEffect(() => {
-    showBannerAd();
+    showBanner();
     return () => {
-      removeBannerAd();
+      removeBanner();
     };
   }, []);
 

@@ -14,18 +14,18 @@ const StreamingPopup = ({
 }) => {
   const [currentStage, setCurrentStage] = useState(null);
   const [visible, setVisible] = useState(true);
-  const { showBannerAd, removeBannerAd } = useAdMob();
+  const { showBanner, removeBanner } = useAdMob();
 
   useEffect(() => {
     if (isOpen) {
-      showBannerAd();
+      showBanner();
     } else {
-      removeBannerAd();
+      removeBanner();
     }
     return () => {
-      removeBannerAd();
+      removeBanner();
     };
-  }, [isOpen, showBannerAd, removeBannerAd]);
+  }, [isOpen, showBanner, removeBanner]);
 
   useEffect(() => {
     const loadingStage = stages.find((s) => s.status === "loading");

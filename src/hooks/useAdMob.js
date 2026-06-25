@@ -1,230 +1,226 @@
 import { useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
-import { AdMob } from "@capacitor-community/admob";
+import {
+  AdMob,
+  BannerAdSize,
+  BannerAdPosition,
+  RewardInterstitialAdPluginEvents,
+} from "@capacitor-community/admob";
+import { ADMOB } from "../config/admob";
+import { useAdStore } from "../store/adStore";
 import { reportAdImpression } from "../services/api";
 
-// 모듈 레벨 상태: 컴포넌트 리렌더링과 무관하게 광고 상태 유지
-let isAdMobInitialized = false;
-let isAdMobInitializing = false;
-let isBannerActive = false;
-let isInterstitialActive = false;
+// 모듈 레벨 상태(리렌더 무관)
+let initialized = false;
+let initializing = false;
+let bannerActive = false;
+let interstitialActive = false;
+let rewardedActive = false;
 
-/**
- * Hook for managing AdMob ads in Capacitor app
- * Handles initialization, loading, and displaying rewarded interstitial ads
- */
+const isNativeAndroid = () =>
+  Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+
+async function ensureInit() {
+  if (!isNativeAndroid() || initialized || initializing) return;
+  initializing = true;
+  try {
+    await AdMob.initialize({
+      requestConfiguration: {
+        keywords: ["health", "medicine", "nutrition", "supplement"],
+        contentUrl: "https://pigout.vercel.app",
+      },
+    });
+    initialized = true;
+  } catch (e) {
+    console.error("AdMob init failed:", e);
+  } finally {
+    initializing = false;
+  }
+}
+
 export const useAdMob = () => {
-  const isNative = Capacitor.isNativePlatform();
-  const isAndroid = Capacitor.getPlatform() === "android";
-
-  // Ad unit IDs from AdMob console
-  const ADMOB_APP_ID = "ca-app-pub-1584652684739090~3106856740";
-  const REWARDED_INTERSTITIAL_ID = "ca-app-pub-1584652684739090/4014958744";
-  const TEST_REWARDED_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/5354046379"; // Official Reward Interstitial Test ID
-  const BANNER_ID = "ca-app-pub-1584652684739090/5716456568"; // 실제 배너 광고 단위 ID
-
-  // Initialize AdMob when app loads (only on native)
   useEffect(() => {
-    if (isNative && isAndroid && !isAdMobInitialized && !isAdMobInitializing) {
-      initializeAdMob();
-    }
-  }, [isNative, isAndroid]);
+    ensureInit();
+  }, []);
 
-  const initializeAdMob = async () => {
-    if (isAdMobInitialized || isAdMobInitializing) return;
-    isAdMobInitializing = true;
-    try {
-      await AdMob.initialize({
-        requestConfiguration: {
-          keywords: ["health", "medicine", "nutrition"],
-          contentUrl: "https://pigout.vercel.app",
-        },
-      });
-      isAdMobInitialized = true;
-      console.log("AdMob initialized successfully");
-    } catch (error) {
-      console.error("AdMob initialization failed:", error);
-    } finally {
-      isAdMobInitializing = false;
-    }
-  };
-
-  /**
-   * Show rewarded interstitial ad
-   * Returns: true if ad was shown, false if failed or not on native
-   */
-  const showRewardedInterstitialAd = async () => {
-    if (!isNative || !isAndroid) {
-      console.log("AdMob not available on web platform");
-      return false;
-    }
-
-    // 이미 전면 광고가 실행 중이면 스킵
-    if (isInterstitialActive) {
-      console.log("Interstitial ad already active, skipping");
-      return false;
-    }
-
-    // 배너가 활성화되어 있으면 먼저 제거 (충돌 방지)
-    if (isBannerActive) {
-      try {
-        await AdMob.removeBanner();
-        isBannerActive = false;
-      } catch (e) {
-        console.warn("배너 제거 중 오류:", e);
-      }
-    }
-
-    isInterstitialActive = true;
-    try {
-      // Prepare the ad
-      await AdMob.prepareRewardInterstitialAd({
-        adId: REWARDED_INTERSTITIAL_ID,
-        isTesting: false,
-      });
-
-      // Show the ad
-      const result = await AdMob.showRewardInterstitialAd();
-      console.log("Rewarded interstitial ad shown successfully:", result);
-      // 실제 노출 성공 시 1회 보고 (fire-and-forget, 가드는 위 isNative/isAndroid에서 처리됨)
-      reportAdImpression("rewarded_interstitial");
-      return true;
-    } catch (error) {
-      console.error("Failed to show rewarded interstitial ad:", error);
-      // Fall back to test ad
-      return showTestRewardedInterstitialAd();
-    } finally {
-      isInterstitialActive = false;
-    }
-  };
-
-  /**
-   * Show test rewarded interstitial ad (for development/testing)
-   */
-  const showTestRewardedInterstitialAd = async () => {
-    if (!isNative || !isAndroid) {
-      console.log("AdMob not available on web platform");
-      return false;
-    }
-
-    isInterstitialActive = true;
-    try {
-      await AdMob.prepareRewardInterstitialAd({
-        adId: TEST_REWARDED_INTERSTITIAL_ID, // Using test ID
-        isTesting: true,
-      });
-
-      const result = await AdMob.showRewardInterstitialAd();
-      console.log("Test rewarded interstitial ad shown:", result);
-      return true;
-    } catch (error) {
-      console.error("Failed to show test ad:", error);
-    } finally {
-      isInterstitialActive = false;
-    }
-    return false;
-  };
-
-  /**
-   * Show banner ad at the bottom of the screen
-   */
-  const showBannerAd = async () => {
-    if (!isNative || !isAndroid) {
+  const showBanner = async () => {
+    if (!isNativeAndroid() || !initialized || bannerActive || interstitialActive)
       return;
-    }
-
-    // 이미 배너가 활성화 중이거나 전면 광고 중이면 스킵
-    if (isBannerActive || isInterstitialActive) {
-      console.log("Banner/Interstitial already active, skipping banner");
-      return;
-    }
-
-    // AdMob 초기화 대기
-    if (!isAdMobInitialized) {
-      console.log("AdMob not yet initialized, skipping banner");
-      return;
-    }
-
-    isBannerActive = true;
+    bannerActive = true;
     try {
       await AdMob.showBanner({
-        adId: BANNER_ID, // 실제 배너 광고 단위 ID
-        isTesting: false,
-        adSize: "BANNER",
-        position: "BOTTOM_CENTER",
+        adId: ADMOB.banner,
+        isTesting: ADMOB.isTesting,
+        adSize: BannerAdSize.BANNER,
+        position: BannerAdPosition.BOTTOM_CENTER,
         margin: 0,
       });
-      console.log("Banner ad shown");
-      // 배너 실제 노출 성공 직후 1회만 보고 (단일 choke-point — 컴포넌트 호출부 5곳이 아닌 여기서)
-      // 위 isNative/isAndroid/초기화 가드를 통과한 경우에만 도달하므로 웹에서는 호출되지 않음.
       reportAdImpression("banner");
-    } catch (error) {
-      isBannerActive = false;
-      console.error("Failed to show banner ad:", error);
+    } catch (e) {
+      bannerActive = false;
+      console.error("showBanner failed:", e);
     }
   };
 
-  /**
-   * Hide banner ad
-   */
-  const hideBannerAd = async () => {
-    if (!isNative || !isAndroid) {
-      return;
-    }
-
-    try {
-      await AdMob.hideBanner();
-      console.log("Banner ad hidden");
-    } catch (error) {
-      console.error("Failed to hide banner ad:", error);
-    }
-  };
-
-  /**
-   * Resume banner ad
-   */
-  const resumeBannerAd = async () => {
-    if (!isNative || !isAndroid) {
-      return;
-    }
-
-    try {
-      await AdMob.resumeBanner();
-      console.log("Banner ad resumed");
-    } catch (error) {
-      console.error("Failed to resume banner ad:", error);
-    }
-  };
-
-  /**
-   * Remove banner ad completely
-   */
-  const removeBannerAd = async () => {
-    if (!isNative || !isAndroid) {
-      return;
-    }
-
-    if (!isBannerActive) {
-      return; // 활성 배너 없으면 스킵
-    }
-
+  const removeBanner = async () => {
+    if (!isNativeAndroid() || !bannerActive) return;
     try {
       await AdMob.removeBanner();
-      isBannerActive = false;
-      console.log("Banner ad removed");
-    } catch (error) {
-      console.error("Failed to remove banner ad:", error);
+    } catch (e) {
+      console.error("removeBanner failed:", e);
+    } finally {
+      bannerActive = false;
+    }
+  };
+
+  // 분석 타입별 빈도 규칙에 맞으면 전면 노출. 분석 흐름과 독립(비차단).
+  const maybeShowInterstitial = async (type) => {
+    if (!isNativeAndroid() || interstitialActive) return;
+    if (!useAdStore.getState().shouldShowInterstitial(type)) return;
+    interstitialActive = true;
+    try {
+      if (bannerActive) await removeBanner(); // 충돌 방지
+      await AdMob.prepareInterstitial({
+        adId: ADMOB.interstitial,
+        isTesting: ADMOB.isTesting,
+      });
+      await AdMob.showInterstitial();
+      reportAdImpression("interstitial");
+    } catch (e) {
+      console.error("interstitial failed:", e);
+    } finally {
+      interstitialActive = false;
+    }
+  };
+
+  // 일반 전면 1회를 강제 노출(빈도 카운터 무시). 보상형 거절/중단 시 fallback으로 사용.
+  // 비차단·예외 안전. 웹/미초기화면 no-op.
+  const showInterstitialOnce = async () => {
+    if (!isNativeAndroid() || !initialized || interstitialActive) return;
+    interstitialActive = true;
+    try {
+      if (bannerActive) await removeBanner(); // 충돌 방지
+      await AdMob.prepareInterstitial({
+        adId: ADMOB.interstitial,
+        isTesting: ADMOB.isTesting,
+      });
+      await AdMob.showInterstitial();
+      reportAdImpression("interstitial");
+    } catch (e) {
+      console.error("interstitial(once) failed:", e);
+    } finally {
+      interstitialActive = false;
+    }
+  };
+
+  /**
+   * 보상형 전면(Rewarded Interstitial) 게이트. prepare→show 후 리스너로 판정.
+   * - Rewarded 수신 → rewarded 플래그
+   * - Dismissed → 흐름 종료(rewarded면 해금, 아니면 거절)
+   * - FailedToShow → {rewarded:false, shown:false}
+   * 종료 시 모든 리스너 제거. 네이티브 아님/미초기화/실패면 {rewarded:false, shown:false}.
+   * show 성공 시 reportAdImpression("rewarded_interstitial").
+   * @param {"deep"|"otc"} _type 호출 맥락(현재 동작 동일, 보고/추적용).
+   * @returns {Promise<{ rewarded:boolean, shown:boolean }>}
+   */
+  const showRewardedGate = async (_type) => {
+    if (!isNativeAndroid() || !initialized || rewardedActive) {
+      return { rewarded: false, shown: false };
+    }
+    rewardedActive = true;
+
+    const handles = [];
+    const cleanup = async () => {
+      for (const h of handles) {
+        try {
+          await h.remove();
+        } catch {
+          /* ignore */
+        }
+      }
+      handles.length = 0;
+    };
+
+    let rewarded = false;
+    let settled = false;
+    let resolveGate;
+    let timer;
+    const gate = new Promise((res) => {
+      resolveGate = res;
+    });
+    const finish = (shown) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      resolveGate({ rewarded, shown });
+    };
+
+    try {
+      if (bannerActive) await removeBanner(); // single-banner plugin → 충돌 방지
+
+      // 리스너를 await로 동기 수집(레이스·누수 제거) — show 이전에 모두 등록.
+      handles.push(
+        await AdMob.addListener(RewardInterstitialAdPluginEvents.Rewarded, () => {
+          rewarded = true;
+        }),
+      );
+      handles.push(
+        await AdMob.addListener(RewardInterstitialAdPluginEvents.Dismissed, () => {
+          finish(true);
+        }),
+      );
+      handles.push(
+        await AdMob.addListener(RewardInterstitialAdPluginEvents.FailedToShow, () => {
+          finish(false);
+        }),
+      );
+      // 광고가 실제로 표시되기 시작하면 로드-가드 타임아웃을 해제한다. 이후로는
+      // 시청 길이와 무관하게 Dismissed/Rewarded만으로 종결 — 30s보다 긴 광고를
+      // 시청 중인데 타임아웃이 먼저 finish(false)로 끊어 보상형+일반전면이 이중
+      // 노출되는 것을 방지(보상 시청 후 또 전면 뜨는 케이스 차단).
+      handles.push(
+        await AdMob.addListener(RewardInterstitialAdPluginEvents.Showed, () => {
+          if (timer) {
+            clearTimeout(timer);
+            timer = null;
+          }
+        }),
+      );
+
+      // 방어적 타임아웃: 광고 '로드' 단계가 어떤 이벤트도/거부도 없이 멈추는 비정상
+      // 상황에서만 의료 결과가 영구 hang되지 않도록 30s 후 거절로 종결. 광고가
+      // 표시되기 시작(Showed)하면 위에서 즉시 해제되므로 시청 단계는 선점하지 않음.
+      timer = setTimeout(() => finish(false), 30000);
+
+      try {
+        await AdMob.prepareRewardInterstitialAd({
+          adId: ADMOB.rewardedInterstitial,
+          isTesting: ADMOB.isTesting,
+        });
+        await AdMob.showRewardInterstitialAd();
+        reportAdImpression("rewarded_interstitial");
+      } catch (e) {
+        console.error("rewarded gate failed:", e);
+        finish(false);
+      }
+
+      return await gate;
+    } catch (e) {
+      console.error("rewarded gate error:", e);
+      return { rewarded: false, shown: false };
+    } finally {
+      if (timer) clearTimeout(timer);
+      await cleanup();
+      rewardedActive = false;
     }
   };
 
   return {
-    isNative,
-    isAndroid,
-    showRewardedInterstitialAd,
-    showTestRewardedInterstitialAd,
-    showBannerAd,
-    hideBannerAd,
-    resumeBannerAd,
-    removeBannerAd,
+    showBanner,
+    removeBanner,
+    maybeShowInterstitial,
+    showInterstitialOnce,
+    showRewardedGate,
+    isNativeAndroid: isNativeAndroid(),
   };
 };

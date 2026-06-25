@@ -13,21 +13,21 @@ import { useAdMob } from "../hooks/useAdMob";
  */
 
 const AnalysisLoadingOverlay = ({ isOpen, stages = [], progress = 0 }) => {
-  const { showBannerAd, removeBannerAd } = useAdMob();
+  const { showBanner, removeBanner } = useAdMob();
 
   useEffect(() => {
     let timeoutId;
     if (isOpen) {
       // 전면 광고 노출 후 딤 레이어가 켜질 때의 네이티브 충돌 방지를 위해 미세한 딜레이(200ms) 추가
       timeoutId = setTimeout(() => {
-        showBannerAd();
+        showBanner();
       }, 200);
     } else {
-      removeBannerAd();
+      removeBanner();
     }
     return () => {
       clearTimeout(timeoutId);
-      removeBannerAd();
+      removeBanner();
     };
   }, [isOpen]);
 

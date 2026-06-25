@@ -12,7 +12,7 @@ import { useAnalysisStore } from "../store/analysisStore";
 import { useMedicineStore } from "../store/medicineStore";
 import html2canvas from "html2canvas";
 import ShareModal from "../components/ShareModal";
-import { Capacitor } from "@capacitor/core";
+import ResultGate from "../components/ResultGate";
 import { useAdMob } from "../hooks/useAdMob";
 import { shareAnalysisResult, saveAnalysisResult } from "../utils/shareHelper";
 
@@ -96,7 +96,19 @@ const Result2 = () => {
   const resultRef = useRef(null);
   // 깨진 이미지 onError 폴백 1회 가드 (무한 루프 방지)
   const imageFallbackTriedRef = useRef(false);
-  const { showRewardedInterstitialAd } = useAdMob();
+  // 보상형 광고 자동 트리거 1회 가드(분석당 1회, 네이티브 전용)
+  const adTriggeredRef = useRef(false);
+  const {
+    showBanner,
+    removeBanner,
+    showRewardedGate,
+    showInterstitialOnce,
+    isNativeAndroid,
+  } = useAdMob();
+  // 보상형 게이트: 네이티브에서는 해금 전까지 상세 본문을 가린다.
+  // 웹/PWA에서는 게이트가 no-op(처음부터 unlocked).
+  const [unlocked, setUnlocked] = useState(!isNativeAndroid);
+  const [gateBusy, setGateBusy] = useState(false);
 
   const stopStreaming = () => {
     if (!abortRef.current) return;
@@ -126,6 +138,28 @@ const Result2 = () => {
     { stage: 3, name: "건강 위험도 평가", status: "pending" },
     { stage: 4, name: "결과 종합", status: "pending" },
   ]);
+
+  // 광고: 상세 결과 배너. 웹에서는 no-op이며 흐름을 막지 않는다.
+  useEffect(() => {
+    showBanner();
+    return () => removeBanner();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 보상형 게이트 플로우: 광고 시청 → 해금. 거절/실패 → 일반 전면 1회 후
+  // 해금(영구히 막히지 않음). 분석 시작 시 자동 트리거되어 로딩과 병렬로
+  // 광고가 재생된다(수동 탭 없음).
+  const handleUnlock = async () => {
+    if (gateBusy) return;
+    setGateBusy(true);
+    try {
+      const { rewarded } = await showRewardedGate("deep");
+      if (!rewarded) await showInterstitialOnce();
+    } finally {
+      setUnlocked(true);
+      setGateBusy(false);
+    }
+  };
 
   const handleBack = () => {
     navigate(-1);
@@ -295,18 +329,19 @@ const Result2 = () => {
     abortRef.current = abort;
   };
 
-  const triggerRewardedAdAndRunAnalysis = async (foodNameParam, analysisIdParam) => {
-    // 1. 백그라운드 스트리밍 즉시 시작
-    startStreamingAnalysis(foodNameParam, analysisIdParam);
-
-    // 2. 모바일 플랫폼인 경우 즉시 전면 광고 호출
-    if (Capacitor.isNativePlatform()) {
-      try {
-        await showRewardedInterstitialAd();
-      } catch (err) {
-        console.error("AdMob 전면광고 노출 실패:", err);
-      }
+  const triggerRewardedAdAndRunAnalysis = (foodNameParam, analysisIdParam) => {
+    // 새 분석 시작: 네이티브에서 재잠금하고 자동-광고 가드를 리셋해 다음 회차가
+    // 보상형 광고를 정확히 1회만 트리거하게 한다.
+    setUnlocked(!isNativeAndroid);
+    adTriggeredRef.current = false;
+    // 보상형 광고를 deep 스트림과 병렬로 자동 재생(네이티브 전용, 분석당 1회)해
+    // 로딩 위에 광고가 겹쳐 보이도록 한다(별도 대기 없음).
+    if (isNativeAndroid && !adTriggeredRef.current) {
+      adTriggeredRef.current = true;
+      handleUnlock();
     }
+    // 스트리밍은 게이트와 무관하게 즉시 시작(병렬).
+    startStreamingAnalysis(foodNameParam, analysisIdParam);
   };
 
   useEffect(() => {
@@ -482,14 +517,16 @@ const Result2 = () => {
           상세 분석 결과
         </h1>
         <div className="flex justify-end min-w-[96px]">
-          <button
-            onClick={handleShare}
-            className="hover:bg-surface-container transition-colors p-2 rounded-full active:scale-95 duration-150 ease-in-out"
-          >
-            <span className="material-symbols-outlined text-secondary text-2xl">
-              share
-            </span>
-          </button>
+          {unlocked && (
+            <button
+              onClick={handleShare}
+              className="hover:bg-surface-container transition-colors p-2 rounded-full active:scale-95 duration-150 ease-in-out"
+            >
+              <span className="material-symbols-outlined text-secondary text-2xl">
+                share
+              </span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -517,8 +554,12 @@ const Result2 = () => {
         </div>
       )}
 
+      {/* 보상형 게이트: 네이티브에서 해금 전까지 상세 본문을 가린다(수동 placeholder).
+          광고는 분석 시작 시 자동 재생되므로 CTA 없음. */}
+      {detailedAnalysis && !unlocked && <ResultGate />}
+
       {/* Main Content */}
-      {detailedAnalysis && (
+      {detailedAnalysis && unlocked && (
         <main
           ref={resultRef}
           className="max-w-md mx-auto px-6 pt-6 space-y-4 pb-12 flex flex-col gap-3"

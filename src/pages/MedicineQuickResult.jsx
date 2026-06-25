@@ -18,12 +18,12 @@ const MedicineQuickResult = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const resultRef = useRef(null);
-  const { showBannerAd, removeBannerAd } = useAdMob();
+  const { showBanner, removeBanner } = useAdMob();
 
   useEffect(() => {
-    showBannerAd();
+    showBanner();
     return () => {
-      removeBannerAd();
+      removeBanner();
     };
   }, []);
 

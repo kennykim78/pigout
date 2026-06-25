@@ -28,27 +28,12 @@ const Main = () => {
   const galleryInputRef = useRef(null);
   const analyzingRef = useRef(false);
   const { setMedicines } = useMedicineStore();
-  const { showRewardedInterstitialAd } = useAdMob();
+  const { maybeShowInterstitial } = useAdMob();
 
+  // 퀵 분석 광고: 빈도 카운팅·노출은 adStore("quick")가 담당(3회당 1회).
+  // 비차단·예외 안전. 웹/미초기화면 no-op.
   const checkAndTriggerQuickAd = async () => {
-    const count = parseInt(localStorage.getItem("quickAnalysisCount") || "0", 10);
-    if (count >= 2) {
-      console.log("3회차 퀵 분석 감지: 전면 광고 노출");
-      if (Capacitor.isNativePlatform()) {
-        try {
-          await showRewardedInterstitialAd();
-        } catch (err) {
-          console.error("AdMob 전면광고 노출 실패:", err);
-        }
-      } else {
-        console.log("Web platform: skipping native ad");
-      }
-      localStorage.setItem("quickAnalysisCount", "0");
-      return true;
-    } else {
-      localStorage.setItem("quickAnalysisCount", (count + 1).toString());
-      return false;
-    }
+    await maybeShowInterstitial("quick");
   };
 
   const base64ToBlob = (base64, mimeType = "image/jpeg") => {

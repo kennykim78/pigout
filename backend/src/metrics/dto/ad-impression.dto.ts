@@ -4,7 +4,7 @@ import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString } from "class-validator";
  * 허용되는 광고 타입 (작은 enum).
  * 새 타입이 필요하면 여기에 추가한다.
  */
-export const AD_TYPES = ["banner", "rewarded_interstitial"] as const;
+export const AD_TYPES = ["banner", "rewarded_interstitial", "interstitial"] as const;
 export type AdType = (typeof AD_TYPES)[number];
 
 /**

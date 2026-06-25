@@ -19,7 +19,7 @@ import { useAdMob } from "../hooks/useAdMob";
 
 const MedicineAdd = () => {
   const navigate = useNavigate();
-  const { showBannerAd, removeBannerAd } = useAdMob();
+  const { showBanner, removeBanner } = useAdMob();
   const {
     medicines,
     setMedicines,
@@ -29,9 +29,9 @@ const MedicineAdd = () => {
 
   // 진입 시 배너 광고 표시, 이탈 시 제거
   useEffect(() => {
-    showBannerAd();
+    showBanner();
     return () => {
-      removeBannerAd();
+      removeBanner();
     };
   }, []);
 
