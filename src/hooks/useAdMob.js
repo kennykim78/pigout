@@ -21,7 +21,7 @@ export const useAdMob = () => {
   const ADMOB_APP_ID = "ca-app-pub-1584652684739090~3106856740";
   const REWARDED_INTERSTITIAL_ID = "ca-app-pub-1584652684739090/4014958744";
   const TEST_REWARDED_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/5354046379"; // Official Reward Interstitial Test ID
-  const BANNER_ID = "ca-app-pub-3940256099942544/6300978111"; // Test ID
+  const BANNER_ID = "ca-app-pub-1584652684739090/5716456568"; // 실제 배너 광고 단위 ID
 
   // Initialize AdMob when app loads (only on native)
   useEffect(() => {
@@ -148,8 +148,8 @@ export const useAdMob = () => {
     isBannerActive = true;
     try {
       await AdMob.showBanner({
-        adId: BANNER_ID, // Using test ID
-        isTesting: true,
+        adId: BANNER_ID, // 실제 배너 광고 단위 ID
+        isTesting: false,
         adSize: "BANNER",
         position: "BOTTOM_CENTER",
         margin: 0,
