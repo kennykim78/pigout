@@ -6,7 +6,7 @@ Build: `npm run build` (frontend), `cd backend && npm run build` (backend, tsc).
 
 ## Deployment — FROZEN
 
-Frontend is deployed on **Vercel** and backend on **Koyeb**, both **git-linked**. Do NOT modify `vercel.json`, `Dockerfile`, `Procfile`, `eas.json`, the `capacitor.config.ts` server block, or `.env*` deploy wiring as a side effect of any task. If a change genuinely needs deploy config, flag it explicitly and let the user decide — never mutate it silently.
+Frontend is deployed on **Vercel** (git-linked, auto-deploys on push to `main`). Backend is **self-hosted on an iwinv KVM VPS via Coolify** — domain `https://checkyak.wemeet.co.kr/api`, container port 3001 (migrated off Koyeb 2026-06-18; old Koyeb backend deleted, **no fallback** — monitoring matters). Do NOT modify `vercel.json`, `Dockerfile`, `eas.json`, the `capacitor.config.ts` server block, the frontend API base URLs (`src/services/api.ts`, `src/services/adminApi.ts`), or `.env*` deploy wiring as a side effect of any task. Backend runtime env vars (e.g. `GEMINI_API_BASE`) live in the **Coolify dashboard → app → Environment Variables (Production)**, not in the repo (`backend/.env` is local-dev only). If a change genuinely needs deploy config, flag it explicitly and let the user decide — never mutate it silently.
 
 ## Frontend visual standard
 
@@ -26,3 +26,4 @@ Known debt: many pages use raw browser `alert()`; prefer the existing modal comp
 | Date | Change | Target | Reason |
 |------|--------|--------|--------|
 | 2026-06-09 | Set up CheckYak harness (6 agents + 7 `checkyak-*` skills incl. `checkyak-build` orchestrator) and installed BMAD (bmm) for planning, mirroring pigout_us | `.claude/agents/*`, `.claude/skills/checkyak-*`, `docs/bmad/`, CLAUDE.md | Bring KO project to parity with the US harness/planning setup |
+| 2026-06-25 | Corrected stale deployment doc: backend is Coolify on iwinv VPS (`checkyak.wemeet.co.kr`), not Koyeb (deleted 2026-06-18) | CLAUDE.md Deployment section | Doc said Koyeb; backend was migrated to self-hosted Coolify |
