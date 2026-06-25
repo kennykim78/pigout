@@ -74,3 +74,11 @@ food_analysis_debug.png
 !*README.md
 .vercel
 .env*.local
+
+# Android signing keys — NEVER commit (서명 키 유출 시 앱 보증 영구 손상)
+*.jks
+*.keystore
+
+# Release build artifacts (대용량 바이너리, 스토어 업로드용 로컬 파일)
+*.aab
+*.apk
