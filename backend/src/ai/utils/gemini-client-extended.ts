@@ -85,14 +85,14 @@ export class GeminiClientExtended {
     const prompt = GeminiPrompts.buildExtractFoodNamePrompt(userInput);
     
     try {
-      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
       const result = await model.generateContent(prompt);
       const foodName = result.response.text().trim();
       
       return foodName;
     } catch (error) {
       console.error('Extract food name error:', error.message);
-      const result = await this.callV1GenerateContent('gemini-2.5-flash', prompt);
+      const result = await this.callV1GenerateContent('gemini-2.5-flash-lite', prompt);
       return result.text?.trim() || userInput;
     }
   }

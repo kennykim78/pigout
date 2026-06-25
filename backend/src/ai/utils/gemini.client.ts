@@ -39,14 +39,14 @@ export class GeminiClient {
     this.genAI = new GoogleGenerativeAI(apiKey);
     // Library models (will internally hit v1). Keep for primary path.
     this.visionModel = this.genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-2.5-flash-lite",
     });
     this.textModel = this.genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-2.5-flash-lite",
     });
     // [Cost Optimization] 'proModel' 변수는 유지하되, 실제 모델은 'gemini-2.5-flash'를 연결하여 비용 절감
     this.proModel = this.genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-2.5-flash-lite",
     });
     // [Bugfix] flash-lite는 thinking 토큰을 소비하지 않아 작은 예산에서도 깔끔히 출력
     this.liteModel = this.genAI.getGenerativeModel({
@@ -122,13 +122,13 @@ export class GeminiClient {
       // 백업 키로 모델 재설정
       if (this.genAIBackup) {
         this.visionModel = this.genAIBackup.getGenerativeModel({
-          model: "gemini-2.5-flash",
+          model: "gemini-2.5-flash-lite",
         });
         this.textModel = this.genAIBackup.getGenerativeModel({
-          model: "gemini-2.5-flash",
+          model: "gemini-2.5-flash-lite",
         });
         this.proModel = this.genAIBackup.getGenerativeModel({
-          model: "gemini-2.5-flash",
+          model: "gemini-2.5-flash-lite",
         });
         this.liteModel = this.genAIBackup.getGenerativeModel({
           model: "gemini-2.5-flash-lite",
@@ -332,12 +332,12 @@ export class GeminiClient {
     try {
       const result = await this.textModel.generateContent(prompt);
       const response = await result.response;
-      this.recordUsage("gemini-2.5-flash", response);
+      this.recordUsage("gemini-2.5-flash-lite", response);
       return response.text();
     } catch (error) {
       // Fallback to REST API if SDK fails (using existing logic pattern)
       console.warn("SDK failed, trying REST API for generateText");
-      return await this.callWithRestApi("gemini-2.5-flash", [{ text: prompt }]);
+      return await this.callWithRestApi("gemini-2.5-flash-lite", [{ text: prompt }]);
     }
   }
 
@@ -453,7 +453,7 @@ JSON 형식으로만 응답:
             },
           ]);
           const response = await result.response;
-          this.recordUsage("gemini-2.5-flash", response);
+          this.recordUsage("gemini-2.5-flash-lite", response);
           rawText = response.text();
         } catch (sdkError) {
           console.log(
@@ -461,7 +461,7 @@ JSON 형식으로만 응답:
             sdkError.message,
           );
           // Fallback: direct v1 REST
-          rawText = await this.callWithRestApi("gemini-2.5-flash", [
+          rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
             { text: prompt },
             { inlineData: { mimeType: "image/jpeg", data: imageBase64 } },
           ]);
@@ -589,7 +589,7 @@ JSON 형식으로만 응답:
             },
           ]);
           const response = await result.response;
-          this.recordUsage("gemini-2.5-flash", response);
+          this.recordUsage("gemini-2.5-flash-lite", response);
           rawText = response.text();
         } catch (sdkError) {
           console.log(
@@ -599,7 +599,7 @@ JSON 형식으로만 응답:
             sdkError.message,
           );
           // Fallback: direct v1 REST
-          rawText = await this.callWithRestApi("gemini-2.5-flash", [
+          rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
             { text: prompt },
             { inlineData: { mimeType: "image/jpeg", data: imageBase64 } },
           ]);
@@ -656,10 +656,10 @@ JSON 형식으로만 응답:
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
       }
@@ -1227,10 +1227,10 @@ JSON 포맷:
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
       }
@@ -1854,10 +1854,10 @@ JSON 형식으로만 응답:
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
       }
@@ -2603,10 +2603,10 @@ ${baselinePrompt}
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
       }
@@ -2692,10 +2692,10 @@ ${baselinePrompt}
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
       }
@@ -2762,10 +2762,10 @@ ${baselinePrompt}
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text().trim().toLowerCase();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
         rawText = rawText.trim().toLowerCase();
@@ -2807,10 +2807,10 @@ ${baselinePrompt}
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
       }
@@ -2897,10 +2897,10 @@ ${baselinePrompt}
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
       }
@@ -3044,10 +3044,10 @@ JSON 형식으로만 응답:
       try {
         const result = await this.textModel.generateContent(prompt);
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
       }
@@ -3170,7 +3170,7 @@ JSON 형식으로만 응답:
       let rawText: string;
       try {
         rawText = await this.callWithRetry(async () => {
-          return await this.callWithRestApi("gemini-2.5-flash", [
+          return await this.callWithRestApi("gemini-2.5-flash-lite", [
             { text: prompt },
           ]);
         });
@@ -3179,7 +3179,7 @@ JSON 형식으로만 응답:
           "[AI] 복용 시간 분석 실패, REST API 재시도:",
           error.message,
         );
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
       }
@@ -3315,13 +3315,13 @@ ${interactions.substring(0, 500)}
       let rawText: string;
       try {
         rawText = await this.callWithRetry(async () => {
-          return await this.callWithRestApi("gemini-2.5-flash", [
+          return await this.callWithRestApi("gemini-2.5-flash-lite", [
             { text: prompt },
           ]);
         });
       } catch (error) {
         console.warn("[AI 약 정보 강화] REST API 재시도:", error.message);
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
       }
@@ -3437,13 +3437,13 @@ ${interactions.substring(0, 500)}
       let rawText: string;
       try {
         rawText = await this.callWithRetry(async () => {
-          return await this.callWithRestApi("gemini-2.5-flash", [
+          return await this.callWithRestApi("gemini-2.5-flash-lite", [
             { text: prompt },
           ]);
         });
       } catch (error) {
         console.warn("[AI 질병 정보 강화] REST API 재시도:", error.message);
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
+        rawText = await this.callWithRestApi("gemini-2.5-flash-lite", [
           { text: prompt },
         ]);
       }
@@ -3729,7 +3729,7 @@ ${interactions.substring(0, 500)}
       try {
         rawText = await this.callWithRetry(async () => {
           return await this.callWithRestApi(
-            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
             [{ text: prompt }],
             undefined,
             30000,
@@ -3741,7 +3741,7 @@ ${interactions.substring(0, 500)}
       } catch (error) {
         console.warn("[AI 개인화] REST API 재시도:", error.message);
         rawText = await this.callWithRestApi(
-          "gemini-2.5-flash",
+          "gemini-2.5-flash-lite",
           [{ text: prompt }],
           undefined,
           30000,
