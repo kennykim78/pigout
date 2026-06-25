@@ -28,15 +28,22 @@ export class GeminiClientExtended {
     const prompt = GeminiPrompts.buildFlashPrompt(foodName, medicines, diseases);
     
     try {
-      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-      const result = await model.generateContent(prompt);
+      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
+      const result = await model.generateContent({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        // thinkingConfig는 v1beta 전용. SDK가 generationConfig를 통째로 REST 본문에
+        // 전달하므로 thinking 토큰을 제한적으로 켠다. SDK 정적 타입엔 없어 캐스팅한다.
+        generationConfig: {
+          thinkingConfig: { thinkingBudget: 1024 },
+        } as any,
+      });
       const response = result.response.text();
-      
+
       return this.extractJsonObject(response);
     } catch (error) {
       console.error('Flash analyze error:', error.message);
       // Fallback to v1 REST API
-      return this.callV1GenerateContent('gemini-2.5-flash', prompt);
+      return this.callV1GenerateContent('gemini-2.5-flash-lite', prompt);
     }
   }
 
@@ -52,15 +59,22 @@ export class GeminiClientExtended {
     const prompt = GeminiPrompts.buildProPrompt(foodName, medicines, diseases, flashScore);
     
     try {
-      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-      const result = await model.generateContent(prompt);
+      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
+      const result = await model.generateContent({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        // thinkingConfig는 v1beta 전용. SDK가 generationConfig를 통째로 REST 본문에
+        // 전달하므로 thinking 토큰을 제한적으로 켠다. SDK 정적 타입엔 없어 캐스팅한다.
+        generationConfig: {
+          thinkingConfig: { thinkingBudget: 2048 },
+        } as any,
+      });
       const response = result.response.text();
-      
+
       return this.extractJsonObject(response);
     } catch (error) {
       console.error('Pro analyze error:', error.message);
       // Fallback to v1 REST API
-      return this.callV1GenerateContent('gemini-2.5-flash', prompt);
+      return this.callV1GenerateContent('gemini-2.5-flash-lite', prompt);
     }
   }
 

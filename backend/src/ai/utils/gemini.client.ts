@@ -148,6 +148,7 @@ export class GeminiClient {
       responseMimeType?: string;
       temperature?: number;
       maxOutputTokens?: number;
+      thinkingConfig?: { thinkingBudget: number };
     },
   ): Promise<string> {
     // Rate limiting 적용
@@ -162,8 +163,9 @@ export class GeminiClient {
     // base가 v1beta가 아니면 responseMimeType만 제거하고 temperature/maxOutputTokens는 유지한다.
     let effectiveGenConfig = generationConfig;
     if (generationConfig && !baseUrl.includes("v1beta")) {
-      const { responseMimeType, ...rest } = generationConfig;
+      const { responseMimeType, thinkingConfig, ...rest } = generationConfig;
       void responseMimeType;
+      void thinkingConfig;
       effectiveGenConfig = rest;
     }
     const body = {
@@ -793,16 +795,17 @@ JSON 형식으로만 응답:
 
         let rawText: string;
         try {
-          const result = await this.textModel.generateContent({
+          const result = await this.liteModel.generateContent({
             contents: [{ role: "user", parts: [{ text: prompt }] }],
             generationConfig: {
               responseMimeType: "application/json",
               temperature: 0.2,
               maxOutputTokens: 4096,
+              thinkingConfig: { thinkingBudget: 1024 },
             },
           });
           const response = await result.response;
-          this.recordUsage("gemini-2.5-flash", response);
+          this.recordUsage("gemini-2.5-flash-lite", response);
           rawText = response.text();
         } catch (sdkError) {
           console.log(
@@ -811,7 +814,7 @@ JSON 형식으로만 응답:
             })...`,
           );
           rawText = await this.callWithRestApi(
-            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
             [{ text: prompt }],
             undefined,
             60000,
@@ -819,6 +822,7 @@ JSON 형식으로만 응답:
               responseMimeType: "application/json",
               temperature: 0.2,
               maxOutputTokens: 4096,
+              thinkingConfig: { thinkingBudget: 1024 },
             },
           );
         }
@@ -1132,20 +1136,21 @@ JSON 포맷:
 
       let rawText: string;
       try {
-        const result = await this.textModel.generateContent({
+        const result = await this.liteModel.generateContent({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: {
             responseMimeType: "application/json",
             temperature: 0.2,
             maxOutputTokens: 4096,
+            thinkingConfig: { thinkingBudget: 1024 },
           },
         });
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi(
-          "gemini-2.5-flash",
+          "gemini-2.5-flash-lite",
           [{ text: prompt }],
           undefined,
           60000,
@@ -1153,6 +1158,7 @@ JSON 포맷:
             responseMimeType: "application/json",
             temperature: 0.2,
             maxOutputTokens: 4096,
+            thinkingConfig: { thinkingBudget: 1024 },
           },
         );
       }
@@ -1251,14 +1257,25 @@ JSON 포맷:
     try {
       let rawText: string;
       try {
-        const result = await this.textModel.generateContent(prompt);
+        const result = await this.liteModel.generateContent({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            thinkingConfig: { thinkingBudget: 1024 },
+          },
+        });
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
-          { text: prompt },
-        ]);
+        rawText = await this.callWithRestApi(
+          "gemini-2.5-flash-lite",
+          [{ text: prompt }],
+          undefined,
+          30000,
+          {
+            thinkingConfig: { thinkingBudget: 1024 },
+          },
+        );
       }
 
       const jsonResult = this.extractJsonObject(rawText);
@@ -1467,14 +1484,15 @@ JSON만 반환:
 
       let rawText: string;
       rawText = await this.callWithRetry(async () => {
-        const result = await this.proModel.generateContent({
+        const result = await this.liteModel.generateContent({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: {
             maxOutputTokens: 4096,
+            thinkingConfig: { thinkingBudget: 1024 },
           },
         });
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         return response.text();
       }, 4);
 
@@ -1615,9 +1633,14 @@ ${medicinesSummary
       let rawText: string;
       try {
         rawText = await this.callWithRetry(async () => {
-          const result = await this.proModel.generateContent(prompt);
+          const result = await this.liteModel.generateContent({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              thinkingConfig: { thinkingBudget: 2048 },
+            },
+          });
           const response = await result.response;
-          this.recordUsage("gemini-2.5-flash", response);
+          this.recordUsage("gemini-2.5-flash-lite", response);
           return response.text();
         });
       } catch (sdkError: any) {
@@ -1648,9 +1671,15 @@ ${medicinesSummary
         );
         try {
           rawText = await this.callWithRetry(async () => {
-            return await this.callWithRestApi("gemini-2.5-flash", [
-              { text: prompt },
-            ]);
+            return await this.callWithRestApi(
+              "gemini-2.5-flash-lite",
+              [{ text: prompt }],
+              undefined,
+              30000,
+              {
+                thinkingConfig: { thinkingBudget: 2048 },
+              },
+            );
           });
         } catch (v1Error: any) {
           // V1도 실패 시 기본 안전 응답
@@ -1949,25 +1978,25 @@ ${medicineText}
 
       let rawText: string;
       try {
-        // deep 분석은 flash 유지. flash-lite 전환을 실측했으나 스트리밍 총 지연은
-        // 공공데이터 API 전처리(~25s)가 병목이라 단축 효과가 없었고 품질만 미세 저하되어 롤백.
-        const result = await this.textModel.generateContent({
+        const result = await this.liteModel.generateContent({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: {
             maxOutputTokens: 4096,
+            thinkingConfig: { thinkingBudget: 1024 },
           },
         });
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
         rawText = await this.callWithRestApi(
-          "gemini-2.5-flash",
+          "gemini-2.5-flash-lite",
           [{ text: prompt }],
           undefined,
           30000,
           {
             maxOutputTokens: 4096,
+            thinkingConfig: { thinkingBudget: 1024 },
           },
         );
       }
@@ -2086,14 +2115,25 @@ JSON 출력:
 
       let rawText: string;
       try {
-        const result = await this.textModel.generateContent(prompt);
+        const result = await this.liteModel.generateContent({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            thinkingConfig: { thinkingBudget: 1024 },
+          },
+        });
         const response = await result.response;
-        this.recordUsage("gemini-2.5-flash", response);
+        this.recordUsage("gemini-2.5-flash-lite", response);
         rawText = response.text();
       } catch (sdkError) {
-        rawText = await this.callWithRestApi("gemini-2.5-flash", [
-          { text: prompt },
-        ]);
+        rawText = await this.callWithRestApi(
+          "gemini-2.5-flash-lite",
+          [{ text: prompt }],
+          undefined,
+          30000,
+          {
+            thinkingConfig: { thinkingBudget: 1024 },
+          },
+        );
       }
 
       const parsed = this.extractJsonObject(rawText);
@@ -2450,7 +2490,7 @@ ${baselinePrompt}
                 : 8192;
           // 약물 상호작용 분석은 프롬프트가 크므로 120초 타임아웃 사용
           rawText = await this.callWithRestApi(
-            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
             [{ text: prompt }],
             undefined,
             120000,
@@ -2458,6 +2498,7 @@ ${baselinePrompt}
               responseMimeType: "application/json",
               temperature: 0.2,
               maxOutputTokens: adaptiveMaxOutputTokens,
+              thinkingConfig: { thinkingBudget: 2048 },
             },
           );
           return this.expandInteractionResult(
