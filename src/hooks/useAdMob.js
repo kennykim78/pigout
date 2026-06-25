@@ -17,8 +17,52 @@ let bannerActive = false;
 let interstitialActive = false;
 let rewardedActive = false;
 
+// 사전 로드(pre-load) 상태: 로드 완료 광고를 들고 있다가 즉시 show해 누수구간 축소.
+let rewardedReady = false;
+let rewardedLoading = false;
+let interstitialReady = false;
+let interstitialLoading = false;
+
 const isNativeAndroid = () =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+
+// 보상형 전면을 미리 로드. prepare는 로드 완료 시 resolve → ready 플래그 세움.
+async function preloadRewarded() {
+  if (!isNativeAndroid() || !initialized || rewardedReady || rewardedLoading)
+    return;
+  rewardedLoading = true;
+  try {
+    await AdMob.prepareRewardInterstitialAd({
+      adId: ADMOB.rewardedInterstitial,
+      isTesting: ADMOB.isTesting,
+    });
+    rewardedReady = true;
+  } catch (e) {
+    rewardedReady = false;
+    console.error("preload rewarded failed:", e);
+  } finally {
+    rewardedLoading = false;
+  }
+}
+
+// 일반 전면을 미리 로드. 동일 패턴.
+async function preloadInterstitial() {
+  if (!isNativeAndroid() || !initialized || interstitialReady || interstitialLoading)
+    return;
+  interstitialLoading = true;
+  try {
+    await AdMob.prepareInterstitial({
+      adId: ADMOB.interstitial,
+      isTesting: ADMOB.isTesting,
+    });
+    interstitialReady = true;
+  } catch (e) {
+    interstitialReady = false;
+    console.error("preload interstitial failed:", e);
+  } finally {
+    interstitialLoading = false;
+  }
+}
 
 async function ensureInit() {
   if (!isNativeAndroid() || initialized || initializing) return;
@@ -31,6 +75,9 @@ async function ensureInit() {
       },
     });
     initialized = true;
+    // 초기 사전 로드: init 비차단(fire-and-forget). 첫 게이트/전면을 즉시 show.
+    preloadRewarded();
+    preloadInterstitial();
   } catch (e) {
     console.error("AdMob init failed:", e);
   } finally {
@@ -80,16 +127,18 @@ export const useAdMob = () => {
     interstitialActive = true;
     try {
       if (bannerActive) await removeBanner(); // 충돌 방지
-      await AdMob.prepareInterstitial({
-        adId: ADMOB.interstitial,
-        isTesting: ADMOB.isTesting,
-      });
-      await AdMob.showInterstitial();
-      reportAdImpression("interstitial");
+      // 미리 로드돼 있으면 prepare 스킵하고 즉시 show(누수구간 축소). 폴백: 지금 로드.
+      if (!interstitialReady) await preloadInterstitial();
+      if (interstitialReady) {
+        interstitialReady = false; // 소비
+        await AdMob.showInterstitial();
+        reportAdImpression("interstitial");
+      }
     } catch (e) {
       console.error("interstitial failed:", e);
     } finally {
       interstitialActive = false;
+      preloadInterstitial(); // 재장전: 다음 호출이 즉시 show되도록(fire-and-forget)
     }
   };
 
@@ -100,16 +149,18 @@ export const useAdMob = () => {
     interstitialActive = true;
     try {
       if (bannerActive) await removeBanner(); // 충돌 방지
-      await AdMob.prepareInterstitial({
-        adId: ADMOB.interstitial,
-        isTesting: ADMOB.isTesting,
-      });
-      await AdMob.showInterstitial();
-      reportAdImpression("interstitial");
+      // 미리 로드돼 있으면 prepare 스킵하고 즉시 show(누수구간 축소). 폴백: 지금 로드.
+      if (!interstitialReady) await preloadInterstitial();
+      if (interstitialReady) {
+        interstitialReady = false; // 소비
+        await AdMob.showInterstitial();
+        reportAdImpression("interstitial");
+      }
     } catch (e) {
       console.error("interstitial(once) failed:", e);
     } finally {
       interstitialActive = false;
+      preloadInterstitial(); // 재장전(fire-and-forget)
     }
   };
 
@@ -193,12 +244,16 @@ export const useAdMob = () => {
       timer = setTimeout(() => finish(false), 30000);
 
       try {
-        await AdMob.prepareRewardInterstitialAd({
-          adId: ADMOB.rewardedInterstitial,
-          isTesting: ADMOB.isTesting,
-        });
-        await AdMob.showRewardInterstitialAd();
-        reportAdImpression("rewarded_interstitial");
+        // 미리 로드돼 있으면 prepare 스킵하고 즉시 show(누수구간 축소).
+        // 폴백: 미리 안 됐으면 지금 로드(위 30s 타임아웃이 이 구간을 보호).
+        if (!rewardedReady) await preloadRewarded();
+        if (rewardedReady) {
+          rewardedReady = false; // 소비
+          await AdMob.showRewardInterstitialAd();
+          reportAdImpression("rewarded_interstitial");
+        } else {
+          finish(false); // 로드 실패 → 즉시 거절 종결(영구 hang 없음)
+        }
       } catch (e) {
         console.error("rewarded gate failed:", e);
         finish(false);
@@ -212,6 +267,7 @@ export const useAdMob = () => {
       if (timer) clearTimeout(timer);
       await cleanup();
       rewardedActive = false;
+      preloadRewarded(); // 재장전: 다음 게이트가 즉시 show되도록(fire-and-forget)
     }
   };
 
