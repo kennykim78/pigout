@@ -1,4 +1,4 @@
-package com.kennykim78.pigoutapp;
+package com.checkyak.app;
 
 import android.Manifest;
 import android.os.Bundle;

@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.kennykim78.pigoutapp",
-  appName: "pigout-app",
+  appId: "com.checkyak.app",
+  appName: "체크약(CheckYak)",
   webDir: "dist",
   server: {
     androidScheme: "https",
@@ -12,7 +12,7 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: true,
-    webContentsDebuggingEnabled: true,
+    webContentsDebuggingEnabled: false,
   },
 };
 
