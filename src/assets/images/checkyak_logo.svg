@@ -1,78 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
   <defs>
-    <!-- Soft Drop Shadow for 3D depth effect -->
     <filter id="shadow" x="-10%" y="-10%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#800A0A" flood-opacity="0.4"/>
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#A00000" flood-opacity="0.3"/>
     </filter>
-    <!-- Gradient for subtle 3D shine -->
-    <linearGradient id="whiteGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#F2F2F2"/>
-    </linearGradient>
   </defs>
-
-  <g filter="url(#shadow)">
-    <!-- ===== LEFT HORN ===== -->
-    <path d="M 172 148 
-             C 152 110, 130 75, 108 82 
-             C 128 108, 142 135, 155 168 
-             Z" 
-          fill="url(#whiteGradient)" stroke="#E0E0E0" stroke-width="2"/>
-
-    <!-- ===== RIGHT HORN ===== -->
-    <path d="M 312 135 
-             C 328 100, 348 70, 368 76 
-             C 350 102, 338 128, 328 156 
-             Z" 
-          fill="url(#whiteGradient)" stroke="#E0E0E0" stroke-width="2"/>
-
-    <!-- ===== CHOSEONG 'O' (Main Ring with Horn Base Integration) ===== -->
-    <path d="M 240 120
-             C 295 120, 340 160, 340 215
-             C 340 270, 295 310, 240 310
-             C 185 310, 140 270, 140 215
-             C 140 160, 185 120, 240 120 Z
-             M 240 168
-             C 212 168, 190 188, 190 215
-             C 190 242, 212 262, 240 262
-             C 268 262, 290 242, 290 215
-             C 290 188, 268 168, 240 168 Z" 
-          fill="url(#whiteGradient)" fill-rule="evenodd" stroke="#E0E0E0" stroke-width="2"/>
-
-    <!-- ===== MOEUM 'F' / 'ㅑ' SHAPE (Attached to right of 'O') ===== -->
-    <path d="M 330 190
-             L 415 180
-             C 428 178, 436 188, 432 202
-             L 424 225
-             C 420 236, 408 242, 396 242
-             L 362 242
-             L 352 275
-             C 348 290, 332 298, 316 292
-             C 302 286, 298 270, 304 255
-             L 325 195
-             Z" 
-          fill="url(#whiteGradient)" stroke="#E0E0E0" stroke-width="2"/>
+  
+  <g fill="#FFFFFF" filter="url(#shadow)">
+    <!-- ===== Left Horn ===== -->
+    <path d="M 170 155 C 130 110 110 75 140 70 C 155 95 175 125 195 145 Z" />
     
-    <!-- F Inner bar extension for 'ㅑ' detail -->
-    <path d="M 358 242
-             L 408 240
-             C 420 239, 426 248, 422 258
-             L 416 272
-             C 412 282, 400 286, 390 285
-             L 346 282
-             Z" 
-          fill="url(#whiteGradient)"/>
+    <!-- ===== Right Horn ===== -->
+    <path d="M 260 145 C 280 125 300 95 315 70 C 345 75 325 110 285 155 Z" />
 
-    <!-- ===== JONGSEONG 'ㄱ' (Bottom Curved Support) ===== -->
-    <path d="M 155 350
-             L 345 330
-             C 365 328, 375 342, 368 360
-             C 345 415, 290 468, 195 480
-             C 180 482, 172 468, 184 456
-             C 260 380, 285 368, 295 365
-             L 155 378
-             C 142 379, 134 366, 140 355
-             C 143 350, 148 350, 155 350 Z" 
-          fill="url(#whiteGradient)" stroke="#E0E0E0" stroke-width="2"/>
+    <!-- ===== Letter 'O' ===== -->
+    <path d="M 225 130 
+             C 160 130, 130 170, 130 220 
+             C 130 270, 170 290, 225 290 
+             C 280 290, 310 270, 310 220 
+             C 310 170, 290 130, 225 130 Z 
+             M 225 170 
+             C 265 170, 270 190, 270 220 
+             C 270 250, 250 255, 225 255 
+             C 200 255, 175 250, 175 220 
+             C 175 190, 185 170, 225 170 Z" />
+
+    <!-- ===== Letter 'F' ===== -->
+    <path d="M 330 140 
+             H 430 C 440 140 440 170 430 170 
+             H 375 
+             V 200 
+             H 415 C 425 200 425 230 415 230 
+             H 375 
+             V 275 C 375 285 345 285 345 275 
+             V 155 C 330 155 330 140 330 140 Z" />
+
+    <!-- ===== Bottom Hook (ㄱ / フ) ===== -->
+    <path d="M 120 320 
+             H 390 
+             C 410 320, 420 340, 400 360 
+             C 360 410, 300 460, 200 480 
+             C 180 485, 160 460, 190 440 
+             C 260 390, 290 380, 300 360 
+             L 140 365 
+             C 110 365, 100 320, 120 320 Z" />
   </g>
 </svg>
