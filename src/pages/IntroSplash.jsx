@@ -41,8 +41,8 @@ const IntroSplash = () => {
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[40%] bg-black/10 rounded-full blur-[80px]"></div>
 
       <div className="z-10 flex flex-col items-center">
-        {/* App Logo/Name - Inverted to White to match the app icon style */}
-        <img src={checkyakLogo} alt="Checkyak Logo" className="w-48 mb-6 drop-shadow-md brightness-0 invert" />
+        {/* App Logo/Name - Horn '약' Logo SVG */}
+        <img src={checkyakLogo} alt="Checkyak Logo" className="w-52 h-52 mb-4 drop-shadow-xl" />
 
         {/* Tagline */}
         <p className="text-[20px] font-semibold text-white/90 mb-16 text-center leading-relaxed">
