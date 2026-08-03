@@ -14,7 +14,7 @@ const TermsPage = () => {
       <div className="flex-1 p-6 overflow-y-auto text-[14px] leading-[1.6] text-gray-600 max-w-[600px] mx-auto w-full [&>p]:mb-6">
         <p>
           제1조 (목적)
-          <br />본 약관은 피그아웃(PigOut, 이하 "회사")이 제공하는 음식·의약품 안전성
+          <br />본 약관은 gluo(글루오)(이하 "회사")가 제공하는 피그아웃(PigOut) 음식·의약품 안전성
           분석 서비스(이하 "서비스")의 이용과 관련하여 회사와 이용자 간의 권리·의무 및
           책임사항을 규정함을 목적으로 합니다.
         </p>
@@ -117,7 +117,7 @@ const TermsPage = () => {
 
         <p>
           부칙
-          <br />- 운영자: 김경민 (개인)
+          <br />- 개발자(운영자): gluo(글루오) / 김경민
           <br />- 문의 이메일: kenny@wemeet.co.kr
         </p>
         <div className="h-10"></div>

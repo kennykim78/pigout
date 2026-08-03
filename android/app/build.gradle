@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.checkyak.app"
+    namespace = "com.checkyak.app.official"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.checkyak.app"
+        applicationId "com.checkyak.app.official"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

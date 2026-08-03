@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.checkyak.app",
+  appId: "com.checkyak.app.official",
   appName: "체크약(CheckYak)",
   webDir: "dist",
   server: {

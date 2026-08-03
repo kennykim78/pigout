@@ -13,7 +13,7 @@ const PrivacyPage = () => {
       </header>
       <div className="flex-1 p-6 overflow-y-auto text-[14px] leading-[1.6] text-gray-600 max-w-[600px] mx-auto w-full [&>p]:mb-6">
         <p>
-          피그아웃(PigOut, 이하 "회사")은 이용자의 개인정보를 중요하게 생각하며,
+          gluo(글루오)(이하 "회사")는 피그아웃(PigOut) 서비스 이용자의 개인정보를 중요하게 생각하며,
           「개인정보 보호법」 등 관련 법령을 준수합니다. 본 처리방침은 회사가
           제공하는 음식·의약품 안전성 분석 서비스(이하 "서비스")에서 이용자의
           개인정보가 어떻게 수집·이용·보관·제공되는지를 설명합니다.
@@ -131,7 +131,7 @@ const PrivacyPage = () => {
 
         <p>
           제10조 (개인정보 보호책임자 및 문의처)
-          <br />- 운영자: 김경민 (개인)
+          <br />- 개발자(운영자): gluo(글루오) / 김경민
           <br />- 개인정보 보호책임자: 김경민
           <br />- 문의 이메일: kenny@wemeet.co.kr
           <br />
