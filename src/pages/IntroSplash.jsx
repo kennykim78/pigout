@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getUserProfile, getSelectedDiseases } from "../utils/deviceId";
-import checkyakLogo from "../assets/images/checkyak_logo.svg";
+import checkyakLogo from "../assets/images/checkyak_logo.png";
 
 const IntroSplash = () => {
   const navigate = useNavigate();
@@ -41,8 +41,12 @@ const IntroSplash = () => {
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[40%] bg-black/10 rounded-full blur-[80px]"></div>
 
       <div className="z-10 flex flex-col items-center">
-        {/* App Logo/Name - Horn '약' Logo SVG */}
-        <img src={checkyakLogo} alt="Checkyak Logo" className="w-52 h-52 mb-4 drop-shadow-xl" />
+        {/* App Logo/Name - Horn '약' Logo PNG */}
+        <img 
+          src={checkyakLogo} 
+          alt="Checkyak Logo" 
+          className="w-48 max-w-[200px] h-auto mb-6 drop-shadow-2xl rounded-3xl" 
+        />
 
         {/* Tagline */}
         <p className="text-[20px] font-semibold text-white/90 mb-16 text-center leading-relaxed">
