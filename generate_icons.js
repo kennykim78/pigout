@@ -425,8 +425,239 @@ async function generateIcons() {
     console.log(`Generated Artifact Splash Preview: ${previewPath}`);
   }
 
+  console.log('4. Updating Store Intro Screenshot (checkyak_1-intro.png)...');
+  const storeDir = path.join(projectRoot, '.android_images', 'store_screenshots');
+  const scrDir = path.join(projectRoot, '.android_images', 'screenshot');
+  const uploadIntroPath = path.join(artifactDir, '.user_uploaded', 'media_1787017119354.png');
+  const uploadBannerPath = path.join(artifactDir, '.user_uploaded', 'media_1787017119443.png');
+
+  const introSourcePath = fs.existsSync(uploadIntroPath) ? uploadIntroPath : path.join(storeDir, 'checkyak_1-intro.png');
+  const introBase64 = fs.readFileSync(introSourcePath).toString('base64');
+
+  await page.setViewport({ width: 860, height: 1840, deviceScaleFactor: 1 });
+  await page.setContent(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+          width: 860px;
+          height: 1840px;
+          position: relative;
+          overflow: hidden;
+          background: #C4F3EC;
+        }
+        .bg-img {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 860px;
+          height: 1840px;
+          z-index: 1;
+        }
+        /* Inside the phone screen mockup */
+        .phone-screen-overlay {
+          position: absolute;
+          left: 147px;
+          top: 676px;
+          width: 566px;
+          height: 1164px;
+          background: #EF3024;
+          border-radius: 65px 65px 0 0;
+          z-index: 5;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding-bottom: 120px;
+          overflow: hidden;
+          box-shadow: inset 0 0 40px rgba(0,0,0,0.1);
+        }
+        .dynamic-island {
+          position: absolute;
+          top: 24px;
+          width: 170px;
+          height: 48px;
+          background: #000000;
+          border-radius: 24px;
+          z-index: 10;
+        }
+        .screen-logo {
+          width: 250px;
+          height: auto;
+          margin-bottom: 28px;
+          z-index: 6;
+          filter: drop-shadow(0 10px 20px rgba(0,0,0,0.2));
+        }
+        .screen-tagline {
+          font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+          color: rgba(255,255,255,0.95);
+          font-size: 26px;
+          font-weight: 600;
+          text-align: center;
+          line-height: 1.45;
+          margin-bottom: 50px;
+          z-index: 6;
+        }
+        .screen-tagline span {
+          color: #ffffff;
+          font-weight: 800;
+        }
+        .spinner {
+          width: 48px;
+          height: 48px;
+          border: 4px solid rgba(255,255,255,0.3);
+          border-top: 4px solid #ffffff;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+          z-index: 6;
+        }
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        .phone-frame-border {
+          position: absolute;
+          left: 130px;
+          top: 660px;
+          width: 600px;
+          height: 1180px;
+          border: 17px solid #1C1C1E;
+          border-bottom: none;
+          border-radius: 80px 80px 0 0;
+          pointer-events: none;
+          z-index: 20;
+          box-shadow: 0 25px 60px rgba(0,0,0,0.25);
+        }
+      </style>
+    </head>
+    <body>
+      <img class="bg-img" src="data:image/png;base64,${introBase64}" />
+      
+      <div class="phone-screen-overlay">
+        <div class="dynamic-island"></div>
+        <img class="screen-logo" src="${imgDataUri}" />
+        <p class="screen-tagline">
+          음식과 약의 상호작용 분석,<br />
+          <span>Checkyak에서 안전하게!</span>
+        </p>
+        <div class="spinner"></div>
+      </div>
+      
+      <div class="phone-frame-border"></div>
+    </body>
+    </html>
+  `);
+
+  const updatedIntroPath = path.join(storeDir, 'checkyak_1-intro.png');
+  await page.screenshot({ path: updatedIntroPath });
+  console.log(`Updated Store Intro Screenshot: ${updatedIntroPath} (860x1840)`);
+
+  const scrIntroPath = path.join(scrDir, 'app_scr_1_intro.png');
+  await page.screenshot({ path: scrIntroPath });
+
+  console.log('5. Updating PR Banner (banner_pr_1024.png)...');
+
+  const bannerSourcePath = fs.existsSync(uploadBannerPath) ? uploadBannerPath : path.join(storeDir, 'banner_pr_1024.png');
+  const bannerBase64 = fs.readFileSync(bannerSourcePath).toString('base64');
+
+  await page.setViewport({ width: 1024, height: 500, deviceScaleFactor: 1 });
+  await page.setContent(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+          width: 1024px;
+          height: 500px;
+          position: relative;
+          overflow: hidden;
+          background: #C7F4ED;
+          font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans KR', 'Pretendard', sans-serif;
+        }
+        .banner-bg {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 1024px;
+          height: 500px;
+          z-index: 1;
+        }
+        .bottom-right-mask {
+          position: absolute;
+          right: 0px;
+          bottom: 0px;
+          width: 250px;
+          height: 220px;
+          background: linear-gradient(135deg, rgba(220, 248, 244, 0.9) 0%, rgba(200, 244, 238, 0.98) 100%);
+          z-index: 10;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding-right: 25px;
+          padding-bottom: 20px;
+        }
+        .new-logo-container {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+        }
+        .new-logo-icon {
+          width: 105px;
+          height: auto;
+          margin-bottom: 8px;
+          filter: drop-shadow(0 6px 14px rgba(0,0,0,0.15));
+        }
+        .brand-title {
+          font-size: 22px;
+          font-weight: 900;
+          color: #EF3024;
+          letter-spacing: -0.5px;
+          margin-bottom: 2px;
+        }
+        .brand-subtitle {
+          font-size: 13px;
+          font-weight: 700;
+          color: #2D3748;
+          letter-spacing: -0.3px;
+        }
+      </style>
+    </head>
+    <body>
+      <img class="banner-bg" src="data:image/png;base64,${bannerBase64}" />
+      
+      <div class="bottom-right-mask">
+        <div class="new-logo-container">
+          <img class="new-logo-icon" src="${imgDataUri}" />
+          <div class="brand-title">체크약</div>
+          <div class="brand-subtitle">개인 맞춤형 건강 분석기</div>
+        </div>
+      </div>
+    </body>
+    </html>
+  `);
+
+  const updatedBannerStorePath = path.join(storeDir, 'banner_pr_1024.png');
+  await page.screenshot({ path: updatedBannerStorePath });
+  console.log(`Updated Store PR Banner: ${updatedBannerStorePath} (1024x500)`);
+
+  const updatedBannerScrPath = path.join(scrDir, 'banner_pr.png');
+  await page.screenshot({ path: updatedBannerScrPath });
+
+  // Save previews in artifact directory
+  await page.screenshot({ path: path.join(artifactDir, 'banner_preview.png') });
+
+  await page.setViewport({ width: 860, height: 1840, deviceScaleFactor: 1 });
+  await page.screenshot({ path: path.join(artifactDir, 'intro_screenshot_preview.png') });
+
   await browser.close();
-  console.log('All icons and splash screens successfully generated and unified!');
+  console.log('All icons, splash screens, store screenshots and PR banners successfully generated and unified!');
 }
 
 generateIcons().catch(err => {
