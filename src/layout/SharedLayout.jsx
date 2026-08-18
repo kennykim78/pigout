@@ -4,7 +4,7 @@ const SharedLayout = () => {
   // 앱 스토어 링크 (실제 앱 스토어 URL로 교체 필요)
   const APP_STORE_URL = "https://apps.apple.com/app/pigout"; // iOS
   const PLAY_STORE_URL =
-    "https://play.google.com/store/apps/details?id=com.pigout"; // Android
+    "https://play.google.com/store/apps/details?id=com.checkyak.app.official"; // Android
 
   const handleInstallApp = () => {
     // iOS/Android 구분하여 적절한 스토어로 이동

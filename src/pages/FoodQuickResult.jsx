@@ -359,6 +359,11 @@ const FoodQuickResult = () => {
           <span className="material-symbols-outlined text-[20px]">search</span>
           자세히 분석하기
         </button>
+        <footer className="pt-2 pb-2 text-center opacity-60">
+          <p className="text-[12px] font-medium text-on-surface-variant">
+            AI 분석 결과는 참고용이며 의학적 판단 및 처방을 대체하지 않습니다.
+          </p>
+        </footer>
       </section>
 
       <ShareModal
