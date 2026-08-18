@@ -560,10 +560,18 @@ async function generateIcons() {
 
   console.log('5. Updating PR Banner (banner_pr_1024.png)...');
 
-  const bannerSourcePath = fs.existsSync(uploadBannerPath) ? uploadBannerPath : path.join(storeDir, 'banner_pr_1024.png');
-  const bannerBase64 = fs.readFileSync(bannerSourcePath).toString('base64');
+  const appIconPath = path.join(projectRoot, 'src', 'assets', 'images', 'checkyak_app_icon.png');
+  const appIconBase64 = fs.existsSync(appIconPath) 
+    ? fs.readFileSync(appIconPath).toString('base64') 
+    : fs.readFileSync(path.join(artifactDir, '.user_uploaded', 'media_1787017451579.png')).toString('base64');
+  const appIconDataUri = `data:image/png;base64,${appIconBase64}`;
 
-  await page.setViewport({ width: 1024, height: 500, deviceScaleFactor: 1 });
+  const bannerSourcePath = path.join(artifactDir, '.user_uploaded', 'media_1787017119443.png');
+  const bannerBase64 = fs.existsSync(bannerSourcePath)
+    ? fs.readFileSync(bannerSourcePath).toString('base64')
+    : fs.readFileSync(path.join(storeDir, 'banner_pr_1024.png')).toString('base64');
+
+  await page.setViewport({ width: 1024, height: 500, deviceScaleFactor: 2 });
   await page.setContent(`
     <!DOCTYPE html>
     <html>
@@ -576,8 +584,8 @@ async function generateIcons() {
           height: 500px;
           position: relative;
           overflow: hidden;
-          background: #C7F4ED;
-          font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans KR', 'Pretendard', sans-serif;
+          background: #D8F7F2;
+          font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
         }
         .banner-bg {
           position: absolute;
@@ -587,57 +595,62 @@ async function generateIcons() {
           height: 500px;
           z-index: 1;
         }
-        .bottom-right-mask {
+        /* Soft natural patch to erase old logo without boxy borders */
+        .patch {
           position: absolute;
           right: 0px;
           bottom: 0px;
-          width: 250px;
-          height: 220px;
-          background: linear-gradient(135deg, rgba(220, 248, 244, 0.9) 0%, rgba(200, 244, 238, 0.98) 100%);
+          width: 280px;
+          height: 270px;
+          background: radial-gradient(circle at 65% 55%, #D4F6F0 0%, #D8F7F2 40%, rgba(216, 247, 242, 0.96) 65%, rgba(216, 247, 242, 0) 100%);
+          z-index: 5;
+        }
+        .icon-badge {
+          position: absolute;
+          right: 32px;
+          bottom: 22px;
           z-index: 10;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding-right: 25px;
-          padding-bottom: 20px;
+          width: 185px;
         }
-        .new-logo-container {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
+        .app-icon {
+          width: 116px;
+          height: 116px;
+          border-radius: 26px;
+          box-shadow: 0 16px 30px rgba(239, 48, 36, 0.28), 0 6px 12px rgba(0,0,0,0.1);
+          margin-bottom: 9px;
         }
-        .new-logo-icon {
-          width: 105px;
-          height: auto;
-          margin-bottom: 8px;
-          filter: drop-shadow(0 6px 14px rgba(0,0,0,0.15));
-        }
-        .brand-title {
-          font-size: 22px;
+        .title {
+          font-size: 21px;
           font-weight: 900;
-          color: #EF3024;
+          color: #1A365D;
           letter-spacing: -0.5px;
-          margin-bottom: 2px;
+          line-height: 1.2;
+          text-align: center;
         }
-        .brand-subtitle {
-          font-size: 13px;
+        .title span {
+          color: #EF3024;
+        }
+        .subtitle {
+          font-size: 11.5px;
           font-weight: 700;
-          color: #2D3748;
+          color: #4A5568;
           letter-spacing: -0.3px;
+          margin-top: 3px;
+          text-align: center;
         }
       </style>
     </head>
     <body>
       <img class="banner-bg" src="data:image/png;base64,${bannerBase64}" />
-      
-      <div class="bottom-right-mask">
-        <div class="new-logo-container">
-          <img class="new-logo-icon" src="${imgDataUri}" />
-          <div class="brand-title">체크약</div>
-          <div class="brand-subtitle">개인 맞춤형 건강 분석기</div>
-        </div>
+      <div class="patch"></div>
+      <div class="icon-badge">
+        <img class="app-icon" src="${appIconDataUri}" />
+        <div class="title"><span>체크</span>약</div>
+        <div class="subtitle">개인 맞춤형 건강 분석기</div>
       </div>
     </body>
     </html>
@@ -652,6 +665,7 @@ async function generateIcons() {
 
   // Save previews in artifact directory
   await page.screenshot({ path: path.join(artifactDir, 'banner_preview.png') });
+  await page.screenshot({ path: path.join(artifactDir, 'banner_preview_v2.png') });
 
   await page.setViewport({ width: 860, height: 1840, deviceScaleFactor: 1 });
   await page.screenshot({ path: path.join(artifactDir, 'intro_screenshot_preview.png') });
