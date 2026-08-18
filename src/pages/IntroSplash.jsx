@@ -45,7 +45,7 @@ const IntroSplash = () => {
         <img 
           src={checkyakLogo} 
           alt="Checkyak Logo" 
-          className="w-48 max-w-[200px] h-auto mb-6 drop-shadow-2xl rounded-3xl" 
+          className="w-48 max-w-[200px] h-auto mb-6" 
         />
 
         {/* Tagline */}
