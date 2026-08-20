@@ -1,5 +1,5 @@
 {
-  "name": "pigout-backend",
+  "name": "checkyak-backend",
   "version": "1.0.0",
   "description": "NestJS + Supabase 기반 백엔드 서버",
   "main": "index.js",

@@ -71,7 +71,7 @@ async function ensureInit() {
     await AdMob.initialize({
       requestConfiguration: {
         keywords: ["health", "medicine", "nutrition", "supplement"],
-        contentUrl: "https://pigout.vercel.app",
+        contentUrl: "https://checkyak.wemeet.co.kr",
       },
     });
     initialized = true;

@@ -31,10 +31,19 @@ const canvasToBlob = (canvas) => {
 
 /**
  * 분석 결과를 다른 앱에 공유
+ *
+ * 이 모듈은 컴포넌트가 아니라 모달을 직접 띄울 수 없으므로, 알림은 호출부가 넘겨주는
+ * `notify` 콜백으로 위임한다(원시 브라우저 alert 대체). 넘기지 않으면 조용히 로그만 남긴다.
+ *
  * @param {HTMLCanvasElement} canvas - 캡처된 html2canvas 결과물
  * @param {string} foodOrMedicineName - 음식 또는 약물 이름
+ * @param {{ notify?: (message: string) => void }} [options]
  */
-export const shareAnalysisResult = async (canvas, foodOrMedicineName) => {
+export const shareAnalysisResult = async (
+  canvas,
+  foodOrMedicineName,
+  { notify } = {},
+) => {
   if (!canvas) return;
 
   try {
@@ -44,7 +53,7 @@ export const shareAnalysisResult = async (canvas, foodOrMedicineName) => {
       // 네이티브 앱 환경: @capacitor/share + @capacitor/filesystem 캐시 파일 공유 패턴
       const base64DataUrl = await blobToBase64(blob);
       const base64Data = base64DataUrl.split(",")[1];
-      const fileName = `checheck_share_${Date.now()}.png`;
+      const fileName = `checkyak_share_${Date.now()}.png`;
 
       // 1. 임시 캐시 디렉토리에 파일 작성
       const fileResult = await Filesystem.writeFile({
@@ -55,8 +64,8 @@ export const shareAnalysisResult = async (canvas, foodOrMedicineName) => {
 
       // 2. 파일 공유 트리거
       await Share.share({
-        title: `[체체크] ${foodOrMedicineName} 분석 결과`,
-        text: `체체크에서 분석한 ${foodOrMedicineName} 결과입니다.`,
+        title: `[체크약] ${foodOrMedicineName} 분석 결과`,
+        text: `체크약에서 분석한 ${foodOrMedicineName} 결과입니다.`,
         url: fileResult.uri,
         dialogTitle: "결과 이미지 공유하기",
       });
@@ -84,7 +93,7 @@ export const shareAnalysisResult = async (canvas, foodOrMedicineName) => {
         navigator.canShare({ files: [file] })
       ) {
         await navigator.share({
-          title: `[체체크] ${foodOrMedicineName} 분석 결과`,
+          title: `[체크약] ${foodOrMedicineName} 분석 결과`,
           files: [file],
         });
       } else {
@@ -94,19 +103,27 @@ export const shareAnalysisResult = async (canvas, foodOrMedicineName) => {
     }
   } catch (error) {
     console.error("공유 중 오류가 발생했습니다:", error);
-    // 사용자가 공유창을 닫은 단순 취소 에러인 경우 alert를 띄우지 않습니다.
+    // 사용자가 공유창을 닫은 단순 취소 에러인 경우 알리지 않습니다.
     if (error.name !== "AbortError" && !error.message?.includes("Share canceled")) {
-      alert("공유하기 중 오류가 발생했습니다. 다시 시도해주세요.");
+      notify?.("공유하기 중 오류가 발생했습니다. 다시 시도해주세요.");
     }
   }
 };
 
 /**
  * 분석 결과 이미지를 디바이스/PC에 저장
+ *
+ * 알림은 `notify` 콜백으로 위임한다(위 shareAnalysisResult 와 동일한 이유).
+ *
  * @param {HTMLCanvasElement} canvas - 캡처된 html2canvas 결과물
  * @param {string} foodOrMedicineName - 음식 또는 약물 이름
+ * @param {{ notify?: (message: string) => void }} [options]
  */
-export const saveAnalysisResult = async (canvas, foodOrMedicineName) => {
+export const saveAnalysisResult = async (
+  canvas,
+  foodOrMedicineName,
+  { notify } = {},
+) => {
   if (!canvas) return;
 
   try {
@@ -116,7 +133,7 @@ export const saveAnalysisResult = async (canvas, foodOrMedicineName) => {
       // 네이티브 앱 환경: @capacitor/filesystem을 통해 기기 Documents 디렉토리에 저장
       const base64DataUrl = await blobToBase64(blob);
       const base64Data = base64DataUrl.split(",")[1];
-      const fileName = `checheck_${foodOrMedicineName.replace(/\s+/g, "_")}_${Date.now()}.png`;
+      const fileName = `checkyak_${foodOrMedicineName.replace(/\s+/g, "_")}_${Date.now()}.png`;
 
       await Filesystem.writeFile({
         path: fileName,
@@ -124,14 +141,14 @@ export const saveAnalysisResult = async (canvas, foodOrMedicineName) => {
         directory: Directory.Documents,
       });
 
-      alert("이미지가 기기의 문서(Documents) 폴더에 저장되었습니다.");
+      notify?.("이미지가 기기의 문서(Documents) 폴더에 저장되었습니다.");
     } else {
       // 일반 웹 브라우저 환경
       saveAnalysisResultWeb(blob, foodOrMedicineName);
     }
   } catch (error) {
     console.error("이미지 저장 중 오류가 발생했습니다:", error);
-    alert("이미지 저장 중 오류가 발생했습니다. 다시 시도해주세요.");
+    notify?.("이미지 저장 중 오류가 발생했습니다. 다시 시도해주세요.");
   }
 };
 
@@ -142,7 +159,7 @@ const saveAnalysisResultWeb = (blob, name) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `체체크_${name.replace(/\s+/g, "_")}_분석.png`;
+  a.download = `체크약_${name.replace(/\s+/g, "_")}_분석.png`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

@@ -188,7 +188,7 @@ export const useAnalysisStore = create<AnalysisStore>()(
       clearAllCache: () => set({ cache: {} }),
     }),
     {
-      name: "pigout-analysis-storage-v3", // quickAIAnalysis 2줄 형식 변경으로 캐시 초기화
+      name: "checkyak-analysis-storage-v3", // 브랜드 통일(pigout→checkyak) 리네임. 로컬 분석 캐시 전용이라 키 변경 시 캐시만 초기화된다.
       storage: createJSONStorage(() => localStorage),
     },
   ),
