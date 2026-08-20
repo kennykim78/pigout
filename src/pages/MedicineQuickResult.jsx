@@ -13,6 +13,8 @@ import {
 import ShareModal from "../components/ShareModal";
 import MedicineRegistrationModal from "../components/MedicineRegistrationModal";
 import { shareAnalysisResult, saveAnalysisResult } from "../utils/shareHelper";
+import ReportContentButton from "../components/ReportContentButton";
+import AppAlertModal from "../components/AppAlertModal";
 
 const MedicineQuickResult = () => {
   const location = useLocation();
@@ -39,6 +41,8 @@ const MedicineQuickResult = () => {
   const [isSharing, setIsSharing] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  // 공유/저장 결과 알림 (원시 브라우저 alert 대체)
+  const [alertMsg, setAlertMsg] = useState(null);
   const [sharePreviewUrl, setSharePreviewUrl] = useState(null);
   const [shareBlob, setShareBlob] = useState(null);
   const [shareCanvas, setShareCanvas] = useState(null);
@@ -312,13 +316,13 @@ const MedicineQuickResult = () => {
 
   const handleShareOther = async () => {
     if (!shareCanvas) return;
-    await shareAnalysisResult(shareCanvas, "약물 분석 결과");
+    await shareAnalysisResult(shareCanvas, "약물 분석 결과", { notify: setAlertMsg });
     setShowShareModal(false);
   };
 
   const handleSaveImage = async () => {
     if (!shareCanvas) return;
-    await saveAnalysisResult(shareCanvas, "약물 분석 결과");
+    await saveAnalysisResult(shareCanvas, "약물 분석 결과", { notify: setAlertMsg });
     setShowShareModal(false);
   };
 
@@ -352,7 +356,7 @@ const MedicineQuickResult = () => {
               <div className="flex items-center gap-2 mb-4">
                 <span className="text-3xl">⚠️</span>
                 <h2 className="text-2xl font-extrabold text-on-surface font-headline tracking-tight">
-                  간단 진단: 주의 필요
+                  간단 체크: 주의 필요
                 </h2>
               </div>
               <p className="text-[18px] leading-[1.6] font-semibold text-on-surface whitespace-pre-line">
@@ -367,8 +371,8 @@ const MedicineQuickResult = () => {
                 </span>
                 <h2 className="text-2xl font-extrabold text-on-surface font-headline tracking-tight">
                   {quickCheck.loading
-                    ? "간단 진단: 확인 중"
-                    : "간단 진단: 이상 없음"}
+                    ? "간단 체크: 확인 중"
+                    : "간단 체크: 이상 없음"}
                 </h2>
               </div>
               <p className="text-[18px] leading-[1.6] font-semibold text-on-surface whitespace-pre-line">
@@ -431,10 +435,14 @@ const MedicineQuickResult = () => {
           </span>
           상세분석하기
         </button>
-        <footer className="pt-2 pb-2 text-center opacity-60">
-          <p className="text-[12px] font-medium text-on-surface-variant">
+        <footer className="flex flex-col items-center gap-2 pt-2 pb-2 text-center">
+          <p className="text-[12px] font-medium text-on-surface-variant opacity-60">
             AI 분석 결과는 참고용이며 의학적 판단 및 처방을 대체하지 않습니다.
           </p>
+          <ReportContentButton
+            targetType="medicine"
+            contentSnapshot={quickText}
+          />
         </footer>
       </div>
 
@@ -444,6 +452,12 @@ const MedicineQuickResult = () => {
         onShareOther={handleShareOther}
         onSaveImage={handleSaveImage}
         onClose={() => setShowShareModal(false)}
+      />
+
+      <AppAlertModal
+        isOpen={!!alertMsg}
+        message={alertMsg || ""}
+        onClose={() => setAlertMsg(null)}
       />
 
       <MedicineRegistrationModal

@@ -9,16 +9,13 @@
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
     />
     <title>체크약(CheckYak) - 지금 음식과 약을 체크!</title>
-    <script
-      src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.0/kakao.min.js"
-      crossorigin="anonymous"
-    ></script>
-    <script
-      type="text/javascript"
-      src="https://static.nid.naver.com/js/naveridlogin_js_sdk_2.0.2.js"
-      charset="utf-8"
-    ></script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!--
+      카카오/네이버/구글 로그인 SDK는 실제로 호출하는 코드가 없어 제거했다.
+      (ShareModal 의 onShareKakao 는 어디서도 전달되지 않아 버튼 자체가 렌더되지 않음)
+      미사용 3rd-party SDK를 앱 시작 시 로드하면 이용자 데이터가 아무 기능 없이
+      외부로 나가고, Play Console 데이터 보안(Data safety) 신고 내용과도 어긋난다.
+      소셜 로그인을 실제로 붙일 때 다시 추가할 것.
+    -->
   </head>
   <body>
     <div id="root"></div>

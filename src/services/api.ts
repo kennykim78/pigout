@@ -174,6 +174,32 @@ export const getUserMedicines = async (activeOnly: boolean = true) => {
   return response.data;
 };
 
+// 내 데이터 전체 삭제 (Google Play 사용자 데이터 정책 — 인앱 삭제 경로)
+// 서버에 저장된 분석 이력·복용약·활동 기록 등을 기기 ID 기준으로 일괄 삭제한다.
+// 성공 후 호출부는 로컬 저장소도 함께 비워야 완전한 삭제가 된다.
+export const deleteMyData = async () => {
+  const response = await apiClient.delete("/users/me");
+  return response.data;
+};
+
+export type ContentReportReason =
+  | "inaccurate"
+  | "harmful"
+  | "offensive"
+  | "other";
+
+// AI 생성 결과 신고 (Google Play 생성형 AI 정책 — 인앱 신고 수단)
+export const reportAnalysisContent = async (input: {
+  targetType: "food" | "medicine";
+  targetId?: string;
+  reason: ContentReportReason;
+  detail?: string;
+  contentSnapshot?: string;
+}) => {
+  const response = await apiClient.post("/users/report-content", input);
+  return response.data;
+};
+
 // ============================================
 // 음식 분석 API
 // ============================================
@@ -665,7 +691,6 @@ export const analyzeAllMedicinesStream = (
     requestBody.newMedicineNames = medicineContext.newMedicineNames;
   }
 
-  console.log("[Medicine SSE] 스트리밍 분석 요청:", { deviceId, userProfile });
   console.log(
     "[Medicine SSE] fetch 요청 시작:",
     `${API_BASE_URL}/medicine/analyze-all-stream`,
@@ -964,9 +989,6 @@ export const analyzeFoodByTextStream = (
   const age = userProfile?.age;
   const gender = userProfile?.gender;
 
-  console.log("[analyzeFoodByTextStream] diseases:", diseases);
-  console.log("[analyzeFoodByTextStream] deviceId:", deviceId);
-  console.log("[analyzeFoodByTextStream] 프로필:", { age, gender });
 
   const abortController = new AbortController();
 

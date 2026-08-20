@@ -15,6 +15,9 @@ import ShareModal from "../components/ShareModal";
 import ResultGate from "../components/ResultGate";
 import { useAdMob } from "../hooks/useAdMob";
 import { shareAnalysisResult, saveAnalysisResult } from "../utils/shareHelper";
+import ReportContentButton from "../components/ReportContentButton";
+import { getImageAttribution } from "../utils/imageAttribution";
+import AppAlertModal from "../components/AppAlertModal";
 
 // ==========================================
 // MOCK DATA FOR DEVELOPMENT (optional fallback)
@@ -94,10 +97,10 @@ const Result2 = () => {
   const navigate = useNavigate();
   const abortRef = useRef(null);
   const resultRef = useRef(null);
+  // 분석 1회당 보상형 전면 1회만 트리거하도록 하는 가드
+  const adTriggeredRef = useRef(false);
   // 깨진 이미지 onError 폴백 1회 가드 (무한 루프 방지)
   const imageFallbackTriedRef = useRef(false);
-  // 보상형 광고 자동 트리거 1회 가드(분석당 1회, 네이티브 전용)
-  const adTriggeredRef = useRef(false);
   const {
     showBanner,
     removeBanner,
@@ -126,6 +129,8 @@ const Result2 = () => {
   const [foodImage, setFoodImage] = useState(null);
   const [detailedAnalysis, setDetailedAnalysis] = useState(null);
   const [showShareModal, setShowShareModal] = useState(false);
+  // 공유/저장 결과 알림 (원시 브라우저 alert 대체)
+  const [alertMsg, setAlertMsg] = useState(null);
   const [sharePreviewUrl, setSharePreviewUrl] = useState(null);
   const [shareBlob, setShareBlob] = useState(null);
 
@@ -149,12 +154,20 @@ const Result2 = () => {
   // 보상형 게이트 플로우: 광고 시청 → 해금. 거절/실패 → 일반 전면 1회 후
   // 해금(영구히 막히지 않음). 분석 시작 시 자동 트리거되어 로딩과 병렬로
   // 광고가 재생된다(수동 탭 없음).
+  // 보상형 전면 게이트. 분석 시작 시 1회 자동 트리거된다.
+  //
+  // 폴백 조건은 `rewarded` 가 아니라 `shown` 이다. 광고가 실제로 표시된 뒤
+  // 사용자가 SDK 인트로 화면에서 거부했다면(shown:true, rewarded:false) 그건
+  // 명시적 거절이므로 일반 전면을 대신 띄우지 않는다 — 거부했는데 광고를 또 받는 건
+  // Play 가 말하는 예상치 못한 광고/다크 패턴에 해당한다.
+  // 광고가 아예 표시되지 않은 경우에만(로드 실패·표시 실패·타임아웃) 일반 전면 1회로
+  // 폴백한다. 어느 경로든 마지막에는 반드시 해금한다(영구히 막히면 안 됨).
   const handleUnlock = async () => {
     if (gateBusy) return;
     setGateBusy(true);
     try {
-      const { rewarded } = await showRewardedGate("deep");
-      if (!rewarded) await showInterstitialOnce();
+      const { shown } = await showRewardedGate("deep");
+      if (!shown) await showInterstitialOnce();
     } finally {
       setUnlocked(true);
       setGateBusy(false);
@@ -331,11 +344,12 @@ const Result2 = () => {
 
   const triggerRewardedAdAndRunAnalysis = (foodNameParam, analysisIdParam) => {
     // 새 분석 시작: 네이티브에서 재잠금하고 자동-광고 가드를 리셋해 다음 회차가
-    // 보상형 광고를 정확히 1회만 트리거하게 한다.
+    // 보상형 전면을 정확히 1회만 트리거하게 한다.
     setUnlocked(!isNativeAndroid);
     adTriggeredRef.current = false;
-    // 보상형 광고를 deep 스트림과 병렬로 자동 재생(네이티브 전용, 분석당 1회)해
-    // 로딩 위에 광고가 겹쳐 보이도록 한다(별도 대기 없음).
+    // 보상형 전면(Rewarded Interstitial)을 deep 스트림과 병렬로 자동 재생한다
+    // (네이티브 전용, 분석당 1회). 이 포맷은 자연스러운 전환 구간의 자동 표시를
+    // 전제로 설계됐고, 거부 수단은 SDK 인트로 화면이 제공한다.
     if (isNativeAndroid && !adTriggeredRef.current) {
       adTriggeredRef.current = true;
       handleUnlock();
@@ -475,13 +489,13 @@ const Result2 = () => {
 
   const handleShareOther = async () => {
     if (!shareCanvas) return;
-    await shareAnalysisResult(shareCanvas, foodName);
+    await shareAnalysisResult(shareCanvas, foodName, { notify: setAlertMsg });
     setShowShareModal(false);
   };
 
   const handleSaveImage = async () => {
     if (!shareCanvas) return;
-    await saveAnalysisResult(shareCanvas, foodName);
+    await saveAnalysisResult(shareCanvas, foodName, { notify: setAlertMsg });
     setShowShareModal(false);
   };
 
@@ -554,8 +568,8 @@ const Result2 = () => {
         </div>
       )}
 
-      {/* 보상형 게이트: 네이티브에서 해금 전까지 상세 본문을 가린다(수동 placeholder).
-          광고는 분석 시작 시 자동 재생되므로 CTA 없음. */}
+      {/* 보상형 게이트: 네이티브에서 해금 전까지 상세 본문을 가린다.
+          광고 재생은 아래 카드의 버튼 탭에서만 시작된다(자동 재생 없음). */}
       {detailedAnalysis && !unlocked && <ResultGate />}
 
       {/* Main Content */}
@@ -578,6 +592,11 @@ const Result2 = () => {
                 <span>🍽️</span>
               )}
             </div>
+            {getImageAttribution(foodImage) && (
+              <p className="mb-1 text-[11px] text-on-surface-variant opacity-60">
+                {getImageAttribution(foodImage)}
+              </p>
+            )}
             <h2 className="text-[28px] font-extrabold text-on-surface font-headline tracking-tight">
               {foodName}
             </h2>
@@ -983,10 +1002,15 @@ const Result2 = () => {
             </p>
           </div>
 
-          <footer className="pt-6 pb-2 text-center opacity-60">
-            <p className="text-[13px] font-medium">
+          <footer className="flex flex-col items-center gap-2 pt-6 pb-2 text-center">
+            <p className="text-[13px] font-medium opacity-60">
               AI 분석 결과는 참고용이며 의학적 판단을 대체하지 않습니다.
             </p>
+            <ReportContentButton
+              targetType="food"
+              targetId={location.state?.analysisId}
+              contentSnapshot={detailedAnalysis?.summary || foodName}
+            />
           </footer>
         </main>
       )}
@@ -997,6 +1021,12 @@ const Result2 = () => {
         onShareOther={handleShareOther}
         onSaveImage={handleSaveImage}
         onClose={() => setShowShareModal(false)}
+      />
+
+      <AppAlertModal
+        isOpen={!!alertMsg}
+        message={alertMsg || ""}
+        onClose={() => setAlertMsg(null)}
       />
     </div>
   );

@@ -87,7 +87,6 @@ const ProfileSetup = () => {
     const age = currentYear - year;
 
     saveUserProfile({ birthYear: year, gender, age });
-    console.log("프로필 저장됨:", { birthYear: year, gender, age });
 
     try {
       const genderKorean = gender === "male" ? "남성" : "여성";

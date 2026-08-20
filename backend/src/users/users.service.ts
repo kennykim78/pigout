@@ -1,9 +1,12 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { SupabaseService } from "../supabase/supabase.service";
 
 export interface User {
   id: string;
   device_id: string;
+  // 아래 두 필드는 과거 소셜 로그인 시절의 DB 컬럼이다. 현재 앱은 회원가입/로그인이
+  // 없고 기기 ID 로만 동작하므로 어디서도 쓰이지 않는다. 컬럼이 아직 테이블에 남아 있어
+  // 타입만 유지한다(값은 항상 null).
   social_id?: string;
   provider?: string;
   nickname?: string;
@@ -292,110 +295,113 @@ export class UsersService {
 
     return data || [];
   }
+  // ==================== 사용자 데이터 삭제 (Play 사용자 데이터 정책) ====================
+
   /**
-   * 소셜 정보로 사용자 찾기 또는 생성 (계정 승격 포함)
+   * 기기 ID에 묶인 사용자 데이터를 전부 삭제한다.
+   *
+   * Google Play 사용자 데이터 정책은 계정/데이터 삭제 경로를 요구한다. 이 앱은
+   * 회원가입 없이 기기 ID 로만 동작하므로, 삭제 = 기기 ID 에 연결된 모든 행 제거다.
+   *
+   * users 행을 지울 때 DB 쪽 ON DELETE CASCADE 설정을 신뢰하지 않고 자식 테이블을
+   * 명시적으로 먼저 지운다 — 제약이 걸려 있지 않은 테이블이 섞여 있으면 고아 데이터가
+   * 남아 "삭제했다"는 약속이 깨지기 때문이다.
+   *
+   * 개별 테이블 삭제 실패는 모아서 반환하되 나머지 삭제는 계속 진행한다.
+   * users 행 삭제가 실패하면 그때는 예외를 던진다(삭제되지 않았는데 성공이라 답하면 안 됨).
    */
-  async findOrCreateSocialUser(
-    socialProfile: {
-      socialId: string;
-      email: string;
-      nickname?: string;
-      profileImage?: string;
-    },
-    deviceId: string,
-    provider: string
-  ): Promise<User> {
+  async deleteAllUserData(deviceId: string): Promise<{
+    deleted: boolean;
+    userId: string | null;
+    tablesCleared: string[];
+    failures: { table: string; message: string }[];
+  }> {
     const client = this.supabaseService.getClient();
+    const userId = await this.getUserIdByDeviceId(deviceId);
 
-    // 1. 소셜 ID 또는 이메일로 기존 사용자 조회
-    console.log(
-      `[Users] 소셜 사용자 조회 시작: ${socialProfile.socialId}, ${socialProfile.email}`
-    );
-
-    // social_id로 검색
-    const { data: userBySocialId, error: socialIdError } = await client
-      .from("users")
-      .select("*")
-      .eq("social_id", socialProfile.socialId)
-      .maybeSingle();
-
-    if (socialIdError) {
-      console.error("[Users] social_id 조회 에러:", socialIdError);
-    }
-    if (userBySocialId) {
-      console.log(
-        `[Users] 기존 소셜 사용자(social_id) 반환: ${userBySocialId.id}`
-      );
-      return userBySocialId;
+    if (!userId) {
+      // 서버에 아무것도 없는 기기 — 삭제할 것이 없으니 성공으로 본다(멱등).
+      return { deleted: true, userId: null, tablesCleared: [], failures: [] };
     }
 
-    // email로 검색
-    const { data: userByEmail, error: emailError } = await client
-      .from("users")
-      .select("*")
-      .eq("email", socialProfile.email)
-      .maybeSingle();
+    // user_id 컬럼을 가진 테이블 (backend/src 전수 확인 기준)
+    const USER_OWNED_TABLES = [
+      "activity_logs",
+      "combined_records",
+      "daily_scores",
+      "monthly_scores",
+      "food_analysis",
+      "food_records",
+      "medicine_analysis_cache",
+      "medicine_analysis_history",
+      "medicine_records",
+      "content_reports",
+    ];
 
-    if (emailError) {
-      console.error("[Users] email 조회 에러:", emailError);
-    }
-    if (userByEmail) {
-      console.log(`[Users] 기존 소셜 사용자(email) 반환: ${userByEmail.id}`);
-      return userByEmail;
-    }
+    const tablesCleared: string[] = [];
+    const failures: { table: string; message: string }[] = [];
 
-    // 2. 소셜 사용자가 없으면, 현재 기기 ID로 비회원 사용자 조회
-    const { data: existingDeviceUser } = await client
-      .from("users")
-      .select("*")
-      .eq("device_id", deviceId)
-      .single();
-
-    if (existingDeviceUser) {
-      // 3. 계정 승격 (비회원 -> 소셜 회원)
-      console.log(`[Users] 비회원 계정 승격: ${existingDeviceUser.id}`);
-      const { data: upgradedUser, error: upgradeError } = await client
-        .from("users")
-        .update({
-          social_id: socialProfile.socialId,
-          email: socialProfile.email,
-          provider: provider,
-          nickname: existingDeviceUser.nickname || socialProfile.nickname, // 기존 닉네임 우선
-          is_verified: true, // 소셜 로그인은 인증된 것으로 간주
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", existingDeviceUser.id)
-        .select()
-        .single();
-
-      if (upgradeError) {
-        console.error("[Users] 계정 승격 실패:", upgradeError);
-        throw upgradeError;
+    for (const table of USER_OWNED_TABLES) {
+      const { error } = await client.from(table).delete().eq("user_id", userId);
+      if (error) {
+        failures.push({ table, message: error.message });
+        console.error(`[Users] 데이터 삭제 실패 (${table}):`, error.message);
+      } else {
+        tablesCleared.push(table);
       }
-      return upgradedUser;
     }
 
-    // 4. 신규 생성 (기기도 없고 소셜도 없는 완전 신규)
-    console.log(`[Users] 신규 소셜 사용자 생성`);
-    const { data: newUser, error: createError } = await client
+    const { error: userError } = await client
       .from("users")
+      .delete()
+      .eq("id", userId);
+
+    if (userError) {
+      console.error("[Users] 사용자 행 삭제 실패:", userError.message);
+      throw userError;
+    }
+
+    tablesCleared.push("users");
+    return { deleted: true, userId, tablesCleared, failures };
+  }
+
+  // ==================== AI 생성 콘텐츠 신고 (Play 생성형 AI 정책) ====================
+
+  /**
+   * 부적절한 AI 분석 결과 신고를 접수한다.
+   * 테이블은 `backend/migrations/20260819_create_content_reports.sql` 로 생성한다.
+   */
+  async createContentReport(input: {
+    deviceId: string;
+    targetType: string;
+    targetId?: string;
+    reason: string;
+    detail?: string;
+    contentSnapshot?: string;
+  }) {
+    const client = this.supabaseService.getClient();
+    const userId = await this.getUserIdByDeviceId(input.deviceId);
+
+    const { data, error } = await client
+      .from("content_reports")
       .insert({
-        device_id: deviceId, // 소셜 가입 시에도 기기 ID는 저장
-        social_id: socialProfile.socialId,
-        email: socialProfile.email,
-        provider: provider,
-        nickname: socialProfile.nickname || `User_${deviceId.substring(0, 6)}`,
-        is_verified: true,
-        diseases: [],
+        user_id: userId,
+        device_id: input.deviceId,
+        target_type: input.targetType,
+        target_id: input.targetId ?? null,
+        reason: input.reason,
+        detail: input.detail?.slice(0, 2000) ?? null,
+        // 재현·확인용 스냅샷. 지나치게 큰 본문이 들어오는 것을 막는다.
+        content_snapshot: input.contentSnapshot?.slice(0, 4000) ?? null,
       })
-      .select()
+      .select("id, created_at")
       .single();
 
-    if (createError) {
-      console.error("[Users] 신규 생성 실패:", createError);
-      throw createError;
+    if (error) {
+      console.error("[Users] 콘텐츠 신고 저장 실패:", error.message);
+      throw error;
     }
 
-    return newUser;
+    return data;
   }
 }

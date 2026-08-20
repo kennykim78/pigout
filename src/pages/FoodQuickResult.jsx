@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import html2canvas from "html2canvas";
 import ShareModal from "../components/ShareModal";
+import ReportContentButton from "../components/ReportContentButton";
 import { useAdMob } from "../hooks/useAdMob";
 import { shareAnalysisResult, saveAnalysisResult } from "../utils/shareHelper";
 import { getLocalFoodImage } from "../services/localFoodImages";
 import { getRepresentativeImage } from "../services/api";
+import { getImageAttribution } from "../utils/imageAttribution";
+import AppAlertModal from "../components/AppAlertModal";
 
 // data: / blob: URL 은 즉시 표시 가능한 "신선한 인메모리" 이미지로 간주
 const isFreshUrl = (url) =>
@@ -112,6 +115,8 @@ const FoodQuickResult = () => {
 
   const [isSharing, setIsSharing] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  // 공유/저장 결과 알림 (원시 브라우저 alert 대체)
+  const [alertMsg, setAlertMsg] = useState(null);
   const [sharePreviewUrl, setSharePreviewUrl] = useState(null);
   const [shareBlob, setShareBlob] = useState(null);
   const [shareCanvas, setShareCanvas] = useState(null);
@@ -177,7 +182,7 @@ const FoodQuickResult = () => {
       setShowShareModal(true);
     } catch (error) {
       console.error("캡처 실패:", error);
-      alert("이미지 생성 중 오류가 발생했습니다.");
+      setAlertMsg("이미지 생성 중 오류가 발생했습니다.");
     } finally {
       setIsSharing(false);
     }
@@ -185,13 +190,13 @@ const FoodQuickResult = () => {
 
   const handleShareOther = async () => {
     if (!shareCanvas) return;
-    await shareAnalysisResult(shareCanvas, foodName);
+    await shareAnalysisResult(shareCanvas, foodName, { notify: setAlertMsg });
     setShowShareModal(false);
   };
 
   const handleSaveImage = async () => {
     if (!shareCanvas) return;
-    await saveAnalysisResult(shareCanvas, foodName);
+    await saveAnalysisResult(shareCanvas, foodName, { notify: setAlertMsg });
     setShowShareModal(false);
   };
 
@@ -279,6 +284,11 @@ const FoodQuickResult = () => {
               </div>
             )}
           </div>
+          {getImageAttribution(displayImageSrc) && (
+            <p className="text-[11px] text-on-surface-variant opacity-60">
+              {getImageAttribution(displayImageSrc)}
+            </p>
+          )}
           <h2 className="text-[32px] font-extrabold tracking-tight text-on-surface text-center">
             {foodName}
           </h2>
@@ -359,10 +369,15 @@ const FoodQuickResult = () => {
           <span className="material-symbols-outlined text-[20px]">search</span>
           자세히 분석하기
         </button>
-        <footer className="pt-2 pb-2 text-center opacity-60">
-          <p className="text-[12px] font-medium text-on-surface-variant">
+        <footer className="flex flex-col items-center gap-2 pt-2 pb-2 text-center">
+          <p className="text-[12px] font-medium text-on-surface-variant opacity-60">
             AI 분석 결과는 참고용이며 의학적 판단 및 처방을 대체하지 않습니다.
           </p>
+          <ReportContentButton
+            targetType="food"
+            targetId={analysisId}
+            contentSnapshot={[foodName, analysis].filter(Boolean).join(" | ")}
+          />
         </footer>
       </section>
 
@@ -372,6 +387,12 @@ const FoodQuickResult = () => {
         onShareOther={handleShareOther}
         onSaveImage={handleSaveImage}
         onClose={() => setShowShareModal(false)}
+      />
+
+      <AppAlertModal
+        isOpen={!!alertMsg}
+        message={alertMsg || ""}
+        onClose={() => setAlertMsg(null)}
       />
     </div>
   );

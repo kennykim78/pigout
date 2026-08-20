@@ -29,7 +29,6 @@ export function useDeviceUser() {
 
         // 기기 ID 확보 (없으면 자동 생성됨)
         const deviceId = getDeviceId();
-        console.log('[useDeviceUser] 기기 ID:', deviceId);
 
         // 서버에 기기 등록 또는 조회
         const response = await registerDevice();
@@ -42,7 +41,6 @@ export function useDeviceUser() {
             isVerified: response.data.isVerified,
             diseases: response.data.diseases || [],
           });
-          console.log('[useDeviceUser] 사용자 초기화 완료:', response.data.userId);
         }
       } catch (err: any) {
         console.error('[useDeviceUser] 초기화 실패:', err);

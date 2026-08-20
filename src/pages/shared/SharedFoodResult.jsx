@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { getFoodAnalysis, getRepresentativeImage } from "../../services/api";
+import { getImageAttribution } from "../../utils/imageAttribution";
 
 // 🆕 Result2와 동일한 컴포넌트들을 import하기 위해 필요 시 별도 분리 필요
 // 여기서는 간소화된 버전으로 핵심 정보만 표시
@@ -120,8 +121,8 @@ const SharedFoodResult = () => {
       {/* 인트로 섹션 */}
       <div className="flex flex-col items-center pt-8 pb-6 px-5 border-b border-gray-100 bg-gradient-to-b from-primary/5 to-transparent">
         <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.05)] mb-6">
-          <span className="text-xl">🐷</span>
-          <span className="text-[13px] font-bold text-primary">먹어도돼지 분석결과</span>
+          <span className="material-symbols-rounded text-xl text-secondary">check_circle</span>
+          <span className="text-[13px] font-bold text-primary">체크약(CheckYak) 분석결과</span>
         </div>
         <div className="w-[100px] h-[100px] rounded-full overflow-hidden bg-white shadow-sm border-2 border-white mb-4 flex items-center justify-center text-4xl">
           {displayImageSrc ? (
@@ -135,6 +136,11 @@ const SharedFoodResult = () => {
             <span>🍽️</span>
           )}
         </div>
+        {getImageAttribution(displayImageSrc) && (
+          <p className="text-[11px] text-gray-400 mb-2">
+            {getImageAttribution(displayImageSrc)}
+          </p>
+        )}
         <h1 className="text-[24px] font-bold text-gray-800 mb-2 text-center m-0">{foodName}</h1>
         {score && (
           <div className="flex items-baseline gap-1 bg-primary text-white px-4 py-1.5 rounded-full mt-2">

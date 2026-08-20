@@ -1,7 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getUserProfile, getSelectedDiseases } from "../utils/deviceId";
-import { getMyMedicines } from "../services/api";
+import {
+  getUserProfile,
+  getSelectedDiseases,
+  clearAllLocalData,
+} from "../utils/deviceId";
+import { getMyMedicines, deleteMyData } from "../services/api";
+import { APP_NAME, APP_VERSION } from "../config/appInfo";
+import ConfirmModal from "../components/ConfirmModal";
+import AppAlertModal from "../components/AppAlertModal";
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -9,6 +16,9 @@ const Settings = () => {
   const [profile, setProfile] = useState(null);
   const [medicineCount, setMedicineCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [alertMsg, setAlertMsg] = useState(null);
 
   useEffect(() => {
     loadProfile();
@@ -48,6 +58,33 @@ const Settings = () => {
 
   const handleProfileUpdate = (path) => {
     navigate(path, { state: { fromSettings: true } });
+  };
+
+  /**
+   * 내 데이터 전체 삭제.
+   * 서버(분석 이력·복용약·활동 기록)와 기기 로컬 저장분을 함께 지운다.
+   * 서버 삭제가 실패하면 로컬은 건드리지 않는다 — 기기 ID 를 먼저 날리면
+   * 서버에 남은 데이터를 다시 찾아가 지울 방법이 없어지기 때문이다.
+   */
+  const handleDeleteAllData = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await deleteMyData();
+      clearAllLocalData();
+      setShowDeleteConfirm(false);
+      setAlertMsg(
+        "모든 데이터가 삭제되었습니다.\n앱을 처음 상태로 다시 시작합니다.",
+      );
+    } catch (error) {
+      console.error("데이터 삭제 실패:", error);
+      setShowDeleteConfirm(false);
+      setAlertMsg(
+        "데이터 삭제에 실패했습니다.\n네트워크 상태를 확인하고 다시 시도해 주세요.\n계속 실패하면 kenny@wemeet.co.kr 로 알려주세요.",
+      );
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const displayAge = profile?.age ? `${profile.age}세` : "-";
@@ -139,13 +176,37 @@ const Settings = () => {
                 />
                 <MenuItem
                   label="이용약관"
-                  onClick={() => window.open("/terms", "_blank")}
+                  onClick={() => navigate("/terms")}
                 />
                 <MenuItem
                   label="개인정보처리방침"
-                  onClick={() => window.open("/privacy", "_blank")}
+                  onClick={() => navigate("/privacy")}
                 />
               </div>
+            </section>
+
+            {/* 데이터 관리 — Google Play 사용자 데이터 정책상 인앱 삭제 경로 필수 */}
+            <section>
+              <h2 className="text-on-surface-variant font-bold text-[15px] mb-3 px-1 uppercase tracking-wider">
+                내 데이터
+              </h2>
+              <div className="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm border border-outline-variant/20">
+                <button
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="flex items-center justify-between w-full min-h-[72px] px-4 hover:bg-surface-container transition-colors cursor-pointer"
+                >
+                  <span className="text-error text-[18px] font-medium text-left">
+                    내 데이터 전체 삭제
+                  </span>
+                  <span className="material-symbols-outlined text-error text-[20px]">
+                    delete_forever
+                  </span>
+                </button>
+              </div>
+              <p className="mt-3 px-1 text-[13px] leading-relaxed text-on-surface-variant">
+                분석 이력, 등록한 복용약, 프로필(나이·성별·질환)을 서버와 기기에서
+                모두 삭제합니다. 삭제 후에는 되돌릴 수 없습니다.
+              </p>
             </section>
           </>
         )}
@@ -154,9 +215,33 @@ const Settings = () => {
       {/* Version Footer */}
       <footer className="pb-12 pt-4 text-center">
         <p className="text-on-surface-variant text-[12px] font-medium opacity-60">
-          Checkyak v1.0.0
+          {APP_NAME} v{APP_VERSION}
         </p>
       </footer>
+
+      <ConfirmModal
+        open={showDeleteConfirm}
+        title="내 데이터를 모두 삭제할까요?"
+        message={
+          "분석 이력, 등록한 복용약, 프로필 정보가\n서버와 기기에서 완전히 삭제됩니다.\n이 작업은 되돌릴 수 없습니다."
+        }
+        confirmText="삭제"
+        danger
+        busy={deleting}
+        onConfirm={handleDeleteAllData}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
+
+      <AppAlertModal
+        isOpen={!!alertMsg}
+        message={alertMsg || ""}
+        onClose={() => {
+          const wasDeleted = alertMsg?.includes("삭제되었습니다");
+          setAlertMsg(null);
+          // 삭제 성공 시에만 초기 화면으로. 실패 시에는 설정 화면에 남는다.
+          if (wasDeleted) navigate("/", { replace: true });
+        }}
+      />
     </div>
   );
 };

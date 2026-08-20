@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  이용자가 입력한 보유 질환·복용약은 개인정보 보호법상 민감정보다.
+  클라우드 백업(Auto Backup)이나 기기 간 전송(Device-to-device transfer)으로
+  해당 데이터가 기기 밖으로 복제되지 않도록 전부 제외한다.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>
