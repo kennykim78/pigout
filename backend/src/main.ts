@@ -17,26 +17,39 @@ async function bootstrap() {
     console.log("[BOOT] Body parser limits set to 500kb");
 
     // CORS 설정 - 여러 환경 지원
+    const stripTrailingSlash = (value: string) => value.replace(/\/+$/, "");
+
     const allowedOrigins = [
+      // Capacitor 안드로이드 앱. capacitor.config.ts 가 androidScheme "https" +
+      // hostname "localhost" 이므로 WebView 의 Origin 은 정확히 "https://localhost".
+      // 원격 URL 로드를 제거한 뒤로 실제 앱 트래픽이 전부 이 오리진으로 온다 —
+      // 빠지면 앱의 모든 API 호출이 CORS 로 차단된다.
+      "https://localhost",
+      "http://localhost",
+      "capacitor://localhost",
+      // 로컬 개발
       "http://localhost:5173",
       "http://localhost:3000",
       "http://192.168.0.4:5173",
       process.env.FRONTEND_URL,
-    ].filter(Boolean);
+    ]
+      .filter((o): o is string => Boolean(o))
+      .map(stripTrailingSlash);
+
+    // 프리뷰 배포용 vercel.app 서브도메인만 허용. 예전의 origin.includes(".vercel.app")
+    // 는 "https://evil.com/.vercel.app" 같은 문자열에도 걸렸다.
+    const VERCEL_PREVIEW = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.vercel\.app$/i;
 
     app.enableCors({
       origin: (origin, callback) => {
         // Allow requests with no origin (like mobile apps or curl)
         if (!origin) return callback(null, true);
-        if (
-          allowedOrigins.some((allowed) =>
-            origin.startsWith(allowed.replace(/\/$/, "")),
-          )
-        ) {
+        const normalized = stripTrailingSlash(origin);
+        // 이전에는 startsWith 로 비교해 "https://localhost.evil.com" 이 통과했다 → 정확 일치.
+        if (allowedOrigins.includes(normalized)) {
           return callback(null, true);
         }
-        // Allow all vercel.app domains for preview deployments
-        if (origin.includes(".vercel.app")) {
+        if (VERCEL_PREVIEW.test(normalized)) {
           return callback(null, true);
         }
         callback(null, false);

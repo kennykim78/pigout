@@ -25,7 +25,7 @@ allprojects {
 }
 
 def sharedBuildRoot = file("${rootProject.projectDir}/.gradle-build")
-def buildSession = System.getProperty("pigout.build.session", String.valueOf(System.currentTimeMillis()))
+def buildSession = System.getProperty("checkyak.build.session", String.valueOf(System.currentTimeMillis()))
 
 subprojects {
     project.buildDir = new File(sharedBuildRoot, "${buildSession}/${project.name}")
