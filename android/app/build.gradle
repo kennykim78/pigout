@@ -7,8 +7,8 @@ android {
         applicationId "com.checkyak.app.official"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 7
-        versionName "1.0.6"
+        versionCode 8
+        versionName "1.0.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -45,7 +45,10 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
-    implementation 'com.google.android.gms:play-services-ads:23.0.0'
+    // play-services-ads 는 여기서 핀하지 않는다. @capacitor-community/admob v8 이
+    // 24.9.+ 를 선언하고 Gradle 이 더 높은 쪽을 택하므로 23.0.0 핀은 한 번도 적용된 적이
+    // 없었다(실제 dex 에는 24.9.0 이 들어감 — _workspace/20 에서 확인). 죽은 설정이
+    // 실제 버전을 오해하게 만들어 제거했다.
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

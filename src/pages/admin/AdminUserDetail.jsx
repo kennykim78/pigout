@@ -8,7 +8,7 @@ import {
 } from "../../services/adminApi";
 import AdminTable from "./components/AdminTable";
 import Pagination from "./components/Pagination";
-import ConfirmModal from "./components/ConfirmModal";
+import ConfirmModal from "../../components/ConfirmModal";
 
 /**
  * AdminUserDetail - 사용자 상세 (질병·약 정보 + 분석 이력).

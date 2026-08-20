@@ -7,7 +7,7 @@ import {
 } from "../../services/adminApi";
 import AdminTable from "./components/AdminTable";
 import SearchBar from "./components/SearchBar";
-import ConfirmModal from "./components/ConfirmModal";
+import ConfirmModal from "../../components/ConfirmModal";
 
 /**
  * AdminFoodRules - 음식 룰베이스 관리.

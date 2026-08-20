@@ -91,12 +91,14 @@ const SelectOption = () => {
 
   const handleSave = async () => {
     if (selectedDiseases.length === 0) {
-      alert("질병을 1가지 이상 선택해주셔야 합니다.");
+      // 이 화면엔 이미 인라인 검증 메시지 자리가 있다(아래 validationError 렌더).
+      // 모달보다 입력 옆에 바로 보여주는 편이 낫다.
+      setValidationError("질병을 1가지 이상 선택해주셔야 합니다.");
       return;
     }
+    setValidationError("");
 
     saveSelectedDiseases(selectedDiseases);
-    console.log("질병 정보 저장됨:", selectedDiseases);
 
     try {
       await updateUserProfile({ diseases: selectedDiseases });

@@ -3,7 +3,7 @@ import { deleteFoodAnalysis, getFoodAnalysis } from "../../services/adminApi";
 import AdminTable from "./components/AdminTable";
 import Pagination from "./components/Pagination";
 import SearchBar from "./components/SearchBar";
-import ConfirmModal from "./components/ConfirmModal";
+import ConfirmModal from "../../components/ConfirmModal";
 
 /**
  * AdminAnalysis - 음식 분석기록 관리 (food-analysis 전용).

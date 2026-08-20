@@ -18,6 +18,7 @@ import checkyakCamera from "../assets/images/checkyak_camera.svg";
 import { Capacitor } from "@capacitor/core";
 import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 import { useAdMob } from "../hooks/useAdMob";
+import ConfirmModal from "../components/ConfirmModal";
 import { SpeechRecognition } from "@capacitor-community/speech-recognition";
 
 const Medicine = () => {
@@ -56,6 +57,8 @@ const Medicine = () => {
   const analyzingRef = useRef(false);
 
   const [isListening, setIsListening] = useState(false);
+  // 삭제 확인 대기 중인 약 id (ConfirmModal 용)
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [voiceText, setVoiceText] = useState("");
   const [selectedImage, setSelectedImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -120,8 +123,16 @@ const Medicine = () => {
     loadHistory();
   }, [setMedicines]);
 
-  const handleDeleteMedicine = async (id) => {
-    if (!confirm("이 약을 삭제하시겠습니까?")) return;
+  // 삭제 확인은 브라우저 기본 confirm 대신 ConfirmModal 로 받는다.
+  // (WebView 에서 기본 다이얼로그는 스타일도 어긋나고 동작이 기기마다 다르다)
+  const handleDeleteMedicine = (id) => {
+    setPendingDeleteId(id);
+  };
+
+  const confirmDeleteMedicine = async () => {
+    const id = pendingDeleteId;
+    setPendingDeleteId(null);
+    if (!id) return;
     try {
       await deleteMedicine(id);
       removeFromStore(id);
@@ -859,6 +870,16 @@ const Medicine = () => {
         isOpen={!!alertMsg}
         message={alertMsg}
         onClose={() => setAlertMsg(null)}
+      />
+
+      <ConfirmModal
+        open={!!pendingDeleteId}
+        title="이 약을 삭제할까요?"
+        message="등록된 복용약 목록에서 제거됩니다."
+        confirmText="삭제"
+        danger
+        onConfirm={confirmDeleteMedicine}
+        onCancel={() => setPendingDeleteId(null)}
       />
 
       {/* 입력 레이어 팝업 */}

@@ -16,6 +16,9 @@ import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
 import { Capacitor } from "@capacitor/core";
 import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 import { useAdMob } from "../hooks/useAdMob";
+import AppAlertModal from "../components/AppAlertModal";
+import ConfirmModal from "../components/ConfirmModal";
+import ManualMedicineModal from "../components/ManualMedicineModal";
 
 const MedicineAdd = () => {
   const navigate = useNavigate();
@@ -37,12 +40,18 @@ const MedicineAdd = () => {
 
 
   const [searchKeyword, setSearchKeyword] = useState("");
+  // 삭제 확인 대기 중인 약 id (ConfirmModal 용)
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  // 직접 등록 폼 모달 (브라우저 기본 prompt 대체)
+  const [showManualModal, setShowManualModal] = useState(false);
   const [medicineResults, setMedicineResults] = useState([]);
   const [healthFoodResults, setHealthFoodResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [searchErrorMessage, setSearchErrorMessage] = useState(null);
+  // 안내/오류 메시지 (원시 브라우저 alert 대체)
+  const [alertMsg, setAlertMsg] = useState(null);
   const [showImageSourceModal, setShowImageSourceModal] = useState(false);
   const [isSearchInputFocused, setIsSearchInputFocused] = useState(false);
   const {
@@ -172,7 +181,7 @@ const MedicineAdd = () => {
   const handleAddMedicine = async (medicine, isHealthFood) => {
     const TOTAL_MAX = 15;
     if (medicines.length >= TOTAL_MAX) {
-      alert(`최대 ${TOTAL_MAX}개까지만 등록 가능합니다.`);
+      setAlertMsg(`최대 ${TOTAL_MAX}개까지만 등록 가능합니다.`);
       return;
     }
 
@@ -203,32 +212,39 @@ const MedicineAdd = () => {
       // setSearchKeyword("");
       // setHasSearched(false);
     } catch (error) {
-      alert(error.response?.data?.message || "약 추가에 실패했습니다.");
+      setAlertMsg(error.response?.data?.message || "약 추가에 실패했습니다.");
     } finally {
       setIsAdding(false);
     }
   };
 
-  const handleDeleteMedicine = async (id) => {
-    if (!confirm("이 약을 삭제하시겠습니까?")) return;
+  // 삭제 확인은 브라우저 기본 confirm 대신 ConfirmModal 로 받는다.
+  // (WebView 에서 기본 다이얼로그는 스타일도 어긋나고 동작이 기기마다 다르다)
+  const handleDeleteMedicine = (id) => {
+    setPendingDeleteId(id);
+  };
+
+  const confirmDeleteMedicine = async () => {
+    const id = pendingDeleteId;
+    setPendingDeleteId(null);
+    if (!id) return;
     try {
       await deleteMedicine(id);
       removeFromStore(id);
     } catch (error) {
-      alert("삭제에 실패했습니다.");
+      setAlertMsg("삭제에 실패했습니다.");
     }
   };
 
-  const handleManualRegister = async () => {
-    const itemName = prompt("등록하실 제품명을 입력해주세요.");
-    if (!itemName || !itemName.trim()) return;
+  const handleManualRegister = () => {
+    setShowManualModal(true);
+  };
 
-    const entpName =
-      prompt("제조사명을 입력해주세요. (건너뛰려면 취소 또는 공백)") ||
-      "(정보 없음)";
-
+  // ManualMedicineModal 이 검증(제품명 필수)을 끝낸 값을 넘겨준다.
+  const handleManualSubmit = async ({ itemName, entpName }) => {
+    setShowManualModal(false);
     await handleAddMedicine({ itemName, entpName, itemSeq: "" }, false);
-    alert(`'${itemName}' 제품이 성공적으로 등록되었습니다.`);
+    setAlertMsg(`'${itemName}' 제품이 성공적으로 등록되었습니다.`);
   };
 
   // compressImage는 ../utils/imageUtils.js에서 import
@@ -263,7 +279,7 @@ const MedicineAdd = () => {
           },
         });
       } else {
-        alert(
+        setAlertMsg(
           result.message || "이미지 분석에 실패했습니다. 다시 시도해주세요.",
         );
         stopMessageCycling();
@@ -271,7 +287,7 @@ const MedicineAdd = () => {
       }
     } catch (error) {
       console.error("Image analysis error:", error);
-      alert("이미지 분석 중 오류가 발생했습니다.");
+      setAlertMsg("이미지 분석 중 오류가 발생했습니다.");
       stopMessageCycling();
       setIsLoading(false);
     }
@@ -575,7 +591,7 @@ const MedicineAdd = () => {
         <button
           onClick={() => {
             if (medicines.length === 0) {
-              alert("등록된 복용약이 없습니다. 먼저 약을 추가해주세요.");
+              setAlertMsg("등록된 복용약이 없습니다. 먼저 약을 추가해주세요.");
               return;
             }
             const verifiedMeds = medicines.map((med) => ({
@@ -620,6 +636,29 @@ const MedicineAdd = () => {
         isOpen={isLoading && analysisStages.length > 0}
         stages={analysisStages}
         progress={analysisProgress}
+      />
+
+      <AppAlertModal
+        isOpen={!!alertMsg}
+        message={alertMsg || ""}
+        onClose={() => setAlertMsg(null)}
+      />
+
+      <ConfirmModal
+        open={!!pendingDeleteId}
+        title="이 약을 삭제할까요?"
+        message="등록된 복용약 목록에서 제거됩니다."
+        confirmText="삭제"
+        danger
+        onConfirm={confirmDeleteMedicine}
+        onCancel={() => setPendingDeleteId(null)}
+      />
+
+      <ManualMedicineModal
+        isOpen={showManualModal}
+        busy={isAdding}
+        onSubmit={handleManualSubmit}
+        onClose={() => setShowManualModal(false)}
       />
     </div>
   );

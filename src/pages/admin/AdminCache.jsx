@@ -16,7 +16,7 @@ import {
 } from "../../services/adminApi";
 import AdminTable from "./components/AdminTable";
 import SearchBar from "./components/SearchBar";
-import ConfirmModal from "./components/ConfirmModal";
+import ConfirmModal from "../../components/ConfirmModal";
 
 /**
  * AdminCache - 캐시 관리 (탭형).

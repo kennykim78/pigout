@@ -1,6 +1,6 @@
 /**
  * AppAlertModal - 범용 메시지 통지 모달
- * raw browser alert() 대체용. MD3 토큰 + Tailwind만 사용 (SCSS 금지).
+ * raw browser 브라우저 alert 대체용. MD3 토큰 + Tailwind만 사용 (SCSS 금지).
  * MedicineAlertModal의 비주얼 스타일을 따른다.
  *
  * Props:

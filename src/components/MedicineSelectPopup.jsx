@@ -21,10 +21,8 @@ const MedicineSelectPopup = ({ medicines, onClose, onAdd }) => {
 
   const handleConfirm = () => {
     const toAdd = medicines.filter((_, idx) => selectedItems[idx]);
-    if (toAdd.length === 0) {
-      alert("등록할 약을 최소 1개 이상 선택해주세요.");
-      return;
-    }
+    // 0개일 때는 버튼 자체가 비활성이므로 여기까지 오지 않는다(방어적 가드).
+    if (toAdd.length === 0) return;
     onAdd(toAdd);
   };
 
@@ -90,19 +88,28 @@ const MedicineSelectPopup = ({ medicines, onClose, onAdd }) => {
         </div>
 
         {/* 푸터 */}
-        <div className="flex gap-3 p-6 border-t border-outline-variant/20">
-          <button
-            onClick={onClose}
-            className="flex-1 h-[52px] rounded-xl border-2 border-outline-variant/40 text-on-surface-variant font-bold text-[16px] hover:bg-surface-container transition-colors active:scale-95"
-          >
-            취소
-          </button>
-          <button
-            onClick={handleConfirm}
-            className="flex-[2] h-[52px] rounded-xl bg-secondary text-on-secondary font-bold text-[16px] shadow-md hover:opacity-90 transition-opacity active:scale-95"
-          >
-            {selectedCount}개 약 등록
-          </button>
+        <div className="p-6 border-t border-outline-variant/20">
+          {/* 팝업 안에 또 모달을 띄우는 대신, 선택이 0개면 버튼을 잠그고 이유를 바로 보여준다 */}
+          {selectedCount === 0 && (
+            <p className="mb-3 text-center text-[13px] font-medium text-on-surface-variant">
+              등록할 약을 최소 1개 이상 선택해주세요.
+            </p>
+          )}
+          <div className="flex gap-3">
+            <button
+              onClick={onClose}
+              className="flex-1 h-[52px] rounded-xl border-2 border-outline-variant/40 text-on-surface-variant font-bold text-[16px] hover:bg-surface-container transition-colors active:scale-95"
+            >
+              취소
+            </button>
+            <button
+              onClick={handleConfirm}
+              disabled={selectedCount === 0}
+              className="flex-[2] h-[52px] rounded-xl bg-secondary text-on-secondary font-bold text-[16px] shadow-md hover:opacity-90 transition-opacity active:scale-95 disabled:opacity-40 disabled:shadow-none disabled:active:scale-100"
+            >
+              {selectedCount}개 약 등록
+            </button>
+          </div>
         </div>
       </div>
     </div>

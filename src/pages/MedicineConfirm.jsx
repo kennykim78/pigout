@@ -5,6 +5,7 @@ import {
   analyzeQuickMedicineCompatibility,
 } from "../services/api";
 import { useMedicineStore } from "../store/medicineStore";
+import AppAlertModal from "../components/AppAlertModal";
 import {
   looksLikeHealthFood,
   resolveIsHealthFood,
@@ -28,6 +29,9 @@ const MedicineConfirm = () => {
   const [editName, setEditName] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  // 안내/오류 메시지 (원시 브라우저 alert 대체).
+  // { message, next? } — next 가 있으면 모달을 닫은 뒤 실행한다.
+  const [alertState, setAlertState] = useState(null);
 
   useEffect(() => {
     if (!analysisData) {
@@ -71,7 +75,7 @@ const MedicineConfirm = () => {
     // Only save the selected ones
     const toRegister = verifiedList.filter((_, idx) => selectedStates[idx]);
     if (toRegister.length === 0) {
-      alert("추가할 약을 선택해주세요.");
+      setAlertState({ message: "추가할 약을 선택해주세요." });
       return;
     }
 
@@ -103,19 +107,21 @@ const MedicineConfirm = () => {
 
     setIsAdding(false);
     if (successCount > 0) {
-      alert(`${successCount}개의 약이 추가되었습니다.`);
-      // We should probably refresh medicines here, but we will redirect to main check tab
-      // where it fetches anyway.
-      navigate("/medicine");
+      // 모달은 브라우저 alert 와 달리 흐름을 멈추지 않으므로, 이동은 모달을 닫은 뒤에 한다.
+      // (여기서 바로 navigate 하면 모달이 뜨자마자 언마운트돼 메시지를 못 본다)
+      setAlertState({
+        message: `${successCount}개의 약이 추가되었습니다.`,
+        next: () => navigate("/medicine"),
+      });
     } else {
-      alert("약 추가에 실패했습니다.");
+      setAlertState({ message: "약 추가에 실패했습니다." });
     }
   };
 
   const handleAnalyze = async () => {
     const toAnalyze = verifiedList.filter((_, idx) => selectedStates[idx]);
     if (toAnalyze.length === 0) {
-      alert("분석할 약을 선택해주세요.");
+      setAlertState({ message: "분석할 약을 선택해주세요." });
       return;
     }
 
@@ -330,6 +336,16 @@ const MedicineConfirm = () => {
           </button>
         )}
       </div>
+
+      <AppAlertModal
+        isOpen={!!alertState}
+        message={alertState?.message || ""}
+        onClose={() => {
+          const next = alertState?.next;
+          setAlertState(null);
+          next?.();
+        }}
+      />
     </div>
   );
 };

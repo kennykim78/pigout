@@ -8,7 +8,6 @@ import Main from "./pages/Main";
 import Medicine from "./pages/Medicine";
 import SharedLayout from "./layout/SharedLayout";
 import MainLayout from "./layout/MainLayout";
-import { useAuthStore } from "./store/authStore";
 
 // 지연 로딩 페이지
 const TermsPage = lazy(() => import("./pages/TermsPage"));
@@ -83,12 +82,6 @@ const BackButtonHandler = () => {
 };
 
 const App = () => {
-  const initializeAuth = useAuthStore((state) => state.initializeAuth);
-
-  useEffect(() => {
-    initializeAuth();
-  }, []);
-
   return (
     <Router>
       <BackButtonHandler />
