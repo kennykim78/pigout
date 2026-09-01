@@ -7,7 +7,7 @@ import axios from "axios";
 
 // 환경에 따라 API URL 동적 선택
 // - 로컬 개발 (localhost, 127.0.0.1, 192.168.0.4): 로컬 백엔드 사용
-// - 프로덕션: 자체 호스팅 백엔드 (checkyak.wemeet.co.kr) 사용
+// - 프로덕션: 자체 호스팅 백엔드 (medieat.wemeet.co.kr) 사용
 const getApiBaseUrl = () => {
   if (import.meta.env.VITE_API_URL) {
     return import.meta.env.VITE_API_URL;
@@ -27,7 +27,7 @@ const getApiBaseUrl = () => {
   }
 
   // 그 외 모든 환경은 자체 호스팅 백엔드 사용
-  return "https://checkyak.wemeet.co.kr/api";
+  return "https://medieat.wemeet.co.kr/api";
 };
 
 export const API_BASE_URL = getApiBaseUrl();

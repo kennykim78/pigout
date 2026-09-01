@@ -71,7 +71,7 @@ async function ensureInit() {
     await AdMob.initialize({
       requestConfiguration: {
         keywords: ["health", "medicine", "nutrition", "supplement"],
-        contentUrl: "https://checkyak.wemeet.co.kr",
+        contentUrl: "https://medieat.wemeet.co.kr",
       },
     });
     initialized = true;

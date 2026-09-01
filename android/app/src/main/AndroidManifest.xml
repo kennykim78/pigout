@@ -14,7 +14,7 @@
         <!-- Google Mobile Ads configuration -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-1584652684739090~3106856740" />
+            android:value="ca-app-pub-1584652684739090~8971019291" />
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"

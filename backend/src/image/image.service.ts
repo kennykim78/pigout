@@ -98,7 +98,7 @@ export class ImageService {
           redirects: 1, // 리다이렉트 자동 수행 (예: 소고기 -> 쇠고기)
         },
         headers: {
-          "User-Agent": "MediEat/1.0 (https://checkyak.wemeet.co.kr; kenny@wemeet.co.kr)"
+          "User-Agent": "MediEat/1.0 (https://medieat.wemeet.co.kr; kenny@wemeet.co.kr)"
         },
         timeout: 1500, // 빠른 분석을 위해 타임아웃 1.5초 유지
       });
