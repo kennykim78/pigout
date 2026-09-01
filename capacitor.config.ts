@@ -1,12 +1,12 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.checkyak.app.official",
-  appName: "체크약(CheckYak)",
+  appId: "kr.co.wemeet.medieat",
+  appName: "메디잇(MediEat)",
   webDir: "dist",
   server: {
     // 원격 URL 로드(`url`)를 제거했다. 이전에는 `https://pigout.vercel.app`을 띄워
-    // 번들된 dist/ 가 통째로 무시됐고, 심사자에게는 CheckYak 앱이 pigout 도메인을
+    // 번들된 dist/ 가 통째로 무시됐고, 심사자에게는 MediEat 앱이 pigout 도메인을
     // 여는 것으로 보였다(정지 사유와 같은 범주). 또한 심사 후 내용이 바뀔 수 있는
     // 웹뷰 래퍼로 분류될 여지가 있었다.
     // 이제 앱은 `https://localhost` 오리진으로 번들 자산을 직접 로드한다.

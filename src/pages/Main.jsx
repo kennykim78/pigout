@@ -21,7 +21,7 @@ import { useMedicineStore } from "../store/medicineStore";
 import { useAnalysisStore } from "../store/analysisStore";
 import { getUserProfile } from "../utils/deviceId";
 import { saveLocalFoodImage } from "../services/localFoodImages";
-import checkyakCamera from "../assets/images/checkyak_camera.svg";
+import medieatSymbol from "../assets/images/medieat_symbol_white.png";
 
 const Main = () => {
   const cameraInputRef = useRef(null);
@@ -578,14 +578,26 @@ const Main = () => {
             border-radius: 50%;
             background: conic-gradient(
                 from 0deg,
-                #ad1d7d,
-                #ff9800,
-                #3b82f6,
-                #ad1d7d
+                #FD8003,
+                #FF9800,
+                #ED9E5B,
+                #FD8003
             );
             filter: blur(10px);
-            opacity: 0.7;
+            opacity: 0.75;
             animation: spin-glow 4s linear infinite;
+        }
+        .animated-camera-circle {
+          width: 140px;
+          height: 140px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #FD8803 0%, #FA7503 100%);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+          box-shadow: 0 10px 25px rgba(253, 128, 3, 0.4);
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
       `}</style>
       {/* Header */}
@@ -652,23 +664,17 @@ const Main = () => {
                 </>
               ) : (
                 <div className="animated-camera-circle">
-                  {/* <div className="glass-light"></div> */}
-                  <span
-                    className="material-symbols-outlined text-secondary transition-colors"
-                    style={{
-                      fontSize: "60px",
-                      fontVariationSettings: "'FILL' 1",
-                      color: "#ffffff",
-                    }}
-                  >
-                    restaurant
-                  </span>
+                  <img
+                    src={medieatSymbol}
+                    alt="메디잇 음식 체크"
+                    className="w-[76px] h-[76px] object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.18)] transition-transform duration-300 group-hover:scale-110"
+                  />
                 </div>
               )}
             </button>
           </div>
 
-          <p className="mt-5 text-[16px] font-bold text-secondary text-center drop-shadow-sm">
+          <p className="mt-5 text-[16px] font-bold text-[#FD8003] text-center drop-shadow-sm">
             음식이나, 약을 촬영해주세요!
           </p>
 

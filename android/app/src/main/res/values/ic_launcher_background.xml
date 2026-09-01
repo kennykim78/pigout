@@ -1,11 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!--
-      adaptive icon 배경색. Play 스토어 고해상도 아이콘(chekyak_icon_512.png)의
-      배경 실측값과 동일해야 한다 — 다르면 "설치된 아이콘이 스토어 등록정보와
-      다름"으로 혼동을 야기하는 주장 정책 위반이 된다.
-      이전 값 #FFFFFF 는 전경(흰색 마크 + 투명 배경)과 겹쳐 흰 바탕에 흰 글자로
-      렌더링됐고, 이것이 실제 거부 사유였다.
-    -->
-    <color name="ic_launcher_background">#EF3024</color>
+    <color name="ic_launcher_background">#FD8003</color>
 </resources>

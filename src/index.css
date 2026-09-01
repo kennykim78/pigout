@@ -105,7 +105,7 @@ p, span, h1, h2, h3, h4, li {
   width: 150px;
   height: 150px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #FF3D00, #9C27B0);
+  background: linear-gradient(135deg, #FD8803 0%, #FA7503 50%, #FF512F 100%);
   background-size: 200% 200%;
   animation: gradient-move 4s ease-in-out infinite;
   position: relative;
@@ -113,7 +113,7 @@ p, span, h1, h2, h3, h4, li {
   align-items: center;
   justify-content: center;
   z-index: 10;
-  box-shadow: 0 8px 25px rgba(173, 29, 125, 0.5);
+  box-shadow: 0 8px 25px rgba(253, 128, 3, 0.45);
 }
 
 .glass-light {

@@ -1,4 +1,4 @@
-package com.checkyak.app.official;
+package kr.co.wemeet.medieat;
 
 import com.getcapacitor.BridgeActivity;
 

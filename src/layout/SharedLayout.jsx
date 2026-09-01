@@ -3,7 +3,7 @@ import { Outlet } from "react-router-dom";
 const SharedLayout = () => {
   // 현재 정식 배포 스토어는 Google Play 단일. iOS 앱은 미출시이므로 링크하지 않는다.
   const PLAY_STORE_URL =
-    "https://play.google.com/store/apps/details?id=com.checkyak.app.official";
+    "https://play.google.com/store/apps/details?id=kr.co.wemeet.medieat";
 
   const handleInstallApp = () => {
     window.open(PLAY_STORE_URL, "_blank", "noopener,noreferrer");
@@ -22,7 +22,7 @@ const SharedLayout = () => {
             check_circle
           </span>
           <span className="text-[14px] font-[800] text-white hidden min-[400px]:block">
-            체크약
+            메디잇
           </span>
         </div>
         <div className="flex-1 text-white flex flex-col">

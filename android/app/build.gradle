@@ -1,14 +1,22 @@
 apply plugin: 'com.android.application'
 
+// 릴리스 서명 자격증명은 android/keystore.properties 에서 읽는다 (git 추적 금지).
+// 평문 비밀번호를 이 파일에 두면 저장소 히스토리에 영구히 남는다.
+def keystorePropsFile = rootProject.file("keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
-    namespace = "com.checkyak.app.official"
+    namespace = "kr.co.wemeet.medieat"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.checkyak.app.official"
+        applicationId "kr.co.wemeet.medieat"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 8
-        versionName "1.0.7"
+        versionCode 1
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -18,10 +26,13 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file("checkyak-release-key.jks")
-            storePassword "checkyak123!"
-            keyAlias "checkyak-alias"
-            keyPassword "checkyak123!"
+            if (!keystorePropsFile.exists()) {
+                throw new GradleException("android/keystore.properties 가 없습니다. 릴리스 서명 자격증명을 복원하세요.")
+            }
+            storeFile file(keystoreProps["storeFile"])
+            storePassword keystoreProps["storePassword"]
+            keyAlias keystoreProps["keyAlias"]
+            keyPassword keystoreProps["keyPassword"]
         }
     }
     buildTypes {

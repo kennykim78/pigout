@@ -122,7 +122,7 @@ const SharedFoodResult = () => {
       <div className="flex flex-col items-center pt-8 pb-6 px-5 border-b border-gray-100 bg-gradient-to-b from-primary/5 to-transparent">
         <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.05)] mb-6">
           <span className="material-symbols-rounded text-xl text-secondary">check_circle</span>
-          <span className="text-[13px] font-bold text-primary">체크약(CheckYak) 분석결과</span>
+          <span className="text-[13px] font-bold text-primary">메디잇(MediEat) 분석결과</span>
         </div>
         <div className="w-[100px] h-[100px] rounded-full overflow-hidden bg-white shadow-sm border-2 border-white mb-4 flex items-center justify-center text-4xl">
           {displayImageSrc ? (

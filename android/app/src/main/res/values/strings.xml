@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">체크약(CheckYak)</string>
-    <string name="title_activity_main">체크약(CheckYak)</string>
-    <string name="package_name">com.checkyak.app.official</string>
-    <string name="custom_url_scheme">com.checkyak.app.official</string>
+    <string name="app_name">메디잇(MediEat)</string>
+    <string name="title_activity_main">메디잇(MediEat)</string>
+    <string name="package_name">kr.co.wemeet.medieat</string>
+    <string name="custom_url_scheme">kr.co.wemeet.medieat</string>
 </resources>

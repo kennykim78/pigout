@@ -53,7 +53,7 @@ export const shareAnalysisResult = async (
       // 네이티브 앱 환경: @capacitor/share + @capacitor/filesystem 캐시 파일 공유 패턴
       const base64DataUrl = await blobToBase64(blob);
       const base64Data = base64DataUrl.split(",")[1];
-      const fileName = `checkyak_share_${Date.now()}.png`;
+      const fileName = `medieat_share_${Date.now()}.png`;
 
       // 1. 임시 캐시 디렉토리에 파일 작성
       const fileResult = await Filesystem.writeFile({
@@ -64,8 +64,8 @@ export const shareAnalysisResult = async (
 
       // 2. 파일 공유 트리거
       await Share.share({
-        title: `[체크약] ${foodOrMedicineName} 분석 결과`,
-        text: `체크약에서 분석한 ${foodOrMedicineName} 결과입니다.`,
+        title: `[메디잇] ${foodOrMedicineName} 분석 결과`,
+        text: `메디잇에서 분석한 ${foodOrMedicineName} 결과입니다.`,
         url: fileResult.uri,
         dialogTitle: "결과 이미지 공유하기",
       });
@@ -93,7 +93,7 @@ export const shareAnalysisResult = async (
         navigator.canShare({ files: [file] })
       ) {
         await navigator.share({
-          title: `[체크약] ${foodOrMedicineName} 분석 결과`,
+          title: `[메디잇] ${foodOrMedicineName} 분석 결과`,
           files: [file],
         });
       } else {
@@ -133,7 +133,7 @@ export const saveAnalysisResult = async (
       // 네이티브 앱 환경: @capacitor/filesystem을 통해 기기 Documents 디렉토리에 저장
       const base64DataUrl = await blobToBase64(blob);
       const base64Data = base64DataUrl.split(",")[1];
-      const fileName = `checkyak_${foodOrMedicineName.replace(/\s+/g, "_")}_${Date.now()}.png`;
+      const fileName = `medieat_${foodOrMedicineName.replace(/\s+/g, "_")}_${Date.now()}.png`;
 
       await Filesystem.writeFile({
         path: fileName,
@@ -159,7 +159,7 @@ const saveAnalysisResultWeb = (blob, name) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `체크약_${name.replace(/\s+/g, "_")}_분석.png`;
+  a.download = `메디잇_${name.replace(/\s+/g, "_")}_분석.png`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

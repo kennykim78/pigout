@@ -82,3 +82,7 @@ food_analysis_debug.png
 # Release build artifacts (대용량 바이너리, 스토어 업로드용 로컬 파일)
 *.aab
 *.apk
+
+# 릴리스 서명 자격증명 (절대 커밋 금지)
+android/keystore.properties
+keystore.properties

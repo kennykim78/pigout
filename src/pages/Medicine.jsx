@@ -14,7 +14,7 @@ import { compressImage } from "../utils/imageUtils";
 import ImageSourceModal from "../components/ImageSourceModal";
 import AnalysisLoadingOverlay from "../components/AnalysisLoadingOverlay";
 import AppAlertModal from "../components/AppAlertModal";
-import checkyakCamera from "../assets/images/checkyak_camera.svg";
+import medieatSymbol from "../assets/images/medieat_symbol_white.png";
 import { Capacitor } from "@capacitor/core";
 import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 import { useAdMob } from "../hooks/useAdMob";
@@ -538,14 +538,26 @@ const Medicine = () => {
             border-radius: 50%;
             background: conic-gradient(
                 from 0deg,
-                #ad1d7d,
-                #ff9800,
-                #3b82f6,
-                #ad1d7d
+                #FD8003,
+                #FF9800,
+                #ED9E5B,
+                #FD8003
             );
             filter: blur(10px);
-            opacity: 0.7;
+            opacity: 0.75;
             animation: spin-glow 4s linear infinite;
+        }
+        .animated-camera-circle {
+          width: 140px;
+          height: 140px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #FD8803 0%, #FA7503 100%);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+          box-shadow: 0 10px 25px rgba(253, 128, 3, 0.4);
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
       `}</style>
 
@@ -611,13 +623,13 @@ const Medicine = () => {
                 </>
               ) : (
                 <div className="animated-camera-circle">
-                  {/* <div className="glass-light"></div> */}
                   <span
-                    className="material-symbols-outlined text-secondary transition-colors"
+                    className="material-symbols-outlined transition-transform duration-300 group-hover:scale-110"
                     style={{
-                      fontSize: "60px",
+                      fontSize: "66px",
                       fontVariationSettings: "'FILL' 1",
                       color: "#ffffff",
+                      filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.18))"
                     }}
                   >
                     pill
@@ -627,7 +639,7 @@ const Medicine = () => {
             </button>
           </div>
 
-          <p className="mt-5 text-[16px] font-bold text-secondary text-center drop-shadow-sm">
+          <p className="mt-5 text-[16px] font-bold text-[#FD8003] text-center drop-shadow-sm">
             약봉투, 약라벨, 처방전을 촬영해주세요!
           </p>
 

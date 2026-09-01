@@ -18,7 +18,7 @@ const SharedMedicineResult = () => {
         </h1>
         <p className="text-[15px] text-on-surface-variant leading-relaxed">
           이 결과는{" "}
-          <strong className="text-secondary font-bold">체크약</strong> 앱에서
+          <strong className="text-secondary font-bold">메디잇</strong> 앱에서
           분석된 내용입니다.
           <br />
           정확한 분석을 위해 앱을 다운로드하여 내 약을 등록해보세요.
@@ -35,7 +35,7 @@ const SharedMedicineResult = () => {
         </div>
 
         <p className="text-[13px] text-on-surface-variant/60 mt-4">
-          실제 결과를 보시려면 체크약 앱에서 확인해주세요.
+          실제 결과를 보시려면 메디잇 앱에서 확인해주세요.
         </p>
       </div>
     </div>

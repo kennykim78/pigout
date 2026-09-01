@@ -6,7 +6,7 @@
       }
     },
     "android": {
-      "package": "com.checkyak.app.official"
+      "package": "kr.co.wemeet.medieat"
     }
   }
 }

@@ -39,7 +39,7 @@ const AdminLayout = () => {
       {/* 좌측 사이드 네비 */}
       <aside className="hidden w-60 shrink-0 flex-col border-r border-outline-variant bg-surface-container-low md:flex">
         <div className="flex h-16 items-center px-6 text-lg font-bold text-secondary">
-          CheckYak 관리자
+          MediEat 관리자
         </div>
         <nav className="flex flex-1 flex-col gap-1 px-3 py-4">
           {NAV_ITEMS.map((item) => (

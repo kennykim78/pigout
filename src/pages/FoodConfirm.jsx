@@ -147,8 +147,8 @@ const FoodConfirm = () => {
                 </>
               )}
             </button>
-            <p className="text-center mt-4 text-on-surface-variant/60 text-xs font-medium uppercase tracking-widest">
-              Verified by HealthSense AI
+            <p className="text-center mt-4 text-on-surface-variant/60 text-xs font-medium">
+              AI가 생성한 참고용 정보입니다
             </p>
           </div>
         </div>
