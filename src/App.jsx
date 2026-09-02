@@ -26,20 +26,43 @@ const SharedMedicineResult = lazy(
   () => import("./pages/shared/SharedMedicineResult"),
 );
 
-// 어드민 (웹 전용 — 모바일 UI/네비에서 미링크)
-const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
-const RequireAdmin = lazy(() => import("./pages/admin/RequireAdmin"));
-const AdminLayout = lazy(() => import("./pages/admin/components/AdminLayout"));
-const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
-const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
-const AdminUserDetail = lazy(() => import("./pages/admin/AdminUserDetail"));
-const AdminAnalysis = lazy(() => import("./pages/admin/AdminAnalysis"));
-const AdminFoodRules = lazy(() => import("./pages/admin/AdminFoodRules"));
-const AdminCache = lazy(() => import("./pages/admin/AdminCache"));
-const AdminMetricsTokens = lazy(
-  () => import("./pages/admin/AdminMetricsTokens"),
-);
-const AdminMetricsAds = lazy(() => import("./pages/admin/AdminMetricsAds"));
+// 어드민 — 운영자용 웹 전용 화면. 앱(Android) 번들에서는 제외한다.
+// `npm run build:app` 이면 vite 가 __ADMIN_ENABLED__ 를 false 리터럴로 치환하고,
+// 아래 dynamic import 가 죽은 코드가 되어 Rollup 이 청크째 제거한다.
+// 이유는 scripts/build-app.mjs 주석 참고 (Play "앱 액세스 권한" + 건강정보 노출).
+const AdminLogin = __ADMIN_ENABLED__
+  ? lazy(() => import("./pages/admin/AdminLogin"))
+  : null;
+const RequireAdmin = __ADMIN_ENABLED__
+  ? lazy(() => import("./pages/admin/RequireAdmin"))
+  : null;
+const AdminLayout = __ADMIN_ENABLED__
+  ? lazy(() => import("./pages/admin/components/AdminLayout"))
+  : null;
+const AdminDashboard = __ADMIN_ENABLED__
+  ? lazy(() => import("./pages/admin/AdminDashboard"))
+  : null;
+const AdminUsers = __ADMIN_ENABLED__
+  ? lazy(() => import("./pages/admin/AdminUsers"))
+  : null;
+const AdminUserDetail = __ADMIN_ENABLED__
+  ? lazy(() => import("./pages/admin/AdminUserDetail"))
+  : null;
+const AdminAnalysis = __ADMIN_ENABLED__
+  ? lazy(() => import("./pages/admin/AdminAnalysis"))
+  : null;
+const AdminFoodRules = __ADMIN_ENABLED__
+  ? lazy(() => import("./pages/admin/AdminFoodRules"))
+  : null;
+const AdminCache = __ADMIN_ENABLED__
+  ? lazy(() => import("./pages/admin/AdminCache"))
+  : null;
+const AdminMetricsTokens = __ADMIN_ENABLED__
+  ? lazy(() => import("./pages/admin/AdminMetricsTokens"))
+  : null;
+const AdminMetricsAds = __ADMIN_ENABLED__
+  ? lazy(() => import("./pages/admin/AdminMetricsAds"))
+  : null;
 
 // 지연 로딩 레이아웃
 const SharedLayoutLazy = lazy(() => import("./layout/SharedLayout"));
@@ -202,40 +225,44 @@ const App = () => {
           />
         </Route>
 
-        {/* 어드민 (웹 전용, 모바일 미링크) */}
-        <Route
-          path="/admin/login"
-          element={
-            <Suspense fallback={<LoadingFallback />}>
-              <AdminLogin />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/admin"
-          element={
-            <Suspense fallback={<LoadingFallback />}>
-              <RequireAdmin />
-            </Suspense>
-          }
-        >
+        {/* 어드민 — 웹 빌드에만 등록된다. 앱 빌드에서는 라우트 자체가 사라진다. */}
+        {__ADMIN_ENABLED__ && (
           <Route
+            path="/admin/login"
             element={
               <Suspense fallback={<LoadingFallback />}>
-                <AdminLayout />
+                <AdminLogin />
+              </Suspense>
+            }
+          />
+        )}
+        {__ADMIN_ENABLED__ && (
+          <Route
+            path="/admin"
+            element={
+              <Suspense fallback={<LoadingFallback />}>
+                <RequireAdmin />
               </Suspense>
             }
           >
-            <Route index element={<AdminDashboard />} />
-            <Route path="users" element={<AdminUsers />} />
-            <Route path="users/:id" element={<AdminUserDetail />} />
-            <Route path="analysis" element={<AdminAnalysis />} />
-            <Route path="food-rules" element={<AdminFoodRules />} />
-            <Route path="cache" element={<AdminCache />} />
-            <Route path="metrics/tokens" element={<AdminMetricsTokens />} />
-            <Route path="metrics/ads" element={<AdminMetricsAds />} />
+            <Route
+              element={
+                <Suspense fallback={<LoadingFallback />}>
+                  <AdminLayout />
+                </Suspense>
+              }
+            >
+              <Route index element={<AdminDashboard />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="users/:id" element={<AdminUserDetail />} />
+              <Route path="analysis" element={<AdminAnalysis />} />
+              <Route path="food-rules" element={<AdminFoodRules />} />
+              <Route path="cache" element={<AdminCache />} />
+              <Route path="metrics/tokens" element={<AdminMetricsTokens />} />
+              <Route path="metrics/ads" element={<AdminMetricsAds />} />
+            </Route>
           </Route>
-        </Route>
+        )}
 
         {/* 약관 */}
         <Route

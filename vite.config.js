@@ -2,8 +2,16 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 // https://vite.dev/config/
+// 관리자 콘솔 포함 여부. `npm run build:app`(BUILD_TARGET=app) 일 때만 제외한다.
+// 아래 define 으로 App.jsx 의 __ADMIN_ENABLED__ 가 리터럴로 치환되고,
+// false 가 되면 admin dynamic import 가 죽은 코드가 되어 청크째 사라진다.
+const ADMIN_ENABLED = process.env.BUILD_TARGET !== "app";
+
 export default defineConfig(({ command }) => ({
   plugins: [react()],
+  define: {
+    __ADMIN_ENABLED__: JSON.stringify(ADMIN_ENABLED),
+  },
   css: {
     devSourcemap: true,
   },

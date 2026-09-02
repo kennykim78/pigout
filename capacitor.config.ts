@@ -12,12 +12,17 @@ const config: CapacitorConfig = {
     // 이제 앱은 `https://localhost` 오리진으로 번들 자산을 직접 로드한다.
     // → 백엔드 CORS 허용 목록에 `https://localhost` 가 반드시 있어야 한다
     //   (backend/src/main.ts 참고).
+    //
+    // cleartext(평문 HTTP) 는 제거했다. 앱은 https://localhost 오리진으로 번들
+    // 자산을 로드하고 API 도 전부 HTTPS 이므로 쓰이지 않는데, 켜두면 병합된
+    // 매니페스트에 usesCleartextTraffic="true" 가 남아 Play 사전 출시 보고서에서
+    // "안전하지 않은 네트워크 통신" 경고로 잡힌다.
     androidScheme: "https",
     hostname: "localhost",
-    cleartext: true
   },
   android: {
-    allowMixedContent: true,
+    // allowMixedContent 도 같은 이유로 제거. HTTPS 페이지가 HTTP 하위 리소스를
+    // 불러올 일이 없다.
     webContentsDebuggingEnabled: false,
   },
 };
