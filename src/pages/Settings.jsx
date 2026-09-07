@@ -182,6 +182,10 @@ const Settings = () => {
                   label="개인정보처리방침"
                   onClick={() => navigate("/privacy")}
                 />
+                <MenuItem
+                  label="정보 출처 및 고지"
+                  onClick={() => navigate("/sources")}
+                />
               </div>
             </section>
 

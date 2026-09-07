@@ -11,6 +11,7 @@ import MainLayout from "./layout/MainLayout";
 
 // 지연 로딩 페이지
 const TermsPage = lazy(() => import("./pages/TermsPage"));
+const SourcesPage = lazy(() => import("./pages/SourcesPage"));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
 const MedicineAdd = lazy(() => import("./pages/MedicineAdd"));
 const MedicineAnalysis = lazy(() => import("./pages/MedicineAnalysis"));
@@ -278,6 +279,14 @@ const App = () => {
           element={
             <Suspense fallback={<LoadingFallback />}>
               <PrivacyPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/sources"
+          element={
+            <Suspense fallback={<LoadingFallback />}>
+              <SourcesPage />
             </Suspense>
           }
         />

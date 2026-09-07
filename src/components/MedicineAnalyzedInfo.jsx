@@ -221,9 +221,10 @@ const MedicineAnalyzedInfo = ({ medicines = [] }) => {
       {/* 설명 */}
       <div className="bg-surface-container rounded-xl p-3 text-[12px] text-on-surface-variant leading-relaxed">
         <p>
-          <strong>ℹ️ 정보 출처:</strong> 공개데이터(식약처 e약은요)와 AI
-          분석을 통합하여 생성된 정보입니다. 정확한 처방은 담당 의사와
-          약사에게 상담하세요.
+          <strong>ℹ️ 정보 출처:</strong> 식품의약품안전처가 개방한 공공데이터
+          (의약품안전나라 e약은요, https://nedrug.mfds.go.kr)를 참고해 AI가
+          생성한 정보입니다. 본 앱은 정부 기관을 대표하지 않으며 정부와 제휴·
+          인증 관계가 없습니다. 복약에 관한 결정은 담당 의사·약사와 상의하세요.
         </p>
       </div>
     </div>

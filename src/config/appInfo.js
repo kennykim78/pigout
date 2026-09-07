@@ -6,4 +6,4 @@
  * 릴리스 버전을 올릴 때 두 곳을 함께 수정할 것.
  */
 export const APP_NAME = "메디잇(MediEat)";
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.0.1";
