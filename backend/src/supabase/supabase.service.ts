@@ -6,6 +6,12 @@ import { setUsageSink } from "../ai/utils/ai-usage-logger";
 
 @Injectable()
 export class SupabaseService {
+  /**
+   * 기기ID로 사용자를 찾지 못했을 때 서비스 계층이 사용하는 센티널 UUID.
+   * users 테이블에는 실제로 존재하지 않으므로 FK 대상 컬럼에 기록해서는 안 된다.
+   */
+  static readonly ANONYMOUS_USER_ID = "00000000-0000-0000-0000-000000000000";
+
   private supabase: SupabaseClient;
   private medicineDetailCacheAvailable = true;
 
@@ -128,7 +134,16 @@ export class SupabaseService {
     if (data.diseases !== undefined) dbData.diseases = data.diseases;
     if (data.analysisMode !== undefined)
       dbData.analysis_mode = data.analysisMode;
-    if (data.userId !== undefined) dbData.user_id = data.userId;
+    // 🛠️ [FK 위반 방지] 기기ID로 사용자를 찾지 못한 호출부가 센티널 UUID
+    // "00000000-...-000000000000" 을 그대로 넘기면 food_analysis_user_id_fkey 위반(23503)으로
+    // 저장이 통째로 실패한다. user_id 컬럼은 NULL 허용이므로 익명 저장으로 강등한다.
+    if (
+      data.userId !== undefined &&
+      data.userId !== null &&
+      data.userId !== SupabaseService.ANONYMOUS_USER_ID
+    ) {
+      dbData.user_id = data.userId;
+    }
     if (data.detailedAnalysis !== undefined)
       dbData.detailed_analysis = data.detailedAnalysis;
 

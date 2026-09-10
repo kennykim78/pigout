@@ -35,6 +35,41 @@ export class FoodQuickAnalysisService {
     return this.geminiClient;
   }
 
+  /**
+   * 분석 결과 히스토리 저장 (실패해도 분석 결과는 반드시 반환).
+   * saveFoodAnalysis는 Supabase 오류(예: user_id FK 위반)를 HttpException으로 던지므로,
+   * 그대로 두면 이미 계산이 끝난 분석 결과가 500으로 통째로 사라진다.
+   * 저장 실패는 경고 로그만 남기고 로컬 임시 레코드로 대체한다.
+   */
+  private async persistAnalysisRow(payload: {
+    foodName: string;
+    imageUrl?: string;
+    score?: number;
+    analysis?: string;
+    diseases?: string[];
+    userId?: string;
+    analysisMode?: string;
+  }): Promise<any> {
+    try {
+      const rows = await this.supabaseService.saveFoodAnalysis(payload);
+      if (rows && rows.length > 0) return rows[0];
+      console.warn("[QuickAnalysis] 히스토리 저장 결과가 비어 있음 (계속 진행)");
+    } catch (error: any) {
+      console.warn(
+        "[QuickAnalysis] 히스토리 저장 실패 (분석 결과는 그대로 반환):",
+        error?.message || error,
+      );
+    }
+    return {
+      id: `local-${Date.now()}`,
+      food_name: payload.foodName,
+      image_url: payload.imageUrl ?? null,
+      score: payload.score ?? null,
+      analysis: payload.analysis ?? null,
+      created_at: new Date().toISOString(),
+    };
+  }
+
   // 경량 텍스트 분석: 공공데이터 없이 순수 AI 지식만으로 빠른 분석
   async simpleAnalyzeFoodByText(
     foodName: string,
@@ -131,14 +166,16 @@ export class FoodQuickAnalysisService {
             ? `${foodRule.summary}\n⚠️ 주의: ${warnings.join(" / ")}`
             : foodRule.summary;
 
-        const result = await this.supabaseService.saveFoodAnalysis({
-          foodName: normalizedFoodName,
-          score: finalScore,
-          analysis,
-          diseases,
-          userId,
-          analysisMode: "quick",
-        });
+        const result = [
+          await this.persistAnalysisRow({
+            foodName: normalizedFoodName,
+            score: finalScore,
+            analysis,
+            diseases,
+            userId,
+            analysisMode: "quick",
+          }),
+        ];
 
         // 서버에 이미지를 저장/재활용하지 않음.
         // 프런트엔드가 대표 이미지 리졸버(GET /food/representative-image)로 온디맨드 표시.
@@ -360,13 +397,18 @@ export class FoodQuickAnalysisService {
           `[Cache] ✅ 캐시 히트! 기존 분석 결과 사용 (히트 횟수: ${cachedResult.hit_count})`,
         );
 
-        const result = await this.supabaseService.saveFoodAnalysis({
-          foodName: cachedResult.food_name,
-          score: cachedResult.score,
-          analysis: cachedResult.analysis,
-          diseases,
-          userId,
-        });
+        const result = [
+          await this.persistAnalysisRow({
+            foodName: cachedResult.food_name,
+            score: cachedResult.score,
+            analysis: cachedResult.analysis,
+            diseases,
+            userId,
+            // 🛠️ 퀵 분석 결과를 "full"로 라벨링하던 버그 수정
+            // (미지정 시 DB 기본값이 'full' → Result2 히스토리 조회가 오인)
+            analysisMode: "quick",
+          }),
+        ];
 
         const compressedDetails = compressAnalysisForResult01(
           cachedResult.detailed_analysis,
@@ -474,14 +516,17 @@ export class FoodQuickAnalysisService {
       });
 
       // DB 저장 (위키피디아 이미지 포함)
-      const result = await this.supabaseService.saveFoodAnalysis({
-        foodName: normalizedFoodName,
-        imageUrl,
-        score,
-        analysis,
-        diseases,
-        userId,
-      });
+      const result = [
+        await this.persistAnalysisRow({
+          foodName: normalizedFoodName,
+          imageUrl,
+          score,
+          analysis,
+          diseases,
+          userId,
+          analysisMode: "quick",
+        }),
+      ];
 
       this.foodCacheService
         .populateFoodCache(normalizedFoodName)
@@ -605,12 +650,18 @@ export class FoodQuickAnalysisService {
         `[simpleAnalyze] 복용 약물: ${medicineNames.length}개, 강화정보: ${enhancedMedicineInfo.length}개`,
       );
 
+      // 🛠️ [캐시 키 충돌 수정] 4번째 인자(analysisMode)를 생략하면 기본값이 "full"이라
+      // Result2 상세 스트리밍이 조회하는 full 캐시 키와 완전히 동일한 키가 만들어졌다.
+      // 그 결과 quick(경량) 페이로드가 full 엔트리를 upsert로 덮어써서, 상세 분석이
+      // pros/cons/nutrition 없는 quick 페이로드를 그대로 재생하며 빈 화면이 됐다.
+      // 텍스트 퀵 분석과 동일하게 "quick" 네임스페이스를 명시한다.
       const cacheKey = this.supabaseService.generateCacheKey(
         actualFoodName,
         diseases,
         medicineNames,
+        "quick",
       );
-      console.log(`[Cache] 캐시 키: ${cacheKey.substring(0, 16)}...`);
+      console.log(`[Cache] 캐시 키 (quick): ${cacheKey.substring(0, 16)}...`);
 
       const cachedResult =
         await this.supabaseService.getCachedAnalysis(cacheKey);
@@ -619,14 +670,17 @@ export class FoodQuickAnalysisService {
           `[Cache] ✅ 캐시 히트! 기존 분석 결과 사용 (히트 횟수: ${cachedResult.hit_count})`,
         );
 
-        const result = await this.supabaseService.saveFoodAnalysis({
-          foodName: cachedResult.food_name,
-          imageUrl,
-          score: cachedResult.score,
-          analysis: cachedResult.analysis,
-          diseases,
-          userId,
-        });
+        const result = [
+          await this.persistAnalysisRow({
+            foodName: cachedResult.food_name,
+            imageUrl,
+            score: cachedResult.score,
+            analysis: cachedResult.analysis,
+            diseases,
+            userId,
+            analysisMode: "quick",
+          }),
+        ];
 
         const responseData = {
           id: result[0].id,
@@ -714,14 +768,17 @@ export class FoodQuickAnalysisService {
         analysisMode: "quick-ai",
       });
 
-      const result = await this.supabaseService.saveFoodAnalysis({
-        foodName: actualFoodName,
-        imageUrl,
-        score,
-        analysis,
-        diseases,
-        userId,
-      });
+      const result = [
+        await this.persistAnalysisRow({
+          foodName: actualFoodName,
+          imageUrl,
+          score,
+          analysis,
+          diseases,
+          userId,
+          analysisMode: "quick",
+        }),
+      ];
 
       this.foodCacheService
         .populateFoodCache(actualFoodName)

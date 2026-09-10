@@ -240,6 +240,58 @@ export class FoodService {
   }
 
   /**
+   * 저장된 상세분석 페이로드 파싱 (문자열/객체 모두 허용, 실패 시 null)
+   */
+  private parseStoredAnalysis(raw: any): any | null {
+    if (!raw) return null;
+    if (typeof raw === "object") return raw;
+    if (typeof raw === "string") {
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * 🛠️ [빈 결과 방어] 캐시/히스토리 페이로드가 실제로 화면에 그릴 내용을 갖고 있는지 검사.
+   *
+   * 배경: 퀵(quick) 분석의 경량 페이로드({briefSummary, dataSources, mode})가
+   * 캐시 키 충돌로 full 엔트리 자리에 저장되면서, 상세 스트리밍이 그것을 그대로
+   * 재생해 "장단점 0개 + 0 kcal + 에러 없음" 화면이 발생했다.
+   * 장단점이 하나라도 있거나, nutrition에 0이 아닌 수치가 하나라도 있어야 사용 가능으로 본다.
+   */
+  private hasUsableAnalysisPayload(payload: any): boolean {
+    if (!payload || typeof payload !== "object") return false;
+
+    const asArray = (v: any): any[] => {
+      if (Array.isArray(v)) return v.filter((x) => x !== null && x !== "");
+      if (typeof v === "string" && v.trim()) return [v];
+      return [];
+    };
+
+    const prosCount = asArray(payload.pros || payload.goodPoints).length;
+    const consCount = asArray(payload.cons || payload.badPoints).length;
+    if (prosCount > 0 || consCount > 0) return true;
+
+    const nutrition = payload.nutrition;
+    if (nutrition && typeof nutrition === "object") {
+      const hasNonZero = Object.entries(nutrition).some(([key, value]) => {
+        if (key === "servingSize" || key === "dataSource") return false;
+        const num =
+          typeof value === "number" ? value : parseFloat(String(value));
+        return Number.isFinite(num) && num !== 0;
+      });
+      if (hasNonZero) return true;
+    }
+
+    return false;
+  }
+
+  /**
    * 음식 대표 이미지 URL 해석 (서버 스토리지 미사용, 다이렉트 URL 반환)
    * 해석 순서 (첫 히트 즉시 반환):
    *   1) food_rules.image_url
@@ -1215,6 +1267,20 @@ export class FoodService {
           }
         }
 
+        // 🛠️ [빈 결과 방어] 내용이 비어 있거나 영양수치가 전부 0인 히스토리는
+        // 조기 반환하지 않고 정상 분석 경로로 통과시킨다.
+        // (퀵 분석이 analysis_mode="full"로 잘못 라벨링된 행을 재생하던 문제 방지)
+        if (
+          parsedDetailedAnalysis &&
+          parsedDetailedAnalysis.nutrition &&
+          !this.hasUsableAnalysisPayload(parsedDetailedAnalysis)
+        ) {
+          console.warn(
+            `[Stream] ⚠️ 히스토리 페이로드가 비어 있어 무시하고 재분석합니다. (음식: ${normalizedFoodName}, id: ${targetHistory?.id})`,
+          );
+          parsedDetailedAnalysis = null;
+        }
+
         if (parsedDetailedAnalysis && parsedDetailedAnalysis.nutrition) {
           console.log(
             `[Stream] 🙋 사용자 히스토리 적중! 즉시 결과를 반환합니다. (음식: ${normalizedFoodName})`,
@@ -1312,8 +1378,32 @@ export class FoodService {
       // - 동일 cache_key(generateCacheKey(..., "full")) 사용 → analysis_mode="full" 엔트리를 유일하게 식별
       // - TTL은 expires_at(저장 시 now+180일) 기준으로 필터 → 저장 TTL과 정확히 일치
       // - 반환 행 컬럼(detailed_analysis, analysis)은 saveCachedAnalysis 저장 컬럼과 동일
-      const fullCachedData =
+      const fullCachedDataRaw =
         await this.supabaseService.getCachedAnalysis(fullCacheKey);
+
+      // 🛠️ [캐시 오염 방어] getCachedAnalysis는 cache_key만으로 조회하므로,
+      // 다른 모드(quick 등)의 경량 페이로드가 같은 키로 들어와 있으면 그대로 재생돼
+      // "장단점 0개 + 0 kcal + 에러 없음" 화면이 된다.
+      // (1) analysis_mode가 full이 아닌 엔트리, (2) 내용이 비어 있는 엔트리는
+      // 캐시 미스로 간주하고 실제 분석 경로로 진행한다.
+      const cachedDetailed = this.parseStoredAnalysis(
+        fullCachedDataRaw?.detailed_analysis,
+      );
+      const cachedModeOk =
+        !fullCachedDataRaw?.analysis_mode ||
+        fullCachedDataRaw.analysis_mode === "full";
+      const fullCachedData =
+        fullCachedDataRaw &&
+        cachedModeOk &&
+        this.hasUsableAnalysisPayload(cachedDetailed)
+          ? fullCachedDataRaw
+          : null;
+
+      if (fullCachedDataRaw && !fullCachedData) {
+        console.warn(
+          `[Stream] ⚠️ 사용 불가 캐시 엔트리 무시 후 재분석 (키: ${fullCacheKey.substring(0, 8)}..., mode: ${fullCachedDataRaw.analysis_mode})`,
+        );
+      }
 
       if (fullCachedData) {
         console.log(
@@ -1327,7 +1417,8 @@ export class FoodService {
           medicineCount: medicineNames.length,
           aiTokensSaved: 2000,
         });
-        const detailedAnalysis = fullCachedData.detailed_analysis;
+        // 문자열로 저장된 레거시 엔트리도 안전하게 사용하도록 파싱본을 쓴다.
+        const detailedAnalysis = cachedDetailed;
 
         // 즉시 완료 단계로 건너뛰기
         sendEvent("stage", {

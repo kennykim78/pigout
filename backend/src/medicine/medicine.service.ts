@@ -12,6 +12,53 @@ import { NaverSearchClient } from "../ai/utils/naver-search.client";
 export class MedicineService {
   private readonly naverSearchClient: NaverSearchClient;
   private legacyCacheCleanupDone = false;
+  /**
+   * medicine_analysis_cache.analysis_type 컬럼 사용 가능 여부.
+   * 마이그레이션(20260423_add_analysis_type_to_medicine_analysis_cache.sql)이
+   * 미적용된 환경에서는 42703이 나므로, 한 번 감지하면 해당 컬럼 없이 동작한다.
+   * (캐시 조회/저장이 조용히 전부 실패해 Gemini 재호출이 반복되는 것을 막는다)
+   */
+  private analysisTypeColumnAvailable = true;
+
+  /** 42703(undefined_column) + analysis_type 인지 판별 */
+  private isMissingAnalysisTypeColumn(error: any): boolean {
+    if (!error) return false;
+    const code = String(error.code || "");
+    const message = String(error.message || error).toLowerCase();
+    return code === "42703" && message.includes("analysis_type");
+  }
+
+  /** analysis_type 컬럼이 없는 스키마에서도 저장되도록 payload를 정리한다 */
+  private async insertMedicineAnalysisCache(
+    client: any,
+    row: Record<string, any>,
+  ): Promise<void> {
+    const payload = { ...row };
+    if (!this.analysisTypeColumnAvailable) delete payload.analysis_type;
+
+    const { error } = await client
+      .from("medicine_analysis_cache")
+      .insert(payload);
+
+    if (!error) return;
+
+    if (this.isMissingAnalysisTypeColumn(error) && payload.analysis_type) {
+      console.warn(
+        "[약물 분석 캐시] analysis_type 컬럼 없음 → 해당 컬럼 없이 재시도 (마이그레이션 필요)",
+      );
+      this.analysisTypeColumnAvailable = false;
+      const { analysis_type: _dropped, ...withoutType } = payload;
+      const retry = await client
+        .from("medicine_analysis_cache")
+        .insert(withoutType);
+      if (retry.error) {
+        console.warn("[약물 분석 캐시] 저장 실패:", retry.error.message);
+      }
+      return;
+    }
+
+    console.warn("[약물 분석 캐시] 저장 실패:", error.message);
+  }
 
   constructor(
     private readonly supabaseService: SupabaseService,
@@ -1870,7 +1917,7 @@ JSON 형식으로만 응답:
 
     // 🆕 캐시 저장 (비동기, 실패해도 결과 반환에 영향 없음)
     try {
-      await client.from("medicine_analysis_cache").insert({
+      await this.insertMedicineAnalysisCache(client, {
         cache_key: cacheKey,
         user_id: userId,
         medicine_ids: medicines
@@ -1951,7 +1998,7 @@ JSON 형식으로만 응답:
       resultPayload: any,
     ) => {
       try {
-        await client.from("medicine_analysis_cache").insert({
+        await this.insertMedicineAnalysisCache(client, {
           cache_key: cacheKey,
           user_id: userId,
           medicine_ids: (currentMedicines || [])
@@ -1983,18 +2030,41 @@ JSON 형식으로만 응답:
       cleanNames,
     );
 
-    const { data: quickCachedData } = await client
-      .from("medicine_analysis_cache")
-      .select("analysis_result")
-      .eq("cache_key", cacheKey)
-      .eq("analysis_type", "quick")
-      .gte(
-        "created_at",
-        new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-      )
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    // analysis_type 컬럼이 없는 스키마(마이그레이션 미적용)에서는 해당 필터를 생략한다.
+    // cache_key 자체가 quick 전용 키(buildQuickCompatibilityCacheKey)라 식별성은 유지된다.
+    const buildQuickCacheQuery = (withType: boolean) => {
+      let q = client
+        .from("medicine_analysis_cache")
+        .select("analysis_result")
+        .eq("cache_key", cacheKey);
+      if (withType) q = q.eq("analysis_type", "quick");
+      return q
+        .gte(
+          "created_at",
+          new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+        )
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+    };
+
+    let quickCacheResult = await buildQuickCacheQuery(
+      this.analysisTypeColumnAvailable,
+    );
+    if (this.isMissingAnalysisTypeColumn(quickCacheResult.error)) {
+      console.warn(
+        "[약물 퀵 호환성 캐시] analysis_type 컬럼 없음 → 필터 없이 재조회 (마이그레이션 필요)",
+      );
+      this.analysisTypeColumnAvailable = false;
+      quickCacheResult = await buildQuickCacheQuery(false);
+    }
+    if (quickCacheResult.error) {
+      console.warn(
+        "[약물 퀵 호환성 캐시] 조회 실패 (무시):",
+        quickCacheResult.error.message,
+      );
+    }
+    const quickCachedData = quickCacheResult.data;
 
     if (quickCachedData?.analysis_result) {
       return {
@@ -2782,7 +2852,7 @@ JSON 형식으로만 응답:
 
         // 전체 분석 결과 캐시 저장
         try {
-          await client.from("medicine_analysis_cache").insert({
+          await this.insertMedicineAnalysisCache(client, {
             cache_key: cacheKey,
             user_id: userId,
             medicine_ids: medicines
