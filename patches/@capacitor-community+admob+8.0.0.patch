@@ -1,0 +1,121 @@
+diff --git a/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java b/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java
+index c629139..0835303 100644
+--- a/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java
++++ b/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java
+@@ -103,24 +103,6 @@ public class BannerExecutor extends Executor {
+                     break;
+             }
+ 
+-            // set Safe Area only for Android 15+
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+-                View rootView = activitySupplier.get().getWindow().getDecorView();
+-                rootView.setOnApplyWindowInsetsListener((v, insets) -> {
+-                    int bottomInset = insets.getSystemWindowInsetBottom();
+-                    int topInset = insets.getSystemWindowInsetTop();
+-
+-                    if ("TOP_CENTER".equals(adOptions.position)) {
+-                        mAdViewLayoutParams.setMargins(0, topInset, 0, 0);
+-                    } else {
+-                        mAdViewLayoutParams.setMargins(0, 0, 0, bottomInset);
+-                    }
+-
+-                    mAdViewLayout.setLayoutParams(mAdViewLayoutParams);
+-                    return insets;
+-                });
+-            }
+-
+             mAdViewLayout.setLayoutParams(mAdViewLayoutParams);
+ 
+             int densityMargin = (int) (adOptions.margin * density);
+@@ -128,18 +110,78 @@ public class BannerExecutor extends Executor {
+             // Center Banner Ads
+             int adWidth = (int) (adOptions.adSize.getSize().getWidth() * density);
+ 
++            // Base margins: the caller supplied margin plus the side margins needed to
++            // centre the banner horizontally. They are kept in a final array so that the
++            // window-inset listener below can RE-APPLY them instead of overwriting them
++            // with 0 - that overwrite is what pinned BOTTOM_CENTER banners to the left
++            // edge (and clipped them on the right) on Android 15+.
++            final int[] baseMargins = new int[] { 0, densityMargin, 0, densityMargin };
++
+             if (adWidth <= 0 || adOptions.adSize.toString().equals("ADAPTIVE_BANNER")) {
+                 int margin = 0;
+                 if (fullscreen) {
+                     margin = (realWidthPixels - defaultWidthPixels) / 2;
+                 }
+-                mAdViewLayoutParams.setMargins(margin, densityMargin, margin, densityMargin);
++                baseMargins[0] = margin;
++                baseMargins[2] = margin;
+             } else {
+                 int sideMargin = ((int) defaultWidthPixels - adWidth) / 2;
+                 if (fullscreen) {
+                     sideMargin = (realWidthPixels - adWidth) / 2;
+                 }
+-                mAdViewLayoutParams.setMargins(sideMargin, densityMargin, sideMargin, densityMargin);
++                baseMargins[0] = sideMargin;
++                baseMargins[2] = sideMargin;
++            }
++
++            mAdViewLayoutParams.setMargins(baseMargins[0], baseMargins[1], baseMargins[2], baseMargins[3]);
++
++            // set Safe Area only for Android 15+
++            //
++            // Upstream registers this listener on the window DecorView. That is wrong twice:
++            //   1. setOnApplyWindowInsetsListener on the DecorView REPLACES the DecorView's
++            //      own inset handling, and the listener returns the insets without calling
++            //      v.onApplyWindowInsets(...). Nothing below the DecorView - the Capacitor
++            //      WebView included - is dispatched window insets any more once a banner has
++            //      been shown, so any inset handling the host app installed silently dies.
++            //   2. The DecorView always reports the FULL system bar inset. If the container
++            //      the banner is added to has already been inset by the host app, the offset
++            //      is counted twice and the banner floats a navigation-bar height too high.
++            // Listening on the banner container itself fixes both: the insets that reach this
++            // view are exactly the ones its ancestors did not already consume, and the rest of
++            // the hierarchy keeps receiving insets normally.
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
++                mAdViewLayout.setOnApplyWindowInsetsListener((v, insets) -> {
++                    // systemBars() only. The deprecated getSystemWindowInset*() helpers fold
++                    // in the IME, which made the banner jump above an open keyboard.
++                    final android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
++
++                    final int topMargin;
++                    final int bottomMargin;
++                    if ("TOP_CENTER".equals(adOptions.position)) {
++                        topMargin = baseMargins[1] + bars.top;
++                        bottomMargin = baseMargins[3];
++                    } else if ("CENTER".equals(adOptions.position)) {
++                        topMargin = baseMargins[1];
++                        bottomMargin = baseMargins[3];
++                    } else {
++                        topMargin = baseMargins[1];
++                        bottomMargin = baseMargins[3] + bars.bottom;
++                    }
++
++                    // Only touch the layout params when something actually changed, so the
++                    // implicit requestLayout() cannot ping-pong with the inset dispatch.
++                    if (
++                        mAdViewLayoutParams.topMargin != topMargin ||
++                        mAdViewLayoutParams.bottomMargin != bottomMargin ||
++                        mAdViewLayoutParams.leftMargin != baseMargins[0] ||
++                        mAdViewLayoutParams.rightMargin != baseMargins[2]
++                    ) {
++                        mAdViewLayoutParams.setMargins(baseMargins[0], topMargin, baseMargins[2], bottomMargin);
++                        v.setLayoutParams(mAdViewLayoutParams);
++                    }
++
++                    return insets;
++                });
+             }
+ 
+             createNewAdView(adOptions);
+@@ -298,6 +340,10 @@ public class BannerExecutor extends Executor {
+ 
+                 // Add AdViewLayout top of the WebView
+                 mViewGroup.addView(mAdViewLayout);
++                // The inset listener installed in showBanner() only runs once the view is
++                // attached; ask for a dispatch now so the banner is positioned immediately
++                // instead of on the next configuration change.
++                mAdViewLayout.requestApplyInsets();
+             });
+     }
+ }
