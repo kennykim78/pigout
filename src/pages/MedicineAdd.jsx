@@ -624,6 +624,20 @@ const MedicineAdd = () => {
         >
           내 복용약 분석하기
         </button>
+        {/* 온보딩(질병 선택 → 약 등록)으로 진입하면 이 화면이 마지막 단계라
+            메인으로 빠져나갈 경로가 없었다. 분석을 건너뛰고 홈으로 갈 수단 제공. */}
+        <button
+          onClick={() => navigate("/main")}
+          className="mt-3 w-full h-[52px] rounded-[16px] border-2 border-surface-variant bg-white text-[18px] font-bold text-on-surface-variant flex items-center justify-center gap-2 transition-all active:scale-[0.98] hover:bg-surface-container"
+        >
+          <span
+            className="material-symbols-outlined text-[22px]"
+            style={{ fontVariationSettings: "'FILL' 1" }}
+          >
+            home
+          </span>
+          홈으로
+        </button>
       </div>
       <ImageSourceModal
         isOpen={showImageSourceModal}

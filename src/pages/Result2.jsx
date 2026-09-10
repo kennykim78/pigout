@@ -327,6 +327,23 @@ const Result2 = () => {
               return merged;
             });
           }
+          // 서버가 success:true 로 응답해도 내용이 비어 있을 수 있다(오염된 캐시
+          // 엔트리를 그대로 재생하는 경로가 있었다). 그때 빈 화면을 보여주는 대신
+          // 기존 에러 카드 + '다시 시도' 로 유도한다.
+          const d = data?.data?.detailedAnalysis || data?.data || {};
+          const hasContent =
+            (Array.isArray(d.pros) && d.pros.length > 0) ||
+            (Array.isArray(d.cons) && d.cons.length > 0) ||
+            Object.entries(d.nutrition || {}).some(
+              ([k, v]) =>
+                k !== "servingSize" &&
+                k !== "dataSource" &&
+                Number.isFinite(parseFloat(v)) &&
+                parseFloat(v) !== 0,
+            );
+          if (!hasContent) {
+            setStreamError("분석 결과를 불러오지 못했어요. 다시 시도해 주세요.");
+          }
           setStreamProgress(100);
           setIsStreaming(false);
         },
@@ -508,8 +525,8 @@ const Result2 = () => {
   return (
     <div className="bg-surface-container-low text-on-surface min-h-screen pb-20 font-body">
       {/* Header */}
-      <header className="bg-surface/80 backdrop-blur-md sticky top-0 z-50 flex justify-between items-center w-full px-6 py-4 gap-3">
-        <div className="flex items-center gap-2 min-w-[96px]">
+      <header className="bg-surface/80 backdrop-blur-md sticky top-0 z-50 grid grid-cols-[auto_1fr_auto] items-center w-full px-4 py-4 gap-2">
+        <div className="flex items-center gap-1">
           <button
             onClick={handleBack}
             className="hover:bg-surface-container transition-colors p-2 rounded-full active:scale-95 duration-150 ease-in-out"
@@ -527,10 +544,10 @@ const Result2 = () => {
             </span>
           </button>
         </div>
-        <h1 className="text-xl font-bold text-on-surface font-headline tracking-tight">
+        <h1 className="text-lg font-bold text-on-surface font-headline tracking-tight text-center whitespace-nowrap">
           상세 분석 결과
         </h1>
-        <div className="flex justify-end min-w-[96px]">
+        <div className="flex justify-end w-10">
           {unlocked && (
             <button
               onClick={handleShare}

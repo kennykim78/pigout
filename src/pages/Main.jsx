@@ -674,8 +674,13 @@ const Main = () => {
             </button>
           </div>
 
-          <p className="mt-5 text-[16px] font-bold text-[#FD8003] text-center drop-shadow-sm">
-            음식이나, 약을 촬영해주세요!
+          <p className="mt-5 text-center drop-shadow-sm">
+            <span className="block text-[14px] font-bold text-on-surface-variant">
+              위의 버튼을 클릭해서
+            </span>
+            <span className="block text-[16px] font-bold text-[#FD8003]">
+              음식이나, 약을 촬영해주세요!
+            </span>
           </p>
 
           <p className="mt-8 text-[13px] text-on-surface-variant font-medium bg-surface-container-low/50 px-5 py-2.5 rounded-full border border-surface-container">
@@ -715,11 +720,11 @@ const Main = () => {
                 mic
               </span>
             </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-[16px] text-[#2c201f] leading-tight">
-                음성으로
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-[16px] text-[#2c201f] leading-tight whitespace-nowrap">
+                음성
               </span>
-              <span className="text-[12px] text-[#8e8281] mt-0.5 font-medium">
+              <span className="text-[12px] text-[#8e8281] mt-0.5 font-medium whitespace-nowrap">
                 말로 입력
               </span>
             </div>
@@ -738,11 +743,11 @@ const Main = () => {
                 keyboard
               </span>
             </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-[16px] text-[#2c201f] leading-tight">
-                직접 입력
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-[16px] text-[#2c201f] leading-tight whitespace-nowrap">
+                텍스트
               </span>
-              <span className="text-[12px] text-[#8e8281] mt-0.5 font-medium">
+              <span className="text-[12px] text-[#8e8281] mt-0.5 font-medium whitespace-nowrap">
                 이름 검색
               </span>
             </div>
