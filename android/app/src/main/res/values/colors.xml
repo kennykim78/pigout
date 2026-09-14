@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      내비게이션 바 밴드에 깔리는 색. Tailwind `surface` 토큰(#fcf9f8)과 같은 값이며,
+      둘은 항상 함께 바꿔야 한다 (tailwind.config.js 의 surface).
+      실제로는 시스템 내비게이션 바 스크림이 그 위에 덮이므로 거의 보이지 않지만,
+      windowBackground 가 비쳐 다른 색이 번쩍이는 것을 막는다.
+    -->
+    <color name="system_bar_surface">#FCF9F8</color>
+</resources>
