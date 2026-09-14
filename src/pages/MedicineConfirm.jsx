@@ -109,9 +109,13 @@ const MedicineConfirm = () => {
     if (successCount > 0) {
       // 모달은 브라우저 alert 와 달리 흐름을 멈추지 않으므로, 이동은 모달을 닫은 뒤에 한다.
       // (여기서 바로 navigate 하면 모달이 뜨자마자 언마운트돼 메시지를 못 본다)
+      // 약 체크 탭(/medicine)이 아니라 약 검색·등록(/medicine/add)으로 돌아간다.
+      // 탭으로 빠져나가면 한 번에 한 묶음만 등록하고 흐름이 끊겨서, 약을 여러 개
+      // 등록하려면 매번 처음부터 다시 들어와야 했다. 등록 화면은 현재 복용약 목록도
+      // 함께 보여주므로 방금 추가한 약을 확인하면서 이어서 더 추가할 수 있다.
       setAlertState({
         message: `${successCount}개의 약이 추가되었습니다.`,
-        next: () => navigate("/medicine"),
+        next: () => navigate("/medicine/add"),
       });
     } else {
       setAlertState({ message: "약 추가에 실패했습니다." });

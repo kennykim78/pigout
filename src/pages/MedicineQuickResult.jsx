@@ -284,7 +284,9 @@ const MedicineQuickResult = () => {
     setIsAdding(false);
     if (successCount > 0) {
       setShowRegisterModal(false);
-      navigate("/medicine");
+      // 약 체크 탭이 아니라 약 검색·등록으로 복귀 — 이어서 다른 약을 더 등록할 수 있게.
+      // (MedicineConfirm 의 추가 경로와 동일한 이유)
+      navigate("/medicine/add");
     }
   };
 
