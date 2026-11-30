@@ -57,7 +57,7 @@ export class FoodQuickAnalysisService {
     } catch (error: any) {
       console.warn(
         "[QuickAnalysis] 히스토리 저장 실패 (분석 결과는 그대로 반환):",
-        error?.message || error,
+        error?.message,
       );
     }
     return {

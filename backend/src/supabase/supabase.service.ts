@@ -1404,7 +1404,7 @@ export class SupabaseService {
       const expiresAt = new Date(data.expires_at);
       if (expiresAt < new Date()) {
         console.log(
-          `[MedicineDetailCache] 캐시 만료됨: ${itemSeq} / ${entpName}`,
+          `[MedicineDetailCache] 캐시 만료됨`,
         );
         return null;
       }
@@ -1426,7 +1426,7 @@ export class SupabaseService {
       }
 
       console.log(
-        `[MedicineDetailCache] ✅ 캐시 히트: ${itemSeq} (${
+        `[MedicineDetailCache] ✅ 캐시 히트 (${
           data.hit_count + 1
         }회)`,
       );
@@ -1488,7 +1488,7 @@ export class SupabaseService {
         console.warn(`[MedicineDetailCache] 저장 실패:`, error.message);
       } else {
         console.log(
-          `[MedicineDetailCache] 저장 완료: ${itemSeq} / ${entpName} (출처: ${source})`,
+          `[MedicineDetailCache] 저장 완료 (출처: ${source})`,
         );
       }
     } catch (error) {
