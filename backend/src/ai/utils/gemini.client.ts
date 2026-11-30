@@ -3656,10 +3656,6 @@ ${interactions.substring(0, 500)}
             reason: "복용 중인 약물이 없어 특별한 제한이 없습니다.",
           },
         };
-        console.log(
-          `[AI 개인화] 약물 없음, 음식/질병 기반 권장량 계산:`,
-          baseResult.portion,
-        );
         return baseResult;
       }
 

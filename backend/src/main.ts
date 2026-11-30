@@ -7,7 +7,9 @@ for (const event of ["uncaughtException", "unhandledRejection"] as const) {
   process.on(event, (reason: any) => {
     console.error(
       `[FATAL] ${event}:`,
-      reason?.stack || reason?.message || `non-Error (${typeof reason})`,
+      typeof reason?.stack === "string"
+        ? reason.stack
+        : `non-Error (${typeof reason})`,
     );
     process.exit(1);
   });

@@ -115,7 +115,7 @@ export class FoodQuickAnalysisService {
               };
             }
           } catch (err) {
-            console.warn(`[강화정보] 약 파싱 실패:`, err.message);
+            console.warn(`[강화정보] 약 파싱 실패`);
           }
           return null;
         })
@@ -626,7 +626,7 @@ export class FoodQuickAnalysisService {
               };
             }
           } catch (err) {
-            console.warn(`[강화정보] 약 파싱 실패:`, err.message);
+            console.warn(`[강화정보] 약 파싱 실패`);
           }
           return null;
         })

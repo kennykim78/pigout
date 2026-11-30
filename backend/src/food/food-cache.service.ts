@@ -40,7 +40,7 @@ export class FoodCacheService {
       try {
         data.detailed_analysis = JSON.parse(data.detailed_analysis);
       } catch (e) {
-        console.warn("detailedAnalysis 파싱 실패:", e.message);
+        console.warn("detailedAnalysis 파싱 실패");
       }
     }
 

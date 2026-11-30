@@ -1050,7 +1050,7 @@ export class FoodService {
       try {
         data.detailed_analysis = JSON.parse(data.detailed_analysis);
       } catch (e) {
-        console.warn("detailedAnalysis 파싱 실패:", e.message);
+        console.warn("detailedAnalysis 파싱 실패");
       }
     }
 
@@ -1962,10 +1962,7 @@ export class FoodService {
             };
           }
         } catch (parseError) {
-          console.warn(
-            `[약물 정보] 약 qr_code_data 파싱 실패:`,
-            parseError.message,
-          );
+          console.warn(`[약물 정보] 약 qr_code_data 파싱 실패`);
         }
 
         // 데이터 소스 판단

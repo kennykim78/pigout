@@ -1512,10 +1512,7 @@ JSON 형식으로만 응답:
       try {
         qrData = record.qr_code_data ? JSON.parse(record.qr_code_data) : {};
       } catch (err: any) {
-        console.warn(
-          `[getMyMedicines] qr_code_data 파싱 실패:`,
-          err.message,
-        );
+        console.warn(`[getMyMedicines] qr_code_data 파싱 실패`);
       }
 
       // AI 보완 정보
@@ -1669,10 +1666,7 @@ JSON 형식으로만 응답:
           ? JSON.parse(existingRecord.qr_code_data)
           : {};
       } catch (err) {
-        console.warn(
-          `[updateMedicineRecord] qr_code_data 파싱 실패:`,
-          (err as Error).message,
-        );
+        console.warn(`[updateMedicineRecord] qr_code_data 파싱 실패`);
       }
 
       // aiScheduleInfo 업데이트
@@ -1764,7 +1758,6 @@ JSON 형식으로만 응답:
     );
     const ageGroup = this.getAgeGroup(userProfile?.age);
 
-    console.log(`[약물 분석 캐시] 캐시 키: ${cacheKey}`);
 
     try {
       const { data: cachedAnalysis } = await client
