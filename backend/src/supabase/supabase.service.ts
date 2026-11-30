@@ -1601,7 +1601,6 @@ export class SupabaseService {
         return [];
       }
 
-      console.log(`[질병 강화 정보] 조회 시작: ${diseaseNames.join(", ")}`);
 
       // 1. DB에서 조회
       const { data, error } = await this.supabase
@@ -1626,9 +1625,6 @@ export class SupabaseService {
 
       // 2. DB에 없는 질병이 있고 geminiClient가 제공된 경우 자동 생성
       if (missingNames.length > 0 && geminiClient) {
-        console.log(
-          `[질병 강화 정보] AI 생성 시작: ${missingNames.join(", ")}`,
-        );
 
         const newDiseases = [];
         for (const diseaseName of missingNames) {
@@ -1664,16 +1660,15 @@ export class SupabaseService {
 
             if (saveError) {
               console.error(
-                `[질병 강화 정보] ${diseaseName} 저장 실패:`,
+                `[질병 강화 정보] 저장 실패:`,
                 saveError.message,
               );
             } else if (savedData && savedData.length > 0) {
-              console.log(`[질병 강화 정보] ${diseaseName} 생성 및 저장 완료`);
               newDiseases.push(savedData[0]);
             }
           } catch (genError) {
             console.error(
-              `[질병 강화 정보] ${diseaseName} 생성 실패:`,
+              `[질병 강화 정보] 생성 실패:`,
               genError.message,
             );
           }
@@ -1692,7 +1687,7 @@ export class SupabaseService {
         console.warn(
           `[질병 강화 정보] 미등록 질병 ${
             missingNames.length
-          }개 (AI 생성 불가): ${missingNames.join(", ")}`,
+          }개 (AI 생성 불가)`,
         );
       }
 
@@ -1740,10 +1735,6 @@ export class SupabaseService {
       }
 
       // 2. 다른 글로벌 캐시는 삭제하지 않도록 변경 (과도한 무효화 방어)
-      console.log(
-        `[CacheInvalidation] 사용자 ${userId} 캐시 정리 완료 (안전 모드):`,
-        `medicine_analysis=${result.medicineAnalysis}건 삭제됨.`,
-      );
 
       return result;
     } catch (error) {
@@ -1778,9 +1769,6 @@ export class SupabaseService {
       }
 
       const count = deleted?.length || 0;
-      console.log(
-        `[CacheInvalidation] 약물 섹션 캐시 ${count}건 무효화 (약물: ${medicineNames.join(", ")})`,
-      );
       return count;
     } catch (error) {
       console.warn("[CacheInvalidation] 섹션 캐시 무효화 실패:", error.message);
@@ -1811,9 +1799,6 @@ export class SupabaseService {
       }
 
       const count = deleted?.length || 0;
-      console.log(
-        `[CacheInvalidation] 사용자 ${userId}의 약물 관련 음식 캐시 ${count}건 무효화`,
-      );
       return count;
     } catch (error) {
       console.warn("[CacheInvalidation] 음식 캐시 무효화 실패:", error.message);
@@ -2137,7 +2122,7 @@ export class SupabaseService {
         // (device-based users without Supabase Auth account) — skip save gracefully
         if (error.code === "23503") {
           console.warn(
-            `[MedicineAnalysis] user_id가 auth.users에 없어 이력 저장 건너뜀 (userId: ${data.userId})`,
+            `[MedicineAnalysis] user_id가 auth.users에 없어 이력 저장 건너뜀`,
           );
           return null;
         }

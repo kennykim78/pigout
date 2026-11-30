@@ -1341,9 +1341,6 @@ JSON 형식으로만 응답:
     const isAIGenerated = medicineData._isAIGenerated === true;
     const source = medicineData._source || null;
 
-    console.log(
-      `🔄 [백그라운드 분석 시작] ID: ${recordId}, Name: ${itemName} - 상세 조회 및 AI 분석`,
-    );
 
     // 1. 상세 정보 조회 (API)
     let detailedData = { ...medicineData };
@@ -1497,12 +1494,8 @@ JSON 형식으로만 응답:
 
     if (error) {
       console.error(
-        `⚠️ [백그라운드] DB 업데이트 실패 (ID: ${recordId}):`,
+        `⚠️ [백그라운드] DB 업데이트 실패:`,
         error,
-      );
-    } else {
-      console.log(
-        `✨ [백그라운드] 분석 완료 및 DB 업데이트 성공 (ID: ${recordId})`,
       );
     }
 
@@ -1554,7 +1547,7 @@ JSON 형식으로만 응답:
         qrData = record.qr_code_data ? JSON.parse(record.qr_code_data) : {};
       } catch (err: any) {
         console.warn(
-          `[getMyMedicines] qr_code_data 파싱 실패 (ID: ${record.id}):`,
+          `[getMyMedicines] qr_code_data 파싱 실패:`,
           err.message,
         );
       }
@@ -1639,32 +1632,6 @@ JSON 형식으로만 응답:
         _hasDetailedInfo: !!(efcyQesitm || seQesitm || intrcQesitm),
         _hasComponents: !!(qrData.components && qrData.components.length > 0),
       };
-
-      // 첫 번째 약품의 상세 정보 로그
-      if (index === 0) {
-        console.log(`[getMyMedicines] 첫 번째 약품 (${result.itemName}):`, {
-          "DB efcy_qesitm": record.efcy_qesitm
-            ? `있음(${record.efcy_qesitm.length}자)`
-            : "null",
-          "DB use_method_qesitm": record.use_method_qesitm
-            ? `있음(${record.use_method_qesitm.length}자)`
-            : "null",
-          "DB atpn_warn_qesitm": record.atpn_warn_qesitm
-            ? `있음(${record.atpn_warn_qesitm.length}자)`
-            : "null",
-          "최종 efcyQesitm": result.efcyQesitm
-            ? `있음(${result.efcyQesitm.length}자)`
-            : "null",
-          "최종 useMethodQesitm": result.useMethodQesitm
-            ? `있음(${result.useMethodQesitm.length}자)`
-            : "null",
-          "최종 atpnWarnQesitm": result.atpnWarnQesitm
-            ? `있음(${result.atpnWarnQesitm.length}자)`
-            : "null",
-          "🆕 mainIngredient": result.mainIngredient || "null",
-          "🆕 components 개수": result.components?.length || 0,
-        });
-      }
 
       return result;
     });
@@ -1774,11 +1741,6 @@ JSON 형식으로만 응답:
 
     if (error) throw error;
 
-    console.log(
-      `✅ [약 복용 시간 업데이트] ID: ${recordId}, 시간대: ${updates.timeSlots?.join(
-        ", ",
-      )}`,
-    );
     return data;
   }
 
@@ -1826,13 +1788,6 @@ JSON 형식으로만 응답:
     }
 
     console.log(`\n[약물 상관관계 분석] 복용 중인 약물: ${medicines.length}개`);
-    if (userProfile && userProfile.age && userProfile.gender) {
-      console.log(
-        `[약물 상관관계 분석] 환자 정보: ${userProfile.age}세, ${
-          userProfile.gender === "male" ? "남성" : "여성"
-        }`,
-      );
-    }
 
     // 🆕 1.5단계: 캐시 확인 (약품명 기반 글로벌 키)
     const medicineNamesForCache = medicines.map((m) => m?.name).filter(Boolean);
@@ -2336,9 +2291,6 @@ JSON 형식으로만 응답:
       requestedExistingMedicineNames.length > 0 ||
       requestedNewMedicineNames.length > 0;
 
-    console.log(
-      `[약물 상관관계 스트리밍 분석] 사용자 ${userId} 분석 시작 (${isAdHoc ? "분리 분석" : "등록 약물"})`,
-    );
 
     // 시작 이벤트
     sendEvent("start", {

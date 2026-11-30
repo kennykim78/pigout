@@ -382,33 +382,6 @@ export class AiService {
             foodName,
           );
         drugInteractions.push(interaction);
-
-        console.log(`\n[${medicine.name || medicine.medicine_name}]`);
-        console.log(`  - 위험도: ${interaction.riskLevel}`);
-        console.log(
-          `  - 상호작용 여부: ${interaction.hasInteraction ? "있음" : "없음"}`,
-        );
-
-        if (
-          interaction.detectedPatterns &&
-          Object.keys(interaction.detectedPatterns).length > 0
-        ) {
-          console.log(`  - 감지된 패턴:`);
-          for (const [category, keywords] of Object.entries(
-            interaction.detectedPatterns,
-          )) {
-            console.log(
-              `    • ${category}: ${(keywords as string[]).join(", ")}`,
-            );
-          }
-        }
-
-        if (interaction.specificFoodInteraction?.hasMatch) {
-          console.log(`  - 특정 음식 상호작용: ${foodName}과 관련 키워드 발견`);
-        }
-
-        if (interaction.warnings?.length > 0)
-          console.log(`  - 경고사항 ${interaction.warnings.length}개`);
       }
       console.log("--- 상호작용 분석 완료 ---\n");
 

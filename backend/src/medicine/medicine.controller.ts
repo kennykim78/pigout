@@ -103,9 +103,6 @@ export class MedicineController {
     @Body() medicineData: any,
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
-    console.log(
-      `[Medicine] addMedicine - deviceId: ${deviceId}, userId: ${userId}`,
-    );
     return this.medicineService.addMedicineFromSearch(userId, medicineData);
   }
 
@@ -119,9 +116,6 @@ export class MedicineController {
     @Query("active") active?: string,
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
-    console.log(
-      `[Medicine] getMyMedicines - deviceId: ${deviceId}, userId: ${userId}`,
-    );
     const activeOnly = active !== "false";
     return this.medicineService.getMyMedicines(userId, activeOnly);
   }
@@ -180,9 +174,6 @@ export class MedicineController {
     },
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
-    console.log(
-      `[Medicine] analyzeAllMedicines - deviceId: ${deviceId}, userId: ${userId}`,
-    );
 
     const userProfile =
       analyzeDto.age ||
@@ -239,9 +230,6 @@ export class MedicineController {
       Array.isArray(body.newMedicineNames) && body.newMedicineNames.length > 0
         ? body.newMedicineNames
         : undefined;
-    console.log(
-      `[Medicine Stream] 스트리밍 분석 시작 - deviceId: ${deviceId}, userId: ${userId}, override: ${overrideMedicineNames?.length ?? 0}개, existing: ${existingMedicineNames?.length ?? 0}개, new: ${newMedicineNames?.length ?? 0}개`,
-    );
 
     // SSE 헤더 설정
     res.setHeader("Content-Type", "text/event-stream");
@@ -291,9 +279,6 @@ export class MedicineController {
     @Body() updates: any,
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
-    console.log(
-      `[Medicine] updateMedicine - deviceId: ${deviceId}, userId: ${userId}`,
-    );
     return this.medicineService.updateMedicineRecord(userId, id, updates);
   }
 
@@ -307,9 +292,6 @@ export class MedicineController {
     @Param("id") id: string,
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
-    console.log(
-      `[Medicine] deleteMedicine - deviceId: ${deviceId}, userId: ${userId}`,
-    );
     return this.medicineService.deleteMedicineRecord(userId, id);
   }
   /**
@@ -336,9 +318,6 @@ export class MedicineController {
     const medicineNames = Array.isArray(body?.medicineNames)
       ? body.medicineNames
       : [];
-    console.log(
-      `[Medicine] saveAnalysisHistory - userId: ${userId}, medicines: ${medicineNames.join(", ")}`,
-    );
     return this.medicineService.saveAnalysisHistory(userId, {
       ...body,
       medicineNames,
@@ -356,7 +335,6 @@ export class MedicineController {
     @Query("offset") offset: string = "0",
   ) {
     const userId = await this.getUserIdFromDeviceId(deviceId);
-    console.log(`[Medicine] getAnalysisHistory - userId: ${userId}`);
     const parsedLimit = parseInt(limit, 10);
     const parsedOffset = parseInt(offset, 10);
     return this.medicineService.getAnalysisHistory(

@@ -3404,7 +3404,6 @@ ${interactions.substring(0, 500)}
   }> {
     this.activeFeature = "disease.enhanced_info";
     try {
-      console.log(`[AI 질병 정보 강화] 시작: ${diseaseName}`);
 
       const prompt = `당신은 질병 관리 및 영양학 전문가입니다.
 다음 질병에 대한 식이 관리 정보를 생성하세요.
@@ -3456,9 +3455,6 @@ ${interactions.substring(0, 500)}
 
       const result = this.extractJsonObject(rawText);
 
-      console.log(
-        `[AI 질병 정보 강화] 성공: ${diseaseName} - 카테고리: ${result.category}`,
-      );
 
       return {
         category: result.category || "기타질환",
@@ -4122,7 +4118,7 @@ ${interactions.substring(0, 500)}
       };
     } catch (e) {
       console.warn(
-        `[FMIC-AI] ${foodName} × ${medicineName} 분석 실패:`,
+        `[FMIC-AI] 분석 실패:`,
         (e as Error).message,
       );
       return {

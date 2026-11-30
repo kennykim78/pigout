@@ -419,7 +419,6 @@ export class FoodService {
 
       // AI 분석 로직 - 질병 정보 포함
       console.log("음식명:", actualFoodName);
-      console.log("질병 정보:", diseases);
 
       // AI 분석 전 공공데이터 조회
       console.log("=== 공공데이터 조회 시작 ===");
@@ -602,16 +601,6 @@ export class FoodService {
       // 텍스트만으로 분석 - 질병 정보 포함
       console.log("=== 음식 분석 시작 ===");
       console.log("음식명:", foodName);
-      console.log("질병 정보:", diseases);
-      console.log("기기 ID:", deviceId);
-      if (userProfile && userProfile.age && userProfile.gender) {
-        console.log(
-          "환자 정보:",
-          `${userProfile.age}세, ${
-            userProfile.gender === "male" ? "남성" : "여성"
-          }`,
-        );
-      }
 
       // 기기 ID로 사용자 ID 조회 (없으면 기본값 사용)
       let userId = "00000000-0000-0000-0000-000000000000";
@@ -620,13 +609,11 @@ export class FoodService {
           await this.usersService.getUserIdByDeviceId(deviceId);
         if (foundUserId) {
           userId = foundUserId;
-          console.log("사용자 ID:", userId);
         } else {
           // 기기 등록되지 않은 경우 자동 등록
           const newUser =
             await this.usersService.findOrCreateByDeviceId(deviceId);
           userId = newUser.id;
-          console.log("새 사용자 자동 등록:", userId);
         }
       }
 
@@ -747,7 +734,7 @@ export class FoodService {
             };
           } catch (error) {
             console.warn(
-              `[e약은요] ${medicine.name} 조회 실패, AI가 대체 분석:`,
+              `[e약은요] 약 조회 실패, AI가 대체 분석:`,
               error.message,
             );
             return {
@@ -1119,7 +1106,6 @@ export class FoodService {
     try {
       console.log("=== 스트리밍 분석 시작 ===");
       console.log("음식명:", foodName);
-      console.log("질병 정보:", diseases);
 
       // 0단계: 시작 알림 (5단계로 축소)
       sendEvent("start", {
@@ -1147,7 +1133,6 @@ export class FoodService {
 
       // ⚡ TIER1: stage1 직렬 DB 왕복 병렬화 (1) getFoodRule은 userId 비의존이므로
       // getUserIdByDeviceId와 함께 동시에 발사. 데이터·순서 의미 보존.
-      console.log("[Stream] Device ID:", deviceId);
       const [foodRule, foundUserId] = await Promise.all([
         this.supabaseService.getFoodRule(normalizedFoodName),
         deviceId
@@ -1157,7 +1142,6 @@ export class FoodService {
 
       let userId = "00000000-0000-0000-0000-000000000000";
       if (deviceId) {
-        console.log("[Stream] User ID:", foundUserId);
         if (foundUserId) {
           userId = foundUserId;
         }
@@ -1169,12 +1153,6 @@ export class FoodService {
       // 동시에 발사. 프로필은 userProfile 미전달 시에만 조회하는 기존 분기 유지.
       const needProfileLookup =
         !userProfile && userId !== "00000000-0000-0000-0000-000000000000";
-      console.log("[Stream] 약물 조회 시작 - User ID:", userId);
-      if (needProfileLookup) {
-        console.log("[Stream] 프로필 조회 시작 - User ID:", userId);
-      } else if (userProfile) {
-        console.log("[Stream] 프로필 정보 (파라미터):", userProfile);
-      }
       const [medicines, profileQueryResult] = await Promise.all([
         this.supabaseService.getUserMedicines(userId),
         needProfileLookup
@@ -1192,18 +1170,11 @@ export class FoodService {
         const profile = profileQueryResult?.data;
         if (profile) {
           profileInfo = { age: profile.age, gender: profile.gender };
-          console.log("[Stream] 프로필 조회 완료:", profileInfo);
         }
       }
 
       const medicineError = null; // 호환성 유지
       console.log("[Stream] 조회된 약물:", medicines?.length || 0, "개");
-      if (medicines && medicines.length > 0) {
-        console.log(
-          "[Stream] 약물 목록:",
-          medicines.map((m) => m.name),
-        );
-      }
 
       const medicineNames = medicines?.map((m) => m.name) || [];
 
@@ -1554,7 +1525,7 @@ export class FoodService {
               };
             }
           } catch (parseError) {
-            console.warn(`[약물 정보] ${medicine.name} 파싱 실패`);
+            console.warn(`[약물 정보] 약 파싱 실패`);
           }
 
           return {
@@ -2022,7 +1993,7 @@ export class FoodService {
           }
         } catch (parseError) {
           console.warn(
-            `[약물 정보] ${medicine.name} qr_code_data 파싱 실패:`,
+            `[약물 정보] 약 qr_code_data 파싱 실패:`,
             parseError.message,
           );
         }

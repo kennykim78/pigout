@@ -47,7 +47,6 @@ export class UsersService {
         .update({ last_active_at: new Date().toISOString() })
         .eq("id", existingUser.id);
 
-      console.log(`[Users] 기존 사용자 반환: ${existingUser.id}`);
       return existingUser;
     }
 
@@ -68,7 +67,6 @@ export class UsersService {
       throw createError;
     }
 
-    console.log(`[Users] 새 사용자 생성: ${newUser.id}`);
     return newUser;
   }
 
@@ -141,10 +139,6 @@ export class UsersService {
       updateData.gender = updates.gender;
     }
 
-    console.log(
-      `[Users] updateProfile: userId=${userId}, updates=`,
-      updateData
-    );
 
     const { data, error } = await client
       .from("users")

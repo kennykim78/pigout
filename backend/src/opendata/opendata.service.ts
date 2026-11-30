@@ -270,7 +270,6 @@ export class OpenDataService {
     try {
       const url = `${this.BASE_URLS.diseaseInfo}/getDiseaseInfo`;
       
-      console.log(`질병정보 조회: ${diseaseName}`);
       console.log(`API URL: ${url}`);
       
       const response = await axios.get(url, {

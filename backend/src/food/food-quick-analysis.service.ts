@@ -85,15 +85,6 @@ export class FoodQuickAnalysisService {
 
       console.log("=== 순수 AI 빠른 분석 시작 ===");
       console.log("음식명:", foodName);
-      console.log("질병 정보:", diseases);
-      if (userProfile && userProfile.age && userProfile.gender) {
-        console.log(
-          "환자 정보:",
-          `${userProfile.age}세, ${
-            userProfile.gender === "male" ? "남성" : "여성"
-          }`,
-        );
-      }
 
       let userId = "00000000-0000-0000-0000-000000000000";
       if (deviceId) {
@@ -125,7 +116,7 @@ export class FoodQuickAnalysisService {
               };
             }
           } catch (err) {
-            console.warn(`[강화정보] ${m.name} 파싱 실패:`, err.message);
+            console.warn(`[강화정보] 약 파싱 실패:`, err.message);
           }
           return null;
         })
@@ -609,7 +600,6 @@ export class FoodQuickAnalysisService {
       }
 
       console.log("[simpleAnalyze] 음식명:", actualFoodName);
-      console.log("[simpleAnalyze] 질병:", diseases);
 
       let userId = "00000000-0000-0000-0000-000000000000";
       if (deviceId) {
@@ -640,7 +630,7 @@ export class FoodQuickAnalysisService {
               };
             }
           } catch (err) {
-            console.warn(`[강화정보] ${m.name} 파싱 실패:`, err.message);
+            console.warn(`[강화정보] 약 파싱 실패:`, err.message);
           }
           return null;
         })

@@ -69,13 +69,6 @@ async function bootstrap() {
     console.log(`✅ Server successfully started`);
     console.log(`🚀 Application is running on: http://localhost:${port}`);
     console.log(`📡 API endpoints: http://localhost:${port}/api`);
-
-    // Heartbeat to verify process remains alive and port presumably open
-    setInterval(() => {
-      process.stdout.write(
-        `[HEARTBEAT] ${new Date().toISOString()} PID=${process.pid}\n`,
-      );
-    }, 5000);
   } catch (error) {
     console.error("❌ Failed to start server:", error);
     throw error;
