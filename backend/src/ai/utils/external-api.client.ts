@@ -1776,10 +1776,6 @@ export class ExternalApiClient {
     const nationNm =
       importedFoodItem.NATION_NM || importedFoodItem.nationNm || "";
 
-    console.log(
-      `[수입식품-변환] 제품: ${productName}, 업체: ${companyName}, 국가: ${nationNm}`
-    );
-
     return {
       itemName: productName.trim(),
       entpName: companyName.trim(),
@@ -1930,15 +1926,6 @@ export class ExternalApiClient {
 
     // 원료명 정보 (추가)
     const rawMaterial = itemData.RAWMTRL_NM || "";
-
-    // API 응답의 모든 필드를 로깅
-    console.log(`[변환] 상세 정보:`, {
-      제품명: productName,
-      업체명: companyName,
-      신고번호: reportNo,
-      기능성: mainFunction.substring(0, 100),
-      원료명: rawMaterial.substring(0, 100),
-    });
 
     return {
       itemName: productName.trim(),
