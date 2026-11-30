@@ -50,8 +50,6 @@ export class OpenDataService {
     try {
       const url = `${this.BASE_URLS.foodNutrition}/getFoodNtrCpntDbInq02`;
       
-      console.log(`식품영양성분DB 조회: ${foodName}`);
-      console.log(`API URL: ${url}`);
       
       const response = await axios.get(url, {
         params: {
@@ -116,8 +114,6 @@ export class OpenDataService {
     try {
       const url = `${this.BASE_URLS.healthFunctionalFood}/getIndivFuncFoodList`;
       
-      console.log(`건강기능식품 조회: ${productName}`);
-      console.log(`API URL: ${url}`);
       
       const response = await axios.get(url, {
         params: {
@@ -175,8 +171,6 @@ export class OpenDataService {
       // ✅ 성공한 레시피 API 사용
       const url = `${this.BASE_URLS.recipeDB}/${this.API_KEYS.recipeDB}/COOKRCP01/json/1/10`;
       
-      console.log(`레시피DB 조회: ${foodName}`);
-      console.log(`API URL: ${url}`);
       
       const response = await axios.get(url, {
         timeout: 15000,
@@ -239,7 +233,6 @@ export class OpenDataService {
    * 음식에 대한 종합 공공데이터 조회
    */
   async getComprehensiveFoodData(foodName: string) {
-    console.log(`\n=== 공공데이터 조회 시작: ${foodName} ===`);
     
     const [nutritionResult, recipeResult] = await Promise.all([
       this.getFoodNutritionInfo(foodName),
@@ -266,7 +259,6 @@ export class OpenDataService {
     try {
       const url = `${this.BASE_URLS.diseaseInfo}/getDiseaseInfo`;
       
-      console.log(`API URL: ${url}`);
       
       const response = await axios.get(url, {
         params: {
@@ -321,7 +313,6 @@ export class OpenDataService {
     try {
       const url = `${this.BASE_URLS.medicineInfo}/getDrbEasyDrugList`;
       
-      console.log(`API URL: ${url}`);
       
       const response = await axios.get(url, {
         params: {
@@ -386,7 +377,6 @@ export class OpenDataService {
     try {
       const url = `${this.BASE_URLS.medicineIdentification}/getMdcinGrnIdntfcInfoList`;
       
-      console.log(`API URL: ${url}`);
       
       const response = await axios.get(url, {
         params: {
@@ -458,7 +448,6 @@ export class OpenDataService {
     try {
       const url = `${this.BASE_URLS.medicineApproval}/getDrugPrdtPrmsnInq`;
       
-      console.log(`API URL: ${url}`);
       
       const response = await axios.get(url, {
         params: {

@@ -112,7 +112,6 @@ export class FoodCacheService {
 
       if (existing) return;
 
-      console.log(`[FoodCache] '${foodName}' 캐시 데이터 생성 중 (for Admin)...`);
       const geminiClient = await this.getGeminiClient();
       const generalInfo = await geminiClient.generateGeneralFoodInfo(foodName);
 
@@ -135,7 +134,6 @@ export class FoodCacheService {
           console.warn(`[FoodCache] Insert failed: ${error.message}`);
         }
       } else {
-        console.log(`[FoodCache] '${foodName}' 캐시 생성 완료`);
       }
     } catch (e) {
       console.warn(`[FoodCache] Unexpected error: ${e.message}`);

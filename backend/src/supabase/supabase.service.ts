@@ -244,7 +244,7 @@ export class SupabaseService {
         .eq("id", data.id)
         .then(() =>
           console.log(
-            `[Cache] 히트: ${data.food_name} (${data.hit_count + 1}회)`,
+            `[Cache] 히트: (${data.hit_count + 1}회)`,
           ),
         );
 
@@ -294,12 +294,6 @@ export class SupabaseService {
       if (error) {
         console.warn("[Cache] 저장 실패:", error.message);
       } else {
-        console.log(
-          `[Cache] 저장 완료: ${data.foodName} (키: ${data.cacheKey.substring(
-            0,
-            8,
-          )}...)`,
-        );
       }
     } catch (error) {
       console.warn("[Cache] 저장 중 오류:", error.message);
@@ -464,7 +458,7 @@ export class SupabaseService {
         .eq("id", data.id)
         .then(() =>
           console.log(
-            `[SectionCache] ✅ 캐시 히트: ${sectionType}/${foodName} (${
+            `[SectionCache] ✅ 캐시 히트: ${sectionType} (${
               data.hit_count + 1
             }회)`,
           ),
@@ -528,12 +522,6 @@ export class SupabaseService {
           error.message,
         );
       } else {
-        console.log(
-          `[SectionCache] 저장 완료: ${sectionType}/${foodName} (키: ${cacheKey.substring(
-            0,
-            8,
-          )}...)`,
-        );
       }
     } catch (error) {
       console.warn(`[SectionCache] 저장 오류 (${sectionType}):`, error.message);
@@ -956,7 +944,7 @@ export class SupabaseService {
         servingSize: data.serving_size || { amount: 100, unit: "g" },
       };
     } catch (error) {
-      console.warn(`[FoodRule] ${foodName} 조회 실패:`, error.message);
+      console.warn(`[FoodRule] 조회 실패:`, error.message);
       return null;
     }
   }
@@ -1087,16 +1075,15 @@ export class SupabaseService {
 
       if (error) {
         console.error(
-          `[FoodRule] ${foodName} 마이그레이션 실패:`,
+          `[FoodRule] 마이그레이션 실패:`,
           error.message,
         );
         return false;
       }
 
-      console.log(`[FoodRule] ✅ ${foodName} 마이그레이션 완료`);
       return true;
     } catch (error) {
-      console.error(`[FoodRule] ${foodName} 마이그레이션 오류:`, error.message);
+      console.error(`[FoodRule] 마이그레이션 오류:`, error.message);
       return false;
     }
   }
@@ -1233,7 +1220,6 @@ export class SupabaseService {
       // 캐시 만료 확인 (6개월)
       const expiresAt = new Date(data.expires_at);
       if (expiresAt < new Date()) {
-        console.log(`[MedicineCache] 캐시 만료됨: ${searchKeyword}`);
         return null;
       }
 
@@ -1246,11 +1232,6 @@ export class SupabaseService {
         })
         .eq("id", data.id);
 
-      console.log(
-        `[MedicineCache] ✅ 캐시 히트: ${searchKeyword} (${
-          data.result_count
-        }건, 히트: ${data.hit_count + 1}회)`,
-      );
 
       return data.results;
     } catch (error) {
@@ -1295,9 +1276,6 @@ export class SupabaseService {
       if (error) {
         console.warn(`[MedicineCache] 저장 실패:`, error.message);
       } else {
-        console.log(
-          `[MedicineCache] 저장 완료: ${searchKeyword} (${results.length}건, 출처: ${source})`,
-        );
       }
     } catch (error) {
       console.warn(`[MedicineCache] 저장 오류:`, error.message);
@@ -1320,7 +1298,6 @@ export class SupabaseService {
       if (error) {
         console.warn(`[MedicineCache] 삭제 실패:`, error.message);
       } else {
-        console.log(`[MedicineCache] 무효 캐시 삭제: ${searchKeyword}`);
       }
     } catch (error) {
       console.warn(`[MedicineCache] 삭제 오류:`, error.message);

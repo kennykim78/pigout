@@ -71,7 +71,7 @@ export class ImageService {
       return null;
     } catch (error) {
       this.logger.error(
-        `Youtube Search failed for ${keyword}: ${error.message}`
+        `Youtube Search failed: ${error.message}`
       );
       return null;
     }
@@ -86,7 +86,6 @@ export class ImageService {
    */
   async searchWikipediaImage(foodName: string): Promise<string | null> {
     try {
-      console.log(`[Wikipedia API] 저용량 썸네일 검색 시작: ${foodName}`);
       const response = await axios.get("https://ko.wikipedia.org/w/api.php", {
         params: {
           action: "query",
@@ -109,12 +108,10 @@ export class ImageService {
         if (pageId && pageId !== "-1") {
           const thumbnail = pages[pageId]?.thumbnail;
           if (thumbnail?.source) {
-            console.log(`[Wikipedia API] 저용량 썸네일 매칭 성공:`, thumbnail.source);
             return thumbnail.source;
           }
         }
       }
-      console.log(`[Wikipedia API] 매칭 실패: ${foodName} -> 디폴트 아이콘 사용하도록 null 반환`);
       return null;
     } catch (error) {
       this.logger.warn(`[Wikipedia API] 검색 실패: ${error.message} -> null 반환`);

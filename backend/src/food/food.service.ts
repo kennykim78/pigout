@@ -403,7 +403,6 @@ export class FoodService {
 
             // AI가 추출한 음식명 사용
             actualFoodName = visionResult.itemName;
-            console.log("AI가 추출한 음식명:", actualFoodName);
           }
         } catch (uploadError) {
           if (uploadError instanceof HttpException) {
@@ -417,13 +416,11 @@ export class FoodService {
       // 결과/히스토리 화면은 기기 로컬 이미지 또는 대표 이미지 리졸버로 표시.
 
       // AI 분석 로직 - 질병 정보 포함
-      console.log("음식명:", actualFoodName);
 
       // AI 분석 전 공공데이터 조회
       console.log("=== 공공데이터 조회 시작 ===");
       const publicData =
         await this.openDataService.getComprehensiveFoodData(actualFoodName);
-      console.log("공공데이터 조회 완료:", publicData);
 
       // Gemini Flash로 공공데이터 기반 분석 수행
       let score = 70;
@@ -585,7 +582,6 @@ export class FoodService {
     try {
       // 텍스트만으로 분석 - 질병 정보 포함
       console.log("=== 음식 분석 시작 ===");
-      console.log("음식명:", foodName);
 
       // 기기 ID로 사용자 ID 조회 (없으면 기본값 사용)
       let userId = "00000000-0000-0000-0000-000000000000";
@@ -869,10 +865,6 @@ export class FoodService {
         supplementalPublicData,
       );
 
-      console.log(
-        "[3단계] 통합 분석 완료:",
-        uiAnalysis.summary?.substring(0, 30) + "...",
-      );
 
       // 기존 하위 호환성을 유지하기 위한 래핑 객체 구성 (최소 변경 대응)
       const finalAnalysis = {
@@ -1089,7 +1081,6 @@ export class FoodService {
   ) {
     try {
       console.log("=== 스트리밍 분석 시작 ===");
-      console.log("음식명:", foodName);
 
       // 0단계: 시작 알림 (5단계로 축소)
       sendEvent("start", {
@@ -1231,15 +1222,12 @@ export class FoodService {
           !this.hasUsableAnalysisPayload(parsedDetailedAnalysis)
         ) {
           console.warn(
-            `[Stream] ⚠️ 히스토리 페이로드가 비어 있어 무시하고 재분석합니다. (음식: ${normalizedFoodName})`,
+            `[Stream] ⚠️ 히스토리 페이로드가 비어 있어 무시하고 재분석합니다.`,
           );
           parsedDetailedAnalysis = null;
         }
 
         if (parsedDetailedAnalysis && parsedDetailedAnalysis.nutrition) {
-          console.log(
-            `[Stream] 🙋 사용자 히스토리 적중! 즉시 결과를 반환합니다. (음식: ${normalizedFoodName})`,
-          );
 
           sendEvent("stage", {
             stage: 5,
@@ -1920,7 +1908,6 @@ export class FoodService {
           .catch(() => null),
       ]);
       if (cachedNutrition) {
-        console.log(`[SectionCache] nutrition 히트: ${normalizedFoodName}`);
         sendEvent("partial", {
           type: "nutrition",
           data: {
@@ -1930,7 +1917,6 @@ export class FoodService {
         });
       }
       if (cachedPros) {
-        console.log(`[SectionCache] pros_cons 히트: ${normalizedFoodName}`);
         sendEvent("partial", {
           type: "pros_cons",
           data: { pros: cachedPros.pros || [], cons: cachedPros.cons || [] },
@@ -2481,9 +2467,6 @@ export class FoodService {
 
       if (existing) return;
 
-      console.log(
-        `[FoodCache] '${foodName}' 캐시 데이터 생성 중 (for Admin)...`,
-      );
       const geminiClient = await this.getGeminiClient();
 
       // 2. 일반 정보 생성 (영양정보, 장단점, 조리법 등)
@@ -2510,7 +2493,6 @@ export class FoodService {
           console.warn(`[FoodCache] Insert failed: ${error.message}`);
         }
       } else {
-        console.log(`[FoodCache] '${foodName}' 캐시 생성 완료`);
       }
     } catch (e) {
       console.warn(`[FoodCache] Unexpected error: ${e.message}`);

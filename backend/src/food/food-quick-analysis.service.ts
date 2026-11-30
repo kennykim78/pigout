@@ -84,7 +84,6 @@ export class FoodQuickAnalysisService {
       } = require("./food-rules");
 
       console.log("=== 순수 AI 빠른 분석 시작 ===");
-      console.log("음식명:", foodName);
 
       let userId = "00000000-0000-0000-0000-000000000000";
       if (deviceId) {
@@ -127,7 +126,6 @@ export class FoodQuickAnalysisService {
       );
 
       const normalizedFoodName = normalizeFoodName(foodName);
-      console.log(`[정규화] ${foodName} → ${normalizedFoodName}`);
 
       const foodRule =
         await this.supabaseService.getFoodRule(normalizedFoodName);
@@ -587,7 +585,6 @@ export class FoodQuickAnalysisService {
           if (!foodName || foodName.trim() === "") {
             actualFoodName = visionResult.itemName;
           }
-          console.log("[simpleAnalyze] 최종 음식명:", actualFoodName);
         } catch (uploadError) {
           if (uploadError instanceof HttpException) {
             throw uploadError;
@@ -599,7 +596,6 @@ export class FoodQuickAnalysisService {
         }
       }
 
-      console.log("[simpleAnalyze] 음식명:", actualFoodName);
 
       let userId = "00000000-0000-0000-0000-000000000000";
       if (deviceId) {

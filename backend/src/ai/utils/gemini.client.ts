@@ -1022,10 +1022,6 @@ JSON 형식:
         }
 
         const parsed = this.extractJsonObject(rawText);
-        console.log("[quickAIAnalysis] 분석 완료:", {
-          score: parsed.suitabilityScore,
-          food: foodName,
-        });
         return parsed;
       } catch (error) {
         lastError = error;
@@ -2568,7 +2564,6 @@ ${baselinePrompt}
   ): Promise<any[]> {
     this.activeFeature = "medicine.info";
     try {
-      console.log(`[AI] 의약품/건강기능식품 정보 생성: ${productName}`);
 
       const prompt = `당신은 의약품 및 건강기능식품 전문가입니다.
 사용자가 "${productName}"을(를) 검색했습니다.
@@ -2656,7 +2651,6 @@ ${baselinePrompt}
   ): Promise<any[]> {
     this.activeFeature = "medicine.health_food_info";
     try {
-      console.log(`[AI] 건강기능식품 정보 생성: ${keyword}`);
 
       const prompt = `당신은 건강기능식품 전문가입니다.
 사용자가 "${keyword}"을(를) 검색했습니다.
@@ -2744,7 +2738,6 @@ ${baselinePrompt}
   ): Promise<"medicine" | "healthFood" | "unknown"> {
     this.activeFeature = "medicine.classify_type";
     try {
-      console.log(`[AI] 제품 유형 분류: ${keyword}`);
 
       const prompt = `당신은 의약품과 건강기능식품을 분류하는 전문가입니다.
 
@@ -3645,7 +3638,6 @@ ${interactions.substring(0, 500)}
   }> {
     this.activeFeature = "food.personalize";
     try {
-      console.log(`[AI 개인화] 시작: ${params.foodName}`);
 
       // 약물이 없어도 음식 특성 + 질병 기반 개인화 적용
       if (!params.medicines || params.medicines.length === 0) {
@@ -3745,7 +3737,6 @@ ${interactions.substring(0, 500)}
       }
 
       const result = this.extractJsonObject(rawText);
-      console.log(`[AI 개인화] 완료: ${params.foodName}`);
 
       return {
         portion:

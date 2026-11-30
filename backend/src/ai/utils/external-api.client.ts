@@ -129,7 +129,6 @@ export class ExternalApiClient {
     const finalParams = this.buildMfdsParams(params);
 
     console.log(`[MFDS-API] 요청: ${endpoint}`);
-    console.log(`[MFDS-API] URL: ${url}`);
 
     try {
       const response = await axios.get(url, {
@@ -482,9 +481,6 @@ export class ExternalApiClient {
     numOfRows: number = 5
   ): Promise<any[]> {
     try {
-      console.log(
-        `[AI 의약품] ${productName} 정보 생성 중... (${numOfRows}개)`
-      );
 
       // 🆕 실제 의약품 데이터 기반 생성 (API 소진 시 대안)
       const aiGeneratedMedicines = this.generateMedicineProductsFromKeyword(
@@ -741,7 +737,6 @@ export class ExternalApiClient {
       }
 
       if (!productInfo) {
-        console.log(`[AI 의약품] 데이터베이스에 없는 키워드: ${keyword}`);
         return this.generateGenericMedicineProducts(keyword, numOfRows);
       }
 
@@ -776,7 +771,6 @@ export class ExternalApiClient {
         });
       }
 
-      console.log(`[AI 의약품] ${keyword} - ${results.length}개 제품 생성`);
       return results;
     } catch (error) {
       console.error("[AI 의약품] 데이터 생성 오류:", (error as any)?.message);
@@ -838,7 +832,6 @@ export class ExternalApiClient {
       });
     }
 
-    console.log(`[AI 의약품-일반] ${keyword} - ${results.length}개 제품 생성`);
     return results;
   }
 
@@ -853,9 +846,6 @@ export class ExternalApiClient {
     numOfRows: number = 10
   ): Promise<any[]> {
     try {
-      console.log(
-        `[AI 건강기능식품] ${productName} 정보 생성 중... (${numOfRows}개)`
-      );
 
       // 🆕 실제 건강기능식품 데이터 기반 생성 (API 소진 시 대안)
       const aiGeneratedProducts = this.generateHealthFoodProductsFromKeyword(
@@ -1118,7 +1108,6 @@ export class ExternalApiClient {
         ];
 
       if (!productInfo) {
-        console.log(`[AI 생성] 데이터베이스에 없는 키워드: ${keyword}`);
         return this.generateGenericHealthFoodProducts(keyword, numOfRows);
       }
 
@@ -1153,7 +1142,6 @@ export class ExternalApiClient {
         });
       }
 
-      console.log(`[AI 생성] ${keyword} - ${results.length}개 제품 생성`);
       return results;
     } catch (error) {
       console.error("[AI 생성] 데이터 생성 오류:", (error as any)?.message);
@@ -1205,7 +1193,6 @@ export class ExternalApiClient {
       });
     }
 
-    console.log(`[AI 생성-일반] ${keyword} - ${results.length}개 제품 생성`);
     return results;
   }
 
@@ -1218,12 +1205,10 @@ export class ExternalApiClient {
     keyword: string
   ): Promise<"medicine" | "healthFood" | "unknown"> {
     try {
-      console.log(`[AI 제품분류] ${keyword} 유형 판단 중...`);
 
       const geminiClient = await this.getGeminiClientForFallback();
       if (geminiClient) {
         const productType = await geminiClient.classifyProductType(keyword);
-        console.log(`[AI 제품분류] ${keyword} → ${productType}`);
         return productType;
       }
 
@@ -1513,7 +1498,6 @@ export class ExternalApiClient {
    */
   async getHealthFoodDetail(itemSeq: string): Promise<any> {
     try {
-      console.log(`[건강기능식품-상세] 조회 시작: ${itemSeq}`);
 
       // HtfsInfoService03/getHtfsList01 API로 신고번호 검색
       const items = await this.callMfdsApi("HtfsInfoService03/getHtfsList01", {
@@ -1550,7 +1534,6 @@ export class ExternalApiClient {
         return [];
       }
 
-      console.log(`[건강기능식품] API 검색 시작: ${productName}`);
 
       // 1️⃣ 전체 건강기능식품 목록에서 메모리 기반 검색
       // (getHtfsList01 API는 prdlstNm 필터링을 제대로 지원하지 않으므로 전체 조회 후 필터링)
@@ -1583,7 +1566,6 @@ export class ExternalApiClient {
         return markedResults;
       }
 
-      console.log(`[건강기능식품] 검색 결과 없음: ${productName}`);
       return [];
     } catch (error) {
       console.error("[건강기능식품] 검색 오류:", error.message);
@@ -1619,9 +1601,6 @@ export class ExternalApiClient {
     numOfRows: number = 20
   ): Promise<any[]> {
     try {
-      console.log(
-        `[건강기능식품-검색] 키워드 검색 시작: ${keyword}, 요청 수: ${numOfRows}`
-      );
 
       // 🔥 API 공식 문서 파라미터 사용
       // 참고: https://www.data.go.kr/data/15056760/openapi.do
@@ -1631,12 +1610,6 @@ export class ExternalApiClient {
         numOfRows: Math.min(numOfRows, 1000), // 최대 1000건
       });
 
-      console.log(
-        `[건강기능식품-검색] API 호출 완료 - URL 파라미터: Prduct=${keyword}, numOfRows=${Math.min(
-          numOfRows,
-          1000
-        )}`
-      );
 
       console.log(`[건강기능식품-검색] 제품명 검색 결과: ${items.length}건`);
 
@@ -1648,17 +1621,11 @@ export class ExternalApiClient {
       }
 
       // 제품명으로 결과가 없으면 원료명으로 재시도
-      console.log(
-        `[건강기능식품-검색] 제품명 검색 결과 없음, 원료명으로 재시도: ${keyword}`
-      );
       const rawMaterialResults =
         await this.searchHealthFunctionalFoodByRawMaterial(keyword, numOfRows);
 
       // 원료명 검색도 결과 없으면 수입식품 검색
       if (rawMaterialResults.length === 0) {
-        console.log(
-          `[건강기능식품-검색] 원료명 검색 결과 없음, 수입식품 검색 시작: ${keyword}`
-        );
         return await this.searchImportedFood(keyword, numOfRows);
       }
 
@@ -1679,9 +1646,6 @@ export class ExternalApiClient {
     numOfRows: number = 20
   ): Promise<any[]> {
     try {
-      console.log(
-        `[건강기능식품-검색] 원료명 검색: ${keyword}, 요청 수: ${numOfRows}`
-      );
 
       // 🔥 API 공식 문서 파라미터 사용
       // Rawmtrl: 원료명 (포함 검색)
@@ -1690,12 +1654,6 @@ export class ExternalApiClient {
         numOfRows: Math.min(numOfRows, 1000), // 최대 1000건
       });
 
-      console.log(
-        `[건강기능식품-검색] API 호출 완료 - URL 파라미터: Rawmtrl=${keyword}, numOfRows=${Math.min(
-          numOfRows,
-          1000
-        )}`
-      );
 
       console.log(`[건강기능식품-검색] 원료명 검색 결과: ${items.length}건`);
 
@@ -1724,9 +1682,6 @@ export class ExternalApiClient {
     numOfRows: number = 20
   ): Promise<any[]> {
     try {
-      console.log(
-        `[수입식품-검색] 허가사항 검색: ${keyword}, 요청 수: ${numOfRows}`
-      );
 
       // 수입식품 허가사항 API 호출
       // 참고: https://www.data.go.kr/data/15058273/openapi.do
@@ -1859,12 +1814,10 @@ export class ExternalApiClient {
     // 1순위: MAIN_FNCTN (주요 기능성)
     if (itemData.MAIN_FNCTN && itemData.MAIN_FNCTN.trim()) {
       mainFunction = itemData.MAIN_FNCTN;
-      console.log(`[변환] MAIN_FNCTN 발견: ${mainFunction.substring(0, 50)}`);
     }
     // 2순위: RLTV_FNCTN (관련 기능성)
     else if (itemData.RLTV_FNCTN && itemData.RLTV_FNCTN.trim()) {
       mainFunction = itemData.RLTV_FNCTN;
-      console.log(`[변환] RLTV_FNCTN 발견: ${mainFunction.substring(0, 50)}`);
     }
     // 3순위: FRMLTN_DCL (제품 설명)에서 기능성 추출
     else if (itemData.FRMLTN_DCL && itemData.FRMLTN_DCL.trim()) {
@@ -1895,7 +1848,6 @@ export class ExternalApiClient {
       for (const kw of functionKeywords) {
         if (formulation.includes(kw)) {
           mainFunction = `${kw} 건강 관련 제품입니다. 상세 정보는 제품 라벨을 확인하세요.`;
-          console.log(`[변환] FRMLTN_DCL에서 추출: ${kw}`);
           break;
         }
       }
@@ -1904,7 +1856,6 @@ export class ExternalApiClient {
     if (!mainFunction && itemData.RAWMTRL_NM && itemData.RAWMTRL_NM.trim()) {
       const rawMaterial = itemData.RAWMTRL_NM;
       mainFunction = `${rawMaterial} 함유 건강기능식품입니다. 상세 정보는 제품 라벨을 확인하세요.`;
-      console.log(`[변환] 원료명 기반 추론: ${rawMaterial}`);
     }
 
     // 섭취량 및 섭취방법 (SRV_USE 필드)
@@ -1996,22 +1947,17 @@ export class ExternalApiClient {
           );
 
           if (validResults.length > 0) {
-            console.log(
-              `[효능 검색-캐시] ✅ DB 캐시 히트: ${efficacy} (${validResults.length}건) - API 호출 생략`
-            );
             return validResults;
           }
         }
       }
 
-      console.log(`[효능 검색] 시작: ${efficacy}`);
       let allResults: any[] = [];
 
       // ================================================================
       // 1단계: 의약품 허가정보 API에서 효능 검색
       // ================================================================
       try {
-        console.log(`[1단계-허가정보-효능] 효능 검색: ${efficacy}`);
         const approvalUrl = `${this.MFDS_BASE_URL}/C003/getDrbkPrdlstInfoInq01`;
 
         const response = await axios.get(approvalUrl, {
@@ -2056,7 +2002,6 @@ export class ExternalApiClient {
       // ================================================================
       if (canUseApi("eDrugApi")) {
         try {
-          console.log(`[2단계-e약은요-효능] 효능 검색: ${efficacy}`);
           const eDrugUrl = `${this.MFDS_BASE_URL}/DrbEasyDrugInfoService/getDrbEasyDrugList`;
 
           const response = await axios.get(eDrugUrl, {
@@ -2135,7 +2080,6 @@ export class ExternalApiClient {
       }
       const url = `${this.MFDS_BASE_URL}/DrbEasyDrugInfoService/getDrbEasyDrugList`;
 
-      console.log(`[e약은요] 제조사 검색: ${manufacturer}`);
 
       const response = await axios.get(url, {
         params: {
@@ -2349,7 +2293,6 @@ export class ExternalApiClient {
       }
       const url = `${this.RECIPE_BASE_URL}/${this.RECIPE_KEY}/COOKRCP01/json/1/10`;
 
-      console.log(`[레시피DB] 조회: ${foodName}`);
 
       const response = await axios.get(url, {
         timeout: 15000,
@@ -2643,7 +2586,6 @@ export class ExternalApiClient {
     try {
       const url = `${this.MFDS_BASE_URL}/DrugPrdtPrmsnInfoService07/getDrugPrdtPrmsnDtlInq06`;
 
-      console.log(`🔍 [상세정보 API] 조회 시작: itemSeq=${itemSeq}`);
 
       const response = await axios.get(url, {
         params: {
@@ -2685,7 +2627,7 @@ export class ExternalApiClient {
         }
       }
 
-      console.warn(`⚠️ [상세정보 API] 결과 없음: itemSeq=${itemSeq}`);
+      console.warn(`⚠️ [상세정보 API] 결과 없음`);
       return null;
     } catch (error) {
       console.error(`❌ [상세정보 API] 오류:`, error.message);
@@ -2712,9 +2654,6 @@ export class ExternalApiClient {
     }
     const cached = this.inMemoryCache.get(cacheKey);
     if (cached && cached.expires > now) {
-      console.log(
-        `[식품영양성분-메모리캐시] ✅ 캐시 히트: ${normalizedName} - MFDS 호출 생략`
-      );
       return cached.data;
     }
 
@@ -2773,9 +2712,6 @@ export class ExternalApiClient {
     }
     const cached = this.inMemoryCache.get(cacheKey);
     if (cached && cached.expires > now) {
-      console.log(
-        `[건강기능식품-메모리캐시] ✅ 캐시 히트: ${normalizedKey} - MFDS 호출 생략`
-      );
       return cached.data;
     }
 

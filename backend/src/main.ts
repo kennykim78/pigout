@@ -2,6 +2,17 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 import { SafeExceptionFilter } from "./utils/safe-exception.filter";
 
+// 처리 안 된 예외·거부는 message/stack 만 기록하고, Node 기본 동작처럼 종료한다.
+for (const event of ["uncaughtException", "unhandledRejection"] as const) {
+  process.on(event, (reason: any) => {
+    console.error(
+      `[FATAL] ${event}:`,
+      reason?.stack || reason?.message || `non-Error (${typeof reason})`,
+    );
+    process.exit(1);
+  });
+}
+
 async function bootstrap() {
   try {
     console.log("[BOOT] Starting Nest application bootstrap...");

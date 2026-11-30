@@ -12,7 +12,6 @@ export class OpenDataController {
   @Get('test')
   async testApis(@Query('foodName') foodName: string = '삼겹살') {
     console.log('\n========================================');
-    console.log(`공공데이터 API 테스트 시작: ${foodName}`);
     console.log('========================================\n');
 
     const results = {
@@ -74,7 +73,6 @@ export class OpenDataController {
    */
   @Get('test-nutrition')
   async testNutrition(@Query('foodName') foodName: string = '삼겹살') {
-    console.log(`\n식품영양성분DB 단독 테스트: ${foodName}`);
     
     const result = await this.openDataService.getFoodNutritionInfo(foodName);
     
@@ -91,7 +89,6 @@ export class OpenDataController {
    */
   @Get('test-recipe')
   async testRecipe(@Query('foodName') foodName: string = '삼겹살') {
-    console.log(`\n레시피DB 단독 테스트: ${foodName}`);
     
     const result = await this.openDataService.getRecipeInfo(foodName);
     

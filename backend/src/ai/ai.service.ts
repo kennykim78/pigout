@@ -302,7 +302,6 @@ export class AiService {
     diseases: string[] = [],
   ): Promise<MedicalAnalysisOutput> {
     try {
-      console.log(`\n=== 의학적 분석 시작: ${foodName} ===`);
 
       const supabase = this.supabaseService.getClient();
 
@@ -317,11 +316,9 @@ export class AiService {
         .single();
 
       if (cachedData) {
-        console.log(`[Smart Cache] Hit! ${foodName} 정보 캐시에서 로드`);
         generalFoodInfo = cachedData;
         isCached = true;
       } else {
-        console.log(`[Smart Cache] Miss. ${foodName} 정보 새로 생성 예정`);
       }
 
       // 1. 사용자의 복용 약물 정보 조회

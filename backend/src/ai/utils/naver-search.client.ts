@@ -25,7 +25,6 @@ export class NaverSearchClient {
     }
 
     try {
-      console.log(`[네이버 백과] 검색: ${query}`);
       const response = await axios.get(`${this.baseUrl}/encyc.json`, {
         params: {
           query: query,
@@ -93,7 +92,6 @@ export class NaverSearchClient {
     try {
       // 건강기능식품 관련 키워드 추가
       const searchQuery = `${query} 건강기능식품`;
-      console.log(`[네이버 쇼핑] 검색: ${searchQuery}`);
 
       const response = await axios.get(`${this.baseUrl}/shop.json`, {
         params: {

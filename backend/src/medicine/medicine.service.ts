@@ -329,7 +329,6 @@ export class MedicineService {
    */
   async searchMedicine(keyword: string, numOfRows: number = 200) {
     try {
-      console.log(`[약품 검색] 키워드: ${keyword}, 요청 수: ${numOfRows}`);
 
       // 최대값 200으로 통일 (식약처 API 안정성 및 성능 고려)
       const apiLimit = Math.min(Math.max(numOfRows, 50), 200);
@@ -482,9 +481,6 @@ export class MedicineService {
    */
   async searchHealthFood(keyword: string, numOfRows: number = 200) {
     try {
-      console.log(
-        `[건강기능식품 검색] 키워드: ${keyword}, 요청 수: ${numOfRows}`,
-      );
 
       // 최대값 200으로 통일 (식약처 API 안정성 및 성능 고려)
       const apiLimit = Math.min(Math.max(numOfRows, 50), 200);
@@ -628,13 +624,9 @@ export class MedicineService {
    */
   async searchUnified(keyword: string, numOfRows: number = 100) {
     try {
-      console.log(`[통합 검색] 키워드: ${keyword}`);
 
       // 1. AI로 키워드 분류
       const classification = await this.classifyKeyword(keyword);
-      console.log(
-        `[통합 검색] 분류 결과: type=${classification.type}, intent=${classification.searchIntent}`,
-      );
 
       // 2. 비관련 키워드는 즉시 거부
       if (classification.type === "unrelated") {
@@ -651,9 +643,6 @@ export class MedicineService {
       const searchQuery = classification.suggestedQuery || keyword;
       const searchIntent = classification.searchIntent || "productName";
 
-      console.log(
-        `[통합 검색] 실제 검색어: "${searchQuery}" (intent: ${searchIntent})`,
-      );
 
       // 🆕 제조사/증상 검색 시 두 카테고리 모두 검색
       if (searchIntent === "manufacturer" || searchIntent === "symptom") {
@@ -802,7 +791,6 @@ export class MedicineService {
     // 1. 인메모리 캐시 확인
     const cached = this.keywordClassificationCache.get(normalizedKeyword);
     if (cached && cached.expires > now) {
-      console.log(`[키워드 분류-캐시] ✅ 히트: "${keyword}"`);
       return cached.result;
     }
 
@@ -810,9 +798,6 @@ export class MedicineService {
       // 2. Fallback(규칙 기반) 먼저 시도 - confidence >= 0.7 이면 AI 호출 스킵!
       const fallbackResult = this.classifyKeywordFallback(keyword);
       if (fallbackResult.confidence >= 0.7) {
-        console.log(
-          `[키워드 분류-폴백] ✅ AI 스킵 (신뢰도 ${fallbackResult.confidence}): "${keyword}"`,
-        );
         this.keywordClassificationCache.set(normalizedKeyword, {
           result: fallbackResult,
           expires: now + 86400000, // 24시간
@@ -861,9 +846,6 @@ JSON 형식으로만 응답:
       const rawText = await geminiClient.generateText(prompt);
       const parsed = geminiClient.extractJsonObject(rawText);
 
-      console.log(
-        `[키워드 분류-AI] "${keyword}" → type: ${parsed.type}, intent: ${parsed.searchIntent}, suggested: ${parsed.suggestedQuery} (confidence: ${parsed.confidence})`,
-      );
 
       this.keywordClassificationCache.set(normalizedKeyword, {
         result: parsed,
