@@ -2,9 +2,12 @@ name: Supabase Keep Awake
 
 on:
   schedule:
-    # 3일마다 한 번씩 실행 (UTC 기준 0:00, 한국 시간 오전 9:00)
-    - cron: "0 0 */3 * *"
+    # 매일 UTC 0:00 (한국 시간 오전 9:00)
+    - cron: "0 0 * * *"
   workflow_dispatch: # 수동 실행 가능하게 설정
+
+permissions:
+  issues: write # 실패 알림 이슈 생성용
 
 jobs:
   ping:
@@ -25,11 +28,38 @@ jobs:
             exit 1
           fi
 
-      - name: Send Ping Query to Supabase
+      - name: Send Ping Queries to Supabase
         shell: bash
         run: |
           BASE_URL="${SUPABASE_URL%/}"
-          curl --fail --silent --show-error \
-            -X GET "$BASE_URL/rest/v1/food_analysis?select=id&limit=1" \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY"
+          failed=0
+          # 공용 캐시·룰 표만 조회한다. 응답 본문은 로그에 남기지 않는다.
+          for table in food_rules food_analysis analysis_cache section_cache; do
+            if curl --fail --silent --show-error --max-time 30 --retry 2 \
+              -o /dev/null \
+              "$BASE_URL/rest/v1/$table?select=id&limit=1" \
+              -H "apikey: $SUPABASE_ANON_KEY" \
+              -H "Authorization: Bearer $SUPABASE_ANON_KEY"; then
+              echo "ok: $table"
+            else
+              echo "FAILED: $table"
+              failed=1
+            fi
+          done
+          exit $failed
+
+      - name: Open an issue on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Supabase keep-awake 실패"
+          # 열린 이슈가 있으면 새로 만들지 않는다.
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$TITLE in:title" --json number --jq length)
+          if [ "$open" = "0" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" \
+              --assignee "$GITHUB_REPOSITORY_OWNER" \
+              --body "DB 핑이 실패했습니다. Supabase 대시보드에서 프로젝트가 일시정지됐는지 확인하세요 (90일이 지나면 Studio 복원 불가). 실행 기록: $RUN_URL"
+          fi
