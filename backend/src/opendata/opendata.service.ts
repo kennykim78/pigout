@@ -321,7 +321,6 @@ export class OpenDataService {
     try {
       const url = `${this.BASE_URLS.medicineInfo}/getDrbEasyDrugList`;
       
-      console.log(`의약품 개요정보 조회: ${medicineName}`);
       console.log(`API URL: ${url}`);
       
       const response = await axios.get(url, {
@@ -387,7 +386,6 @@ export class OpenDataService {
     try {
       const url = `${this.BASE_URLS.medicineIdentification}/getMdcinGrnIdntfcInfoList`;
       
-      console.log(`의약품 낱알식별 조회: ${medicineName}`);
       console.log(`API URL: ${url}`);
       
       const response = await axios.get(url, {
@@ -460,7 +458,6 @@ export class OpenDataService {
     try {
       const url = `${this.BASE_URLS.medicineApproval}/getDrugPrdtPrmsnInq`;
       
-      console.log(`의약품 제품허가정보 조회: ${medicineName}`);
       console.log(`API URL: ${url}`);
       
       const response = await axios.get(url, {
