@@ -190,7 +190,6 @@ export class OpenDataService {
           recipe.HASH_TAG?.includes(foodName)
         );
         
-        console.log(`레시피DB: 전체 ${allRecipes.length}건 중 ${filteredRecipes.length}건 매칭`);
         
         if (filteredRecipes.length > 0) {
           return {

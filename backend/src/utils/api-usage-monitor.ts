@@ -40,7 +40,6 @@ const API_DAILY_LIMITS = {
 function checkAndResetDaily(apiName: keyof ApiUsageStats): void {
   const today = new Date().toISOString().split('T')[0];
   if (apiUsageStats[apiName].lastReset !== today) {
-    console.log(`[API모니터] ${apiName} 일일 카운터 리셋 (${apiUsageStats[apiName].count} → 0)`);
     apiUsageStats[apiName] = { count: 0, lastReset: today };
   }
 }

@@ -605,9 +605,6 @@ JSON 형식으로만 응답:
         }
 
         const parsed = this.extractJsonObject(rawText);
-        console.log(
-          `[약품 이미지 분석] 성공: ${parsed.totalCount}개 약품 인식`,
-        );
         return parsed;
       } catch (error) {
         lastError = error;

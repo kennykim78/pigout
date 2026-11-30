@@ -799,12 +799,6 @@ export class SupabaseService {
           error.message,
         );
       } else {
-        console.log(
-          `[MedicineSectionCache] 저장 완료: ${sectionType} (키: ${cacheKey.substring(
-            0,
-            8,
-          )}...)`,
-        );
       }
     } catch (error) {
       console.warn(
@@ -1050,7 +1044,6 @@ export class SupabaseService {
         return [];
       }
 
-      console.log(`[FoodRule] 전체 ${data.length}개 조회 완료`);
       return data;
     } catch (error) {
       console.warn("[FoodRule] 전체 조회 오류:", error.message);
@@ -1402,11 +1395,6 @@ export class SupabaseService {
         );
       }
 
-      console.log(
-        `[MedicineDetailCache] ✅ 캐시 히트 (${
-          data.hit_count + 1
-        }회)`,
-      );
 
       return data.medicine_data;
     } catch (error) {
@@ -1499,9 +1487,6 @@ export class SupabaseService {
         return 0;
       }
 
-      console.log(
-        `[MedicineDetailCache] 만료 캐시 ${data?.length || 0}건 삭제됨`,
-      );
       return data?.length || 0;
     } catch (error) {
       console.warn(`[MedicineDetailCache] 정리 오류:`, error.message);
@@ -1589,9 +1574,6 @@ export class SupabaseService {
         (name) => !foundNames.includes(name),
       );
 
-      console.log(
-        `[질병 강화 정보] DB 조회: ${foundDiseases.length}개 / 미등록: ${missingNames.length}개`,
-      );
 
       // 2. DB에 없는 질병이 있고 geminiClient가 제공된 경우 자동 생성
       if (missingNames.length > 0 && geminiClient) {
@@ -1646,22 +1628,16 @@ export class SupabaseService {
 
         // 3. 기존 데이터 + 새로 생성된 데이터 반환
         const allDiseases = [...foundDiseases, ...newDiseases];
-        console.log(
-          `[질병 강화 정보] 총 ${allDiseases.length}개 반환 (DB: ${foundDiseases.length}, 신규: ${newDiseases.length})`,
-        );
         return allDiseases;
       }
 
       // geminiClient가 없거나 모든 질병이 DB에 있는 경우
       if (missingNames.length > 0) {
         console.warn(
-          `[질병 강화 정보] 미등록 질병 ${
-            missingNames.length
-          }개 (AI 생성 불가)`,
+          "[질병 강화 정보] 미등록 질병 (AI 생성 불가)",
         );
       }
 
-      console.log(`[질병 강화 정보] ${foundDiseases.length}개 조회 완료`);
       return foundDiseases;
     } catch (error) {
       console.error(`[질병 강화 정보] 예외 발생:`, error.message);

@@ -121,9 +121,6 @@ export class FoodQuickAnalysisService {
         })
         .filter(Boolean);
 
-      console.log(
-        `[순수AI] 복용 약물: ${medicineNames.length}개, 강화정보: ${enhancedMedicineInfo.length}개`,
-      );
 
       const normalizedFoodName = normalizeFoodName(foodName);
 
@@ -232,7 +229,6 @@ export class FoodQuickAnalysisService {
             }
 
             if (aiAnalysisPromises.length > 0) {
-              console.log(`[순수AI] ${aiAnalysisPromises.length}건 약물 상호작용 병렬 분석 실행`);
               const resolvedAIResults = await Promise.all(aiAnalysisPromises);
               
               for (const { medicineName, result } of resolvedAIResults) {
@@ -265,9 +261,6 @@ export class FoodQuickAnalysisService {
               );
             }
 
-            console.log(
-              `[규칙 기반] 약물 상호작용 분석 완료: ${drugInteractions.length}건 (캐시: ${cached.size}건)`,
-            );
           } catch (drugErr) {
             console.warn(
               "[규칙 기반] 약물 상호작용 분석 오류:",
@@ -375,16 +368,10 @@ export class FoodQuickAnalysisService {
         medicineNames,
         "quick",
       );
-      console.log(
-        `[Cache-Result01] 캐시 키 (quick): ${cacheKey.substring(0, 16)}...`,
-      );
 
       const cachedResult =
         await this.supabaseService.getCachedAnalysis(cacheKey);
       if (cachedResult) {
-        console.log(
-          `[Cache] ✅ 캐시 히트! 기존 분석 결과 사용 (히트 횟수: ${cachedResult.hit_count})`,
-        );
 
         const result = [
           await this.persistAnalysisRow({
@@ -477,9 +464,6 @@ export class FoodQuickAnalysisService {
         userProfile,
       );
 
-      console.log(
-        `[순수AI] 분석 완료 (이미지 존재여부: ${!!imageUrl}, 질병 정보: ${diseaseEnhancedInfo.length}개)`,
-      );
 
       const score = aiAnalysis.suitabilityScore || 60;
 
@@ -632,9 +616,6 @@ export class FoodQuickAnalysisService {
         })
         .filter(Boolean);
 
-      console.log(
-        `[simpleAnalyze] 복용 약물: ${medicineNames.length}개, 강화정보: ${enhancedMedicineInfo.length}개`,
-      );
 
       // 🛠️ [캐시 키 충돌 수정] 4번째 인자(analysisMode)를 생략하면 기본값이 "full"이라
       // Result2 상세 스트리밍이 조회하는 full 캐시 키와 완전히 동일한 키가 만들어졌다.
@@ -647,14 +628,10 @@ export class FoodQuickAnalysisService {
         medicineNames,
         "quick",
       );
-      console.log(`[Cache] 캐시 키 (quick): ${cacheKey.substring(0, 16)}...`);
 
       const cachedResult =
         await this.supabaseService.getCachedAnalysis(cacheKey);
       if (cachedResult) {
-        console.log(
-          `[Cache] ✅ 캐시 히트! 기존 분석 결과 사용 (히트 횟수: ${cachedResult.hit_count})`,
-        );
 
         const result = [
           await this.persistAnalysisRow({
@@ -710,9 +687,6 @@ export class FoodQuickAnalysisService {
               diseases,
               geminiClient,
             );
-          console.log(
-            `[질병 강화 정보] ${diseaseEnhancedInfo.length}개 조회됨`,
-          );
         } catch (error) {
           console.error("[질병 강화 정보] 조회 실패:", error.message);
         }
@@ -726,9 +700,6 @@ export class FoodQuickAnalysisService {
         undefined,
         diseaseEnhancedInfo.length > 0 ? diseaseEnhancedInfo : undefined,
         userProfile,
-      );
-      console.log(
-        `[simpleAnalyze] AI 분석 완료 (질병 강화정보: ${diseaseEnhancedInfo.length})`,
       );
 
       const score = aiAnalysis.suitabilityScore || 60;

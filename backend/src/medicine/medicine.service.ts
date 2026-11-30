@@ -341,7 +341,6 @@ export class MedicineService {
         apiLimit,
       );
 
-      console.log(`[약품 검색-디버그] nameResults 개수: ${nameResults.length}`);
 
       // 실제 데이터인지 확인 (AI 생성 데이터 제외)
       // _isAIGenerated가 없으면 실제 데이터로 간주
@@ -373,14 +372,8 @@ export class MedicineService {
             apiLimit,
           );
       } else {
-        console.log(
-          `[약품 검색] 약품명 성공 (${nameResults.length}건) → 효능/제조사 스킵 ⏭️ (API 절약)`,
-        );
       }
 
-      console.log(
-        `[약품 검색] 결과 - 약품명: ${nameResults.length}건, 효능: ${efficacyResults.length}건, 제조사: ${manufacturerResults.length}건`,
-      );
 
       // 3️⃣ 결과 병합 및 중복 제거 (itemSeq 기준)
       const combinedResults = [
@@ -392,7 +385,6 @@ export class MedicineService {
         new Map(combinedResults.map((item) => [item.itemSeq, item])).values(),
       );
 
-      console.log(`[약품 검색] 중복제거 후: ${uniqueResults.length}건`);
 
       // 🔒 4️⃣ 최종 필터링: AI 생성 데이터만 제거 (실제 데이터만 반환)
       // 두 가지 방식으로 AI 데이터 감지:
@@ -413,11 +405,7 @@ export class MedicineService {
       // 📊 필터링 상세 로그
       const aiCount = uniqueResults.length - realResults.length;
       if (aiCount > 0) {
-        console.log(`[약품 검색] AI 데이터 필터링: ${aiCount}건 제거`);
       }
-      console.log(
-        `[약품 검색] AI 데이터 필터링 후: ${realResults.length}건 (실제 약품)`,
-      );
 
       // 실제 의약품이 없을 때만 AI fallback 결과를 허용한다.
       const aiFallbackResults = uniqueResults.filter((item: any) =>
@@ -427,9 +415,6 @@ export class MedicineService {
 
       if (finalResults.length === 0 && aiFallbackResults.length > 0) {
         finalResults = aiFallbackResults;
-        console.log(
-          `[약품 검색] ⚠️ 실제 약품 검색 결과 없음 - AI fallback ${finalResults.length}건 반환`,
-        );
       }
 
       if (!finalResults || finalResults.length === 0) {
@@ -466,7 +451,6 @@ export class MedicineService {
         }
       }
 
-      console.log(`[약품 검색] ${results.length}건 검색됨, 캐시 저장 완료`);
       return results;
     } catch (error) {
       console.error("[약품 검색] 오류:", (error as Error).message);
@@ -534,9 +518,6 @@ export class MedicineService {
           }
         }
 
-        console.log(
-          `[건강기능식품 검색] ✅ ${formattedResults.length}건 검색됨, 캐시 저장 완료`,
-        );
         return formattedResults;
       }
 
@@ -556,7 +537,6 @@ export class MedicineService {
         );
 
         if (aiResults && aiResults.length > 0) {
-          console.log(`[건강기능식품 검색] ✅ AI 생성 ${aiResults.length}건`);
           return aiResults.map((item: any) => ({
             itemSeq: item.itemSeq,
             itemName: item.itemName,
@@ -593,9 +573,6 @@ export class MedicineService {
 
         if (realMedicineResults.length > 0) {
           // 실제 의약품에서 발견됨 - 탭 이동 안내
-          console.log(
-            `[건강기능식품 검색] ✅ 의약품 탭에서 ${realMedicineResults.length}건 발견 - 탭 이동 안내`,
-          );
           return {
             results: [],
             suggestion: {
@@ -679,9 +656,6 @@ export class MedicineService {
         }
 
         const totalCount = medicineResults.length + healthFoodResults.length;
-        console.log(
-          `[통합 검색] 의약품 ${medicineResults.length}건, 건강기능식품 ${healthFoodResults.length}건`,
-        );
 
         return {
           success: totalCount > 0,
@@ -1065,12 +1039,6 @@ JSON 형식으로만 응답:
       const analysisResult =
         await geminiClient.analyzeMedicineImage(imageBase64);
 
-      console.log(
-        `[약품 이미지 분석] AI 분석 결과:`,
-        analysisResult.success
-          ? `${analysisResult.totalCount}개 약품 감지`
-          : "분석 실패",
-      );
 
       if (!analysisResult.success || analysisResult.medicines.length === 0) {
         return {
@@ -1159,11 +1127,6 @@ JSON 형식으로만 응답:
         }),
       );
 
-      console.log(
-        `[약품 이미지 분석] 완료 - 검증됨: ${
-          verifiedMedicines.filter((m) => m.verified).length
-        }건`,
-      );
 
       return {
         success: true,
@@ -1747,7 +1710,6 @@ JSON 형식으로만 응답:
       throw new NotFoundException("복용 중인 약이 없습니다.");
     }
 
-    console.log(`\n[약물 상관관계 분석] 복용 중인 약물: ${medicines.length}개`);
 
     // 🆕 1.5단계: 캐시 확인 (약품명 기반 글로벌 키)
     const medicineNamesForCache = medicines.map((m) => m?.name).filter(Boolean);
@@ -1809,9 +1771,6 @@ JSON 형식으로만 응답:
     );
 
     console.log(`[약물 상관관계 분석] 완료`);
-    console.log(
-      `  - 기존 복용약 상호작용: ${analysisResult.crossInteractions?.length || 0}개`,
-    );
 
     const finalResult = {
       success: true,
@@ -2408,9 +2367,6 @@ JSON 형식으로만 응답:
       const ageGroup = this.getAgeGroup(userProfile?.age);
       const genderStr = userProfile?.gender || "none";
 
-      console.log(
-        `[약물 분석 캐시] 캐시 키: ${cacheKey.substring(0, 16)}... (type=${analysisType})`,
-      );
 
       let cachedAnalysis: any = null;
       const { data: fullCachedData } = await client

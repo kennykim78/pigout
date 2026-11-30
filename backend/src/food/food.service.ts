@@ -446,7 +446,6 @@ export class FoodService {
           // AI가 계산한 적합도 점수 직접 사용
           score = simpleAnalysis.suitabilityScore || 65;
 
-          console.log(`AI가 계산한 적합도 점수: ${score}`);
 
           // 간단 분석 텍스트 생성
           const diseaseNote =
@@ -484,7 +483,6 @@ export class FoodService {
               simpleAnalysis.dataSources || publicData.dataSources || [],
           };
 
-          console.log("AI 분석 완료 - 적합도 점수:", score);
         } else {
           console.warn("GEMINI_API_KEY 없음 - 기본 분석 사용");
         }
@@ -619,16 +617,12 @@ export class FoodService {
 
       const baseScoreFromResult01 = existingResult01?.score;
       if (baseScoreFromResult01) {
-        console.log(
-          `[점수 통일] Result01 점수 재사용: ${baseScoreFromResult01}점`,
-        );
       }
       // ================================================================
 
       // 1단계: 사용자 약물 정보 조회 (인메모리 캐시 적용)
       const medicines = await this.supabaseService.getUserMedicines(userId);
 
-      console.log(`\n[1단계] 복용 약물: ${medicines?.length || 0}개`);
 
       // ================================================================
       // 캐시 체크: 동일한 음식+질병+약물 조합이 캐시에 있는지 확인 (Result02 - 전체분석)
@@ -640,16 +634,10 @@ export class FoodService {
         medicineNames,
         "full",
       );
-      console.log(
-        `[Cache-Result02] 캐시 키 (full): ${cacheKey.substring(0, 16)}...`,
-      );
 
       const cachedResult =
         await this.supabaseService.getCachedAnalysis(cacheKey);
       if (cachedResult) {
-        console.log(
-          `[Cache-Result02] ✅ 캐시 히트! 기존 분석 결과 사용 (히트 횟수: ${cachedResult.hit_count})`,
-        );
         this.supabaseService.recordCacheEvent({
           cacheType: "analysis",
           action: "hit",
@@ -735,9 +723,6 @@ export class FoodService {
       const aiNeededCount = drugDetails.filter(
         (d) => d.dataSource === "AI분석필요",
       ).length;
-      console.log(
-        `\n[2단계] 약물 정보 조회 완료 (e약은요: ${apiSuccessCount}개, AI대체필요: ${aiNeededCount}개)`,
-      );
 
       // 🆕 공공데이터에서 상호작용 경고 추출 (정확도 향상)
       const publicInteractionWarnings: string[] = [];
@@ -844,12 +829,6 @@ export class FoodService {
         publicDataFailed, // 공공데이터 전체 실패 여부
       };
 
-      console.log("[보강 데이터] 결과:", {
-        nutritionCount: nutritionRows?.length || 0,
-        healthFoodCount: healthFoodRows?.length || 0,
-        needAINutritionData,
-        publicDataFailed,
-      });
 
       // 3단계: 단일 통합 AI 분석 실행 (약물, 질병, 영양 종합)
       const geminiClient = await this.getGeminiClient();
@@ -894,9 +873,7 @@ export class FoodService {
       const score =
         baseScoreFromResult01 || finalAnalysis.suitabilityScore || 50;
       if (baseScoreFromResult01) {
-        console.log(`[점수 통일] Result01 점수 적용: ${score}점`);
       } else {
-        console.log(`[점수 생성] AI 분석 점수 사용: ${score}점`);
       }
 
       const analysis =
@@ -978,10 +955,8 @@ export class FoodService {
       };
 
       console.log("\n[6단계] 최종 결과 정리 완료");
-      console.log("점수:", score);
       // medicalAnalysis 필드 안전 참조
       const drugInteractionCount = detailedAnalysis.interactions?.length || 0;
-      console.log("약물 상호작용:", drugInteractionCount, "개");
       console.log("=== 음식 분석 완료 ===\n");
 
       // Result02는 히스토리에 저장하지 않음 (캐시만 저장)
@@ -1149,7 +1124,6 @@ export class FoodService {
       }
 
       const medicineError = null; // 호환성 유지
-      console.log("[Stream] 조회된 약물:", medicines?.length || 0, "개");
 
       const medicineNames = medicines?.map((m) => m.name) || [];
 
@@ -1344,14 +1318,11 @@ export class FoodService {
 
       if (fullCachedDataRaw && !fullCachedData) {
         console.warn(
-          `[Stream] ⚠️ 사용 불가 캐시 엔트리 무시 후 재분석 (키: ${fullCacheKey.substring(0, 8)}..., mode: ${fullCachedDataRaw.analysis_mode})`,
+          `[Stream] ⚠️ 사용 불가 캐시 엔트리 무시 후 재분석 (mode: ${fullCachedDataRaw.analysis_mode})`,
         );
       }
 
       if (fullCachedData) {
-        console.log(
-          `[Stream] 완벽 일치 캐시 적중! 즉시 결과를 반환합니다. (키: ${fullCacheKey.substring(0, 8)}...)`,
-        );
         this.supabaseService.recordCacheEvent({
           cacheType: "analysis",
           action: "hit",

@@ -323,7 +323,6 @@ export class AiService {
 
       // 1. 사용자의 복용 약물 정보 조회
       const medicines = await this.getUserMedicines(userId);
-      console.log(`복용 약물: ${medicines.length}개`);
 
       // 2. 캐시된 영양 정보 조회
       let nutritionData = generalFoodInfo?.nutrition_json || null;
@@ -475,7 +474,6 @@ export class AiService {
         }),
       };
 
-      console.log(`분석 완료 - 최종 점수: ${finalResult.final_score}`);
 
       return finalResult;
     } catch (error) {

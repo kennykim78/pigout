@@ -69,7 +69,6 @@ export class NaverSearchClient {
         _isNaverResult: true,
       }));
 
-      console.log(`[네이버 백과] ${results.length}건 반환`);
       return results;
     } catch (error) {
       console.error("[네이버 백과] 검색 오류:", error.message);
@@ -207,7 +206,6 @@ export class NaverSearchClient {
         _isHealthFunctionalFood: true,
       }));
 
-      console.log(`[네이버 쇼핑] ${results.length}건 반환 (중복 제거됨)`);
       return results;
     } catch (error) {
       console.error("[네이버 쇼핑] 검색 오류:", error.message);

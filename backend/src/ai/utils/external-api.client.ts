@@ -138,11 +138,10 @@ export class ExternalApiClient {
       });
 
       const header = response.data?.header;
-      console.log(`[MFDS-API] 응답 헤더:`, header);
 
       if (header?.resultCode !== "00") {
         console.warn(
-          `[MFDS] ${endpoint} resultCode=${header?.resultCode} message=${header?.resultMsg}`
+          `[MFDS] ${endpoint} resultCode=${header?.resultCode}`
         );
         return [];
       }
@@ -160,13 +159,9 @@ export class ExternalApiClient {
         return [];
       }
       if (Array.isArray(items)) {
-        console.log(`[MFDS-API] ✅ 배열 반환: ${items.length}건`);
         return items;
       }
       if (Array.isArray(items.item)) {
-        console.log(
-          `[MFDS-API] ✅ items.item 배열 반환: ${items.item.length}건`
-        );
         return items.item;
       }
       if (items.item) {
@@ -218,7 +213,7 @@ export class ExternalApiClient {
       const header = response.data?.response?.header;
       if (header?.resultCode !== "00") {
         console.warn(
-          `[HIRA] ${endpoint} resultCode=${header?.resultCode} message=${header?.resultMsg}`
+          `[HIRA] ${endpoint} resultCode=${header?.resultCode}`
         );
         return [];
       }
@@ -366,9 +361,6 @@ export class ExternalApiClient {
             _source: "e약은요(목록)",
           }));
 
-          console.log(
-            `[1단계-e약은요] ✅ ${response.data.body.totalCount}건 검색됨 (기본정보만) - 캐시 저장 후 반환`
-          );
           await this.saveMedicineToCache(medicineName, results, "e약은요");
           return results;
         }
@@ -402,9 +394,6 @@ export class ExternalApiClient {
           });
 
 
-          console.log(
-            `[2단계-허가정보] ✅ ${formattedResults.length}건 검색됨 (상세정보 포함)`
-          );
           await this.saveMedicineToCache(
             medicineName,
             formattedResults,
@@ -489,9 +478,6 @@ export class ExternalApiClient {
       );
 
       if (aiGeneratedMedicines && aiGeneratedMedicines.length > 0) {
-        console.log(
-          `[AI 의약품] ✅ ${aiGeneratedMedicines.length}건 생성 완료`
-        );
         return aiGeneratedMedicines;
       }
 
@@ -503,7 +489,6 @@ export class ExternalApiClient {
           numOfRows
         );
         if (aiResults && aiResults.length > 0) {
-          console.log(`[AI 의약품] Gemini로 ${aiResults.length}건 생성 완료`);
           return aiResults;
         }
       }
@@ -854,9 +839,6 @@ export class ExternalApiClient {
       );
 
       if (aiGeneratedProducts && aiGeneratedProducts.length > 0) {
-        console.log(
-          `[AI 건강기능식품] ✅ ${aiGeneratedProducts.length}건 생성 완료`
-        );
         return aiGeneratedProducts;
       }
 
@@ -868,9 +850,6 @@ export class ExternalApiClient {
           numOfRows
         );
         if (aiResults && aiResults.length > 0) {
-          console.log(
-            `[AI 건강기능식품] Gemini로 ${aiResults.length}건 생성 완료`
-          );
           return aiResults;
         }
       }
@@ -1425,9 +1404,6 @@ export class ExternalApiClient {
 
         if (items.length > 0) {
           recordApiUsage("eDrugApi", 1);
-          console.log(
-            `[낱알정보] ✅ ${items.length}건 검색 (전체: ${body.totalCount}건)`
-          );
           // 낱알정보 데이터를 e약은요 형식으로 변환
           return items.map((item: any) =>
             this.convertPillToEasyDrugFormat(item)
@@ -1543,7 +1519,6 @@ export class ExternalApiClient {
       );
 
       if (htfsResults && htfsResults.length > 0) {
-        console.log(`[건강기능식품] ✅ ${htfsResults.length}건 발견`);
         return htfsResults;
       }
 
@@ -1562,7 +1537,6 @@ export class ExternalApiClient {
           _disclaimer:
             "※ 이 정보는 AI가 생성한 예시 정보입니다. 실제 제품 정보는 공식 제조사 또는 판매처 확인 필요",
         }));
-        console.log(`[건강기능식품] AI 생성 완료: ${markedResults.length}건`);
         return markedResults;
       }
 
@@ -1611,7 +1585,6 @@ export class ExternalApiClient {
       });
 
 
-      console.log(`[건강기능식품-검색] 제품명 검색 결과: ${items.length}건`);
 
       if (items.length > 0) {
         // ✅ 검색 시에는 기본 정보만 반환 (상세 정보는 등록 시점에 조회)
@@ -1655,7 +1628,6 @@ export class ExternalApiClient {
       });
 
 
-      console.log(`[건강기능식품-검색] 원료명 검색 결과: ${items.length}건`);
 
       if (items.length > 0) {
         // ✅ 검색 시에는 기본 정보만 반환
@@ -1693,7 +1665,6 @@ export class ExternalApiClient {
         }
       );
 
-      console.log(`[수입식품-검색] API 호출 완료 - 결과: ${items.length}건`);
 
       if (items.length > 0) {
         return items
@@ -1973,7 +1944,6 @@ export class ExternalApiClient {
 
         if (response.data?.body?.items && response.data.body.items.length > 0) {
           const items = response.data.body.items;
-          console.log(`[1단계-허가정보-효능] ✅ ${items.length}건 검색됨`);
 
           const formattedResults = items.map((item: any) => ({
             itemSeq: item.ITEM_SEQ || item.itemSeq,
@@ -2021,7 +1991,6 @@ export class ExternalApiClient {
           ) {
             recordApiUsage("eDrugApi", 1);
             const items = response.data.body.items;
-            console.log(`[2단계-e약은요-효능] ✅ ${items.length}건 검색됨`);
 
             // e약은요 API 결과 추가 (중복은 나중에 제거됨)
             const formattedResults = items.map((item: any) => ({
@@ -2040,9 +2009,6 @@ export class ExternalApiClient {
       // 3단계: 결과 캐시 저장 및 반환
       // ================================================================
       if (allResults.length > 0) {
-        console.log(
-          `[효능 검색] ✅ 총 ${allResults.length}건 검색됨 - 캐시 저장`
-        );
 
         // 캐시에 저장
         if (this.supabaseService) {
@@ -2099,9 +2065,6 @@ export class ExternalApiClient {
         response.data?.header?.resultCode === "00" &&
         response.data?.body?.items
       ) {
-        console.log(
-          `[e약은요-제조사] ${response.data.body.totalCount}건 검색됨`
-        );
         return response.data.body.items;
       }
 
@@ -2314,9 +2277,6 @@ export class ExternalApiClient {
             recipe.HASH_TAG?.includes(foodName)
         );
 
-        console.log(
-          `[레시피DB] 전체 ${allRecipes.length}건 중 ${filteredRecipes.length}건 매칭`
-        );
 
         if (filteredRecipes.length > 0) {
           return filteredRecipes;
@@ -2612,17 +2572,6 @@ export class ExternalApiClient {
 
         if (items.length > 0) {
           const detail = items[0];
-          console.log(`✅ [상세정보 API] 조회 성공:`, {
-            EE_DOC_DATA: detail.EE_DOC_DATA
-              ? `있음(${detail.EE_DOC_DATA.length}자)`
-              : "null",
-            UD_DOC_DATA: detail.UD_DOC_DATA
-              ? `있음(${detail.UD_DOC_DATA.length}자)`
-              : "null",
-            NB_DOC_DATA: detail.NB_DOC_DATA
-              ? `있음(${detail.NB_DOC_DATA.length}자)`
-              : "null",
-          });
           return detail;
         }
       }
