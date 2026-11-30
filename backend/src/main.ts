@@ -1,5 +1,6 @@
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
+import { SafeExceptionFilter } from "./utils/safe-exception.filter";
 
 async function bootstrap() {
   try {
@@ -57,6 +58,9 @@ async function bootstrap() {
       credentials: true,
     });
     console.log("[BOOT] CORS enabled");
+
+    // 처리 안 된 오류는 message/stack 만 기록 (객체째 로깅 금지)
+    app.useGlobalFilters(new SafeExceptionFilter(app.getHttpAdapter()));
 
     app.setGlobalPrefix("api");
     console.log("[BOOT] Global prefix set to /api");
