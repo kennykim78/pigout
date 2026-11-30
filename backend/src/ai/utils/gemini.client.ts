@@ -279,7 +279,6 @@ export class GeminiClient {
   public extractJsonObject(raw: string): any {
     // Remove markdown code blocks if present
     let cleaned = raw.trim();
-    console.log("[Gemini] 추출 대상 원본:", cleaned.substring(0, 100) + "...");
     cleaned = cleaned
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/, "")
@@ -302,7 +301,7 @@ export class GeminiClient {
       try {
         return JSON.parse(match[0]);
       } catch (e) {
-        console.error("[Gemini] JSON 파싱 실패:", match[0].substring(0, 200));
+        console.error("[Gemini] JSON 파싱 실패, 길이:", match[0].length);
         const recovered = this.recoverPartialJson(match[0]);
         if (recovered) {
           return recovered;
@@ -323,7 +322,7 @@ export class GeminiClient {
 
     console.error(
       "[Gemini] JSON 객체를 찾을 수 없음:",
-      cleaned.substring(0, 300),
+      cleaned.length,
     );
     throw new Error("No JSON object found in model response");
   }
@@ -605,7 +604,6 @@ JSON 형식으로만 응답:
           ]);
         }
 
-        console.log(`[약품 이미지 분석] AI 응답 원본:`, rawText);
         const parsed = this.extractJsonObject(rawText);
         console.log(
           `[약품 이미지 분석] 성공: ${parsed.totalCount}개 약품 인식`,
@@ -666,7 +664,7 @@ JSON 형식으로만 응답:
       const parsed = this.extractJsonObject(rawText);
       return parsed.foodName;
     } catch (error) {
-      console.error("Gemini text extraction error:", error);
+      console.error("Gemini text extraction error:", (error as any)?.message);
       throw new Error(`Gemini text extraction failed: ${error.message}`);
     }
   }
@@ -1164,7 +1162,7 @@ JSON 포맷:
       }
       return this.extractJsonObject(rawText);
     } catch (error) {
-      console.error("Gemini detailed analysis error:", error);
+      console.error("Gemini detailed analysis error:", (error as any)?.message);
       throw new Error(`Gemini detailed analysis failed: ${error.message}`);
     }
   }
@@ -1178,7 +1176,7 @@ JSON 포맷:
       const base64 = Buffer.from(response.data, "binary").toString("base64");
       return base64;
     } catch (error) {
-      console.error("URL to base64 conversion error:", error);
+      console.error("URL to base64 conversion error:", (error as any)?.message);
       throw new Error(`Failed to convert URL to base64: ${error.message}`);
     }
   }
@@ -1238,7 +1236,7 @@ JSON 포맷:
       const parsed = this.extractJsonObject(rawText);
       return parsed;
     } catch (error) {
-      console.error("General food info generation failed:", error);
+      console.error("General food info generation failed:", (error as any)?.message);
       // 기본값 반환
       return {
         general_benefit: [`${foodName}은(는) 영양가 있는 음식입니다.`],
@@ -1289,7 +1287,7 @@ JSON 포맷:
 
       return jsonResult;
     } catch (error) {
-      console.error("Gemini medical analysis error:", error);
+      console.error("Gemini medical analysis error:", (error as any)?.message);
       throw new Error(`Gemini medical analysis failed: ${error.message}`);
     }
   }
@@ -1502,7 +1500,7 @@ JSON만 반환:
         referenceData: publicDatasets,
       };
     } catch (error) {
-      console.error("AI 음식 성분 분석 실패:", error);
+      console.error("AI 음식 성분 분석 실패:", (error as any)?.message);
       throw new Error(`AI food component analysis failed: ${error.message}`);
     }
   }
@@ -1726,7 +1724,7 @@ ${medicinesSummary
         summary: parsed.summary || `${drugDetails.length}개 약물 분석 완료`,
       };
     } catch (error) {
-      console.error("AI 약물-음식 상호작용 분석 실패:", error);
+      console.error("AI 약물-음식 상호작용 분석 실패:", (error as any)?.message);
       // 최후의 fallback - 모든 약물에 대해 caution 반환
       return {
         interactions: drugDetails.map((drug) => ({
@@ -1882,7 +1880,7 @@ JSON 형식으로만 응답:
 
       return parsed;
     } catch (error) {
-      console.error("AI 최종 분석 실패:", error);
+      console.error("AI 최종 분석 실패:", (error as any)?.message);
       throw new Error(`AI final analysis failed: ${error.message}`);
     }
   }
@@ -2022,7 +2020,7 @@ ${medicineText}
 
       return parsed;
     } catch (error) {
-      console.error("UI Optimized Analysis failed:", error);
+      console.error("UI Optimized Analysis failed:", (error as any)?.message);
       throw error;
     }
   }
@@ -2166,7 +2164,7 @@ JSON 출력:
 
       return { finalAnalysis };
     } catch (error) {
-      console.error("AI 통합 분석 실패:", error);
+      console.error("AI 통합 분석 실패:", (error as any)?.message);
       return {
         finalAnalysis: {
           pros: [`영양가 있는 ${foodName}`],
@@ -2554,7 +2552,7 @@ ${baselinePrompt}
         lastError?.response?.status || lastError?.status,
       );
     } catch (error) {
-      console.error("AI 약물 상호작용 분석 실패:", error);
+      console.error("AI 약물 상호작용 분석 실패:", (error as any)?.message);
       throw new Error(`AI drug interaction analysis failed: ${error.message}`);
     }
   }
@@ -2777,7 +2775,6 @@ ${baselinePrompt}
         rawText = rawText.trim().toLowerCase();
       }
 
-      console.log(`[AI] 제품 유형 분류 응답: ${rawText}`);
 
       if (
         rawText.includes("healthfood") ||
@@ -3250,7 +3247,6 @@ JSON 형식으로만 응답:
   }> {
     this.activeFeature = "medicine.enhanced_info";
     try {
-      console.log(`[AI 약 정보 강화] 시작: ${medicineData.itemName}`);
 
       // AI 분석 정보가 있으면 우선 사용
       const efficacy =
@@ -3334,9 +3330,6 @@ ${interactions.substring(0, 500)}
 
       const result = this.extractJsonObject(rawText);
 
-      console.log(
-        `[AI 약 정보 강화] 성공: ${medicineData.itemName} - 카테고리: ${result.category}`,
-      );
 
       return {
         foodInteractions: result.foodInteractions || {
@@ -3530,7 +3523,6 @@ ${interactions.substring(0, 500)}
   }> {
     this.activeFeature = "medicine.comprehensive";
     try {
-      console.log(`[AI 통합 분석] 시작: ${medicineName}`);
       const publicDataStr = publicData
         ? JSON.stringify(publicData).substring(0, 3000)
         : "정보 없음";
@@ -3581,10 +3573,9 @@ ${interactions.substring(0, 500)}
 
       const rawText = await this.generateText(prompt);
       const result = this.extractJsonObject(rawText);
-      console.log(`[AI 통합 분석] 완료: ${medicineName}`);
       return result;
     } catch (error) {
-      console.error(`[AI 통합 분석] 실패:`, error);
+      console.error(`[AI 통합 분석] 실패:`, (error as any)?.message);
       // 기본값 반환
       return {
         mainIngredient: medicineName,

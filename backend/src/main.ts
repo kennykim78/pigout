@@ -70,12 +70,12 @@ async function bootstrap() {
     console.log(`🚀 Application is running on: http://localhost:${port}`);
     console.log(`📡 API endpoints: http://localhost:${port}/api`);
   } catch (error) {
-    console.error("❌ Failed to start server:", error);
+    console.error("❌ Failed to start server:", (error as any)?.stack);
     throw error;
   }
 }
 
 bootstrap().catch((err) => {
-  console.error("💥 Bootstrap fatal error:", err);
+  console.error("💥 Bootstrap fatal error:", (err as any)?.stack);
   process.exit(1);
 });

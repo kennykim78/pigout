@@ -544,7 +544,7 @@ export class FoodQuickAnalysisService {
         message: "AI 빠른 분석이 완료되었습니다.",
       };
     } catch (error) {
-      console.error("simpleAnalyzeFoodByText 오류:", error);
+      console.error("simpleAnalyzeFoodByText 오류:", (error as any)?.message);
       if (error instanceof HttpException) {
         throw error;
       }
@@ -793,7 +793,7 @@ export class FoodQuickAnalysisService {
         message: "AI 빠른 분석이 완료되었습니다.",
       };
     } catch (error) {
-      console.error("simpleAnalyzeFood 오류:", error);
+      console.error("simpleAnalyzeFood 오류:", (error as any)?.message);
       if (error instanceof HttpException) {
         throw error;
       }
@@ -821,7 +821,6 @@ export class FoodQuickAnalysisService {
       const geminiClient = new GeminiClient(geminiApiKey);
       const visionResult = await geminiClient.analyzeImageForFood(imageBase64);
 
-      console.log("빠른 분석 결과:", visionResult);
 
       if (!visionResult.isValid) {
         return {
@@ -838,7 +837,7 @@ export class FoodQuickAnalysisService {
         confidence: visionResult.confidence,
       };
     } catch (error) {
-      console.error("빠른 분석 오류:", error);
+      console.error("빠른 분석 오류:", (error as any)?.message);
       throw new HttpException(
         error.message || "이미지 분석 중 오류가 발생했습니다.",
         HttpStatus.INTERNAL_SERVER_ERROR,

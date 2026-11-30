@@ -665,7 +665,7 @@ export class StatsService {
       .single();
 
     if (error) {
-      console.error("[StatsService] Failed to log activity:", error);
+      console.error("[StatsService] Failed to log activity:", (error as any)?.message);
       throw error;
     }
 

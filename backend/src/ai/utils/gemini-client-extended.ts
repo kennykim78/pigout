@@ -131,7 +131,7 @@ export class GeminiClientExtended {
         return { text };
       }
     } catch (error) {
-      console.error('V1 API call failed:', error.response?.data || error.message);
+      console.error('V1 API call failed:', error.message);
       throw error;
     }
   }

@@ -68,7 +68,6 @@ export class OpenDataService {
       });
 
       console.log('식품영양성분DB 응답 상태:', response.status);
-      console.log('식품영양성분DB 응답 데이터:', JSON.stringify(response.data).substring(0, 500));
 
       const body = this.getResponseBody(response.data);
       const items = this.normalizeItems(body?.items);
@@ -100,7 +99,6 @@ export class OpenDataService {
       console.error('식품영양성분DB 조회 오류:', error.message);
       if (error.response) {
         console.error('응답 상태:', error.response.status);
-        console.error('응답 데이터:', error.response.data);
       }
       return {
         success: false,
@@ -136,7 +134,6 @@ export class OpenDataService {
       });
 
       console.log('건강기능식품 응답 상태:', response.status);
-      console.log('건강기능식품 응답 데이터:', JSON.stringify(response.data).substring(0, 200));
       
       const body = this.getResponseBody(response.data);
       const items = this.normalizeItems(body?.items);
@@ -228,7 +225,6 @@ export class OpenDataService {
       console.error('레시피DB 조회 오류:', error.message);
       if (error.response) {
         console.error('응답 상태:', error.response.status);
-        console.error('응답 데이터:', error.response.data);
       }
       return {
         success: false,
@@ -287,7 +283,6 @@ export class OpenDataService {
       });
 
       console.log('질병정보 응답 상태:', response.status);
-      console.log('질병정보 응답 데이터 (XML):', response.data.substring(0, 200));
       
       // XML 응답이므로 성공 여부만 확인
       if (response.status === 200 && response.data) {
@@ -309,7 +304,6 @@ export class OpenDataService {
       console.error('질병정보 조회 오류:', error.message);
       if (error.response) {
         console.error('응답 상태:', error.response.status);
-        console.error('응답 데이터:', error.response.data);
       }
       return { 
         success: false, 
@@ -345,7 +339,6 @@ export class OpenDataService {
       });
 
       console.log('의약품 개요정보 응답 상태:', response.status);
-      console.log('의약품 개요정보 응답 데이터:', JSON.stringify(response.data).substring(0, 200));
       
       const body = this.getResponseBody(response.data);
       const items = this.normalizeItems(body?.items);
@@ -377,7 +370,6 @@ export class OpenDataService {
       console.error('의약품 개요정보 조회 오류:', error.message);
       if (error.response) {
         console.error('응답 상태:', error.response.status);
-        console.error('응답 데이터:', error.response.data);
       }
       return { 
         success: false, 
@@ -413,7 +405,6 @@ export class OpenDataService {
       });
 
       console.log('의약품 낱알식별 응답 상태:', response.status);
-      console.log('의약품 낱알식별 응답 데이터:', JSON.stringify(response.data).substring(0, 200));
       
       const body = this.getResponseBody(response.data);
       const items = this.normalizeItems(body?.items);
@@ -445,7 +436,6 @@ export class OpenDataService {
       console.error('의약품 낱알식별 조회 오류:', error.message);
       if (error.response) {
         console.error('응답 상태:', error.response.status);
-        console.error('응답 데이터:', error.response.data);
       }
       return { 
         success: false, 
@@ -488,7 +478,6 @@ export class OpenDataService {
       });
 
       console.log('의약품 제품허가정보 응답 상태:', response.status);
-      console.log('의약품 제품허가정보 응답 데이터:', JSON.stringify(response.data).substring(0, 200));
       
       const body = this.getResponseBody(response.data);
       const items = this.normalizeItems(body?.items);

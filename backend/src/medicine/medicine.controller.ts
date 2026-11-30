@@ -260,7 +260,7 @@ export class MedicineController {
       sendEvent("complete", { success: true });
       res.end();
     } catch (error) {
-      console.error("[Medicine Stream] 오류:", error);
+      console.error("[Medicine Stream] 오류:", (error as any)?.message);
       sendEvent("error", {
         message: error.message || "분석 중 오류가 발생했습니다.",
       });

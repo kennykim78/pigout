@@ -63,7 +63,7 @@ export class UsersService {
       .single();
 
     if (createError) {
-      console.error("[Users] 사용자 생성 실패:", createError);
+      console.error("[Users] 사용자 생성 실패:", (createError as any)?.message);
       throw createError;
     }
 

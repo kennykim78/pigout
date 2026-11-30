@@ -81,9 +81,6 @@ export class AiService {
           recordDiseases.every((d) => currentDiseases.includes(d));
 
         if (isSameDiseases) {
-          console.log(
-            `[Result01 Self-Cache] Hit! ${itemName} 본인 기존 기록 반환 (ID: ${myRecentRecord.id})`,
-          );
           const summaryJson = JSON.parse(myRecentRecord.summary_json || "{}");
           return {
             foodName: itemName,
@@ -122,9 +119,6 @@ export class AiService {
           recordDiseases.every((d) => currentDiseases.includes(d));
 
         if (isSameDiseases) {
-          console.log(
-            `[Result01 Global-Cache] Hit! ${itemName} 타인 기록 재사용 (Source ID: ${globalRecord.id})`,
-          );
           const summaryJson = JSON.parse(globalRecord.summary_json || "{}");
 
           reusedAnalysis = {
@@ -153,7 +147,6 @@ export class AiService {
           .single();
 
         if (cachedData) {
-          console.log(`[Result01 Cache] Hit! ${itemName} 일반 정보 활용`);
           nutritionData = cachedData.nutrition_json;
           cachedGeneralInfo = cachedData.general_analysis_json;
         }
@@ -200,7 +193,7 @@ export class AiService {
         .single();
 
       if (error) {
-        console.error("Supabase insert error:", error);
+        console.error("Supabase insert error:", (error as any)?.message);
         throw new HttpException(
           "DB 저장 실패",
           HttpStatus.INTERNAL_SERVER_ERROR,
@@ -219,7 +212,7 @@ export class AiService {
         fromCache: !!reusedAnalysis,
       };
     } catch (error) {
-      console.error("Image analysis error:", error);
+      console.error("Image analysis error:", (error as any)?.message);
       throw new HttpException(
         error.message || "이미지 분석 중 오류가 발생했습니다",
         error.status || HttpStatus.INTERNAL_SERVER_ERROR,
@@ -275,7 +268,7 @@ export class AiService {
         .single();
 
       if (error) {
-        console.error("Supabase insert error:", error);
+        console.error("Supabase insert error:", (error as any)?.message);
         throw new HttpException(
           "DB 저장 실패",
           HttpStatus.INTERNAL_SERVER_ERROR,
@@ -292,7 +285,7 @@ export class AiService {
         recordId: record.id,
       };
     } catch (error) {
-      console.error("Text analysis error:", error);
+      console.error("Text analysis error:", (error as any)?.message);
       throw new HttpException(
         error.message || "텍스트 분석 중 오류가 발생했습니다",
         error.status || HttpStatus.INTERNAL_SERVER_ERROR,
@@ -489,7 +482,7 @@ export class AiService {
 
       return finalResult;
     } catch (error) {
-      console.error("Medical analysis error:", error);
+      console.error("Medical analysis error:", (error as any)?.message);
       // 분석 실패 시 기본 응답 반환
       return this.getDefaultMedicalAnalysis(foodName, diseases);
     }
@@ -502,7 +495,7 @@ export class AiService {
     try {
       return await this.supabaseService.getUserMedicines(userId);
     } catch (error) {
-      console.error("Get user medicines error:", error);
+      console.error("Get user medicines error:", (error as any)?.message);
       return [];
     }
   }
@@ -666,7 +659,7 @@ export class AiService {
 
       return detailedAnalysis;
     } catch (error) {
-      console.error("Detailed analysis error:", error);
+      console.error("Detailed analysis error:", (error as any)?.message);
       throw new HttpException(
         error.message || "상세 분석 중 오류가 발생했습니다",
         error.status || HttpStatus.INTERNAL_SERVER_ERROR,

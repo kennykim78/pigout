@@ -1116,7 +1116,6 @@ JSON 형식으로만 응답:
       // ⚡ TIER1 M-1: 약물별 검증을 순차 await → Promise.all 병렬화 (map은 인덱스 순서 보존)
       const verifiedMedicines = await Promise.all(
         detectedMedicines.map(async (medicine) => {
-          console.log(`[약품 이미지 분석] 검증 중: ${medicine.name}`);
 
           // e약은요 API로 약품 검색 - 약품명/제조사만 가져오고 상세정보는 제외
           const apiResults = await this.externalApiClient.getMedicineInfo(
@@ -1242,9 +1241,6 @@ JSON 형식으로만 응답:
     const isAIGenerated = medicineData._isAIGenerated === true;
     const source = medicineData._source || null;
 
-    console.log(
-      `[약 등록(Fast Track)] ${itemName} (${entpName}) - 기본 저장 후 백그라운드 분석 시작`,
-    );
 
     // 1️⃣ 기본 정보로 먼저 DB 저장 (Fast Track)
     // 분석 상태를 'pending'으로 설정하여 프론트엔드에서 로딩/대기 UI 표시 가능하도록 함
@@ -1275,7 +1271,7 @@ JSON 형식으로만 응답:
       .single();
 
     if (error) {
-      console.error("[약 등록 실패 (기본 저장)]:", error);
+      console.error("[약 등록 실패 (기본 저장)]:", (error as any)?.message);
       throw error;
     }
 
@@ -1283,7 +1279,7 @@ JSON 형식으로만 응답:
     // 사용자에게는 즉시 응답을 보내고, 분석은 백그라운드에서 진행
     this.processBackgroundAnalysis(data.id, userId, medicineData).catch(
       (err) => {
-        console.error(`⚠️ [백그라운드 분석 에러] ID: ${data.id}`, err);
+        console.error(`⚠️ [백그라운드 분석 에러]`, (err as any)?.message);
       },
     );
 
@@ -1297,7 +1293,6 @@ JSON 형식으로만 응답:
       )
       .catch(() => {});
 
-    console.log(`[약 등록(Fast Track) 완료] ID: ${data.id} - 응답 반환`);
     return {
       success: true,
       medicineRecord: data,
@@ -1430,9 +1425,6 @@ JSON 형식으로만 응답:
           entpName,
           detailedData,
         );
-        console.log(
-          `✅ [백그라운드] AI 분석 완료 (성분: ${aiResult.mainIngredient})`,
-        );
       }
     } catch (e) {
       console.warn(`⚠️ [백그라운드] AI 분석 실패:`, (e as Error).message);
@@ -1495,7 +1487,7 @@ JSON 형식으로만 응답:
     if (error) {
       console.error(
         `⚠️ [백그라운드] DB 업데이트 실패:`,
-        error,
+        (error as any)?.message,
       );
     }
 
@@ -1886,9 +1878,8 @@ JSON 형식으로만 응답:
         analysis_result: finalResult,
         created_at: new Date().toISOString(),
       });
-      console.log(`[약물 분석 캐시] 결과 저장 완료 (연령대: ${ageGroup})`);
     } catch (cacheError) {
-      console.warn(`[약물 분석 캐시] 저장 실패 (무시):`, cacheError);
+      console.warn(`[약물 분석 캐시] 저장 실패 (무시):`, (cacheError as any)?.message);
     }
 
     return finalResult;
@@ -1968,7 +1959,7 @@ JSON 형식으로만 응답:
           created_at: new Date().toISOString(),
         });
       } catch (cacheError) {
-        console.warn("[약물 퀵 호환성 캐시] 저장 실패 (무시):", cacheError);
+        console.warn("[약물 퀵 호환성 캐시] 저장 실패 (무시):", (cacheError as any)?.message);
       }
     };
 
@@ -2818,9 +2809,8 @@ JSON 형식으로만 응답:
             analysis_result: finalResult,
             created_at: new Date().toISOString(),
           });
-          console.log(`[약물 분석 캐시] 결과 저장 완료 (연령대: ${ageGroup})`);
         } catch (cacheError) {
-          console.error(`[약물 분석 캐시] 저장 실패:`, cacheError);
+          console.error(`[약물 분석 캐시] 저장 실패:`, (cacheError as any)?.message);
         }
       } else {
         console.warn("[약물 분석 캐시] fallback 결과는 캐시하지 않음");
@@ -2835,7 +2825,7 @@ JSON 형식으로만 응답:
 
       console.log(`[약물 상관관계 스트리밍 분석] 완료`);
     } catch (error) {
-      console.error("[약물 상관관계 스트리밍 분석] 오류:", error);
+      console.error("[약물 상관관계 스트리밍 분석] 오류:", (error as any)?.message);
       throw error;
     }
   }
@@ -2863,7 +2853,7 @@ JSON 형식으로만 응답:
         ...data,
       });
     } catch (error) {
-      console.error("[분석이력저장] 오류:", error);
+      console.error("[분석이력저장] 오류:", (error as any)?.message);
       throw error;
     }
   }
@@ -2883,7 +2873,7 @@ JSON 형식으로만 응답:
         offset,
       );
     } catch (error) {
-      console.error("[분석이력조회] 오류:", error);
+      console.error("[분석이력조회] 오류:", (error as any)?.message);
       return [];
     }
   }

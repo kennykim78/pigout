@@ -156,7 +156,7 @@ export class SupabaseService {
         .select();
 
       if (error) {
-        console.error("Supabase update error:", error);
+        console.error("Supabase update error:", (error as any)?.message);
         throw new HttpException(
           `데이터베이스 업데이트 실패: ${error.message}`,
           HttpStatus.INTERNAL_SERVER_ERROR,
@@ -175,7 +175,7 @@ export class SupabaseService {
         .select();
 
       if (error) {
-        console.error("Supabase save error:", error);
+        console.error("Supabase save error:", (error as any)?.message);
         throw new HttpException(
           `데이터베이스 저장 실패: ${error.message}`,
           HttpStatus.INTERNAL_SERVER_ERROR,
@@ -1148,13 +1148,9 @@ export class SupabaseService {
         .single();
 
       if (error || !data) {
-        console.log(`[음식 캐시] 미스: ${foodName} (${ageGroup}, ${gender})`);
         return null;
       }
 
-      console.log(
-        `[음식 캐시] 적중: ${foodName} (${ageGroup}, ${gender}) - 토큰 절약`,
-      );
       return {
         score: data.score,
         analysis: data.analysis,
@@ -1200,9 +1196,6 @@ export class SupabaseService {
         created_at: new Date().toISOString(),
       });
 
-      console.log(
-        `[음식 캐시] 저장 완료: ${data.foodName} (${ageGroup}, ${data.gender})`,
-      );
     } catch (error) {
       console.error("[음식 캐시] 저장 실패:", error.message);
       // 캐시 저장 실패는 무시 (핵심 기능 아님)
@@ -1609,7 +1602,7 @@ export class SupabaseService {
         .in("disease_name", diseaseNames);
 
       if (error) {
-        console.error(`[질병 강화 정보] 조회 오류:`, error);
+        console.error(`[질병 강화 정보] 조회 오류:`, (error as any)?.message);
         return [];
       }
 
@@ -2017,7 +2010,7 @@ export class SupabaseService {
           .eq("id", row.id)
           .then(() =>
             console.log(
-              `[FMIC] 히트: ${normalizedFood} × ${row.medicine_name}`,
+              `[FMIC] 히트`,
             ),
           );
       }
@@ -2060,10 +2053,6 @@ export class SupabaseService {
 
       if (error) {
         console.warn("[FMIC] 저장 실패:", error.message);
-      } else {
-        console.log(
-          `[FMIC] 저장 완료: ${data.foodName} × ${data.medicineName}`,
-        );
       }
     } catch (e) {
       console.warn("[FMIC] 저장 오류:", (e as Error).message);
@@ -2126,7 +2115,7 @@ export class SupabaseService {
           );
           return null;
         }
-        console.error("[MedicineAnalysis] 저장 실패:", error);
+        console.error("[MedicineAnalysis] 저장 실패:", (error as any)?.message);
         throw new HttpException(
           `약 분석 이력 저장 실패: ${error.message}`,
           HttpStatus.INTERNAL_SERVER_ERROR,
@@ -2160,7 +2149,7 @@ export class SupabaseService {
         .range(safeOffset, safeOffset + safeLimit - 1);
 
       if (error) {
-        console.error("[MedicineAnalysisHistory] 조회 실패:", error);
+        console.error("[MedicineAnalysisHistory] 조회 실패:", (error as any)?.message);
         return [];
       }
 

@@ -391,7 +391,6 @@ export class FoodService {
             const visionResult =
               await geminiClient.analyzeImageForFood(imageBase64);
 
-            console.log("AI 분석 결과:", visionResult);
 
             // 유효하지 않은 이미지 거부
             if (!visionResult.isValid) {
@@ -446,7 +445,6 @@ export class FoodService {
             publicData, // 전체 공공데이터
           );
 
-          console.log("Gemini 분석 결과:", simpleAnalysis);
 
           // AI가 계산한 적합도 점수 직접 사용
           score = simpleAnalysis.suitabilityScore || 65;
@@ -490,8 +488,6 @@ export class FoodService {
           };
 
           console.log("AI 분석 완료 - 적합도 점수:", score);
-          console.log("간단 분석:", analysis);
-          console.log("상세 분석:", detailedAnalysis);
         } else {
           console.warn("GEMINI_API_KEY 없음 - 기본 분석 사용");
         }
@@ -535,11 +531,6 @@ export class FoodService {
       }
 
       // 데이터베이스에 저장 (상세 분석 포함)
-      console.log("DB 저장 데이터:", {
-        foodName: actualFoodName,
-        score,
-        analysis: analysis.substring(0, 50) + "...",
-      });
 
       const result = await this.supabaseService.saveFoodAnalysis({
         foodName: actualFoodName,
@@ -552,7 +543,6 @@ export class FoodService {
           : null,
       });
 
-      console.log("DB 저장 완료:", result[0]);
 
       // 응답 데이터를 camelCase로 변환
       const responseData = {
@@ -565,11 +555,6 @@ export class FoodService {
         createdAt: result[0].created_at,
       };
 
-      console.log(">>> 클라이언트로 전송할 최종 응답:", {
-        success: true,
-        data: responseData,
-        message: "음식 분석이 완료되었습니다.",
-      });
 
       return {
         success: true,
@@ -577,7 +562,7 @@ export class FoodService {
         message: "음식 분석이 완료되었습니다.",
       };
     } catch (error) {
-      console.error("음식 분석 오류:", error);
+      console.error("음식 분석 오류:", (error as any)?.message);
 
       // HttpException인 경우 그대로 던지기
       if (error instanceof HttpException) {
@@ -807,7 +792,6 @@ export class FoodService {
             publicInteractionWarnings.push(
               `[식약처 데이터] ${drug.name}: ${msg}`,
             );
-            console.log(`[상호작용 파싱] ${drug.name} -> ${msg}`);
           }
         });
       });
@@ -1051,7 +1035,7 @@ export class FoodService {
         message: "음식 분석이 완료되었습니다.",
       };
     } catch (error) {
-      console.error("텍스트 분석 오류:", error);
+      console.error("텍스트 분석 오류:", (error as any)?.message);
       if (error instanceof HttpException) {
         throw error;
       }
@@ -1247,7 +1231,7 @@ export class FoodService {
           !this.hasUsableAnalysisPayload(parsedDetailedAnalysis)
         ) {
           console.warn(
-            `[Stream] ⚠️ 히스토리 페이로드가 비어 있어 무시하고 재분석합니다. (음식: ${normalizedFoodName}, id: ${targetHistory?.id})`,
+            `[Stream] ⚠️ 히스토리 페이로드가 비어 있어 무시하고 재분석합니다. (음식: ${normalizedFoodName})`,
           );
           parsedDetailedAnalysis = null;
         }
@@ -2476,7 +2460,7 @@ export class FoodService {
 
       console.log("=== 스트리밍 분석 완료 ===");
     } catch (error) {
-      console.error("스트리밍 분석 오류:", error);
+      console.error("스트리밍 분석 오류:", (error as any)?.message);
       sendEvent("error", {
         message: error.message || "분석 중 오류가 발생했습니다.",
       });

@@ -130,7 +130,6 @@ export class ExternalApiClient {
 
     console.log(`[MFDS-API] 요청: ${endpoint}`);
     console.log(`[MFDS-API] URL: ${url}`);
-    console.log(`[MFDS-API] 파라미터:`, finalParams);
 
     try {
       const response = await axios.get(url, {
@@ -182,7 +181,6 @@ export class ExternalApiClient {
       console.error(`[MFDS] ${endpoint} 호출 실패:`, error.message);
       if (error.response) {
         console.error("응답 상태:", error.response.status);
-        console.error("응답 데이터:", error.response.data);
       }
       return [];
     }
@@ -237,7 +235,6 @@ export class ExternalApiClient {
       console.error(`[HIRA] ${endpoint} 호출 실패:`, error.message);
       if (error.response) {
         console.error("응답 상태:", error.response.status);
-        console.error("응답 데이터:", error.response.data);
       }
       return [];
     }
@@ -271,7 +268,6 @@ export class ExternalApiClient {
 
       const memCache = this.inMemoryCache.get(memCacheKey);
       if (memCache && memCache.expires > now) {
-        console.log(`[0단계-메모리캐시] ✅ 인메모리 캐시 히트: ${medicineName} - DB/API 호출 생략`);
         return memCache.data;
       }
 
@@ -293,14 +289,8 @@ export class ExternalApiClient {
           );
 
           if (validResults.length > 0) {
-            console.log(
-              `[0단계-캐시] ✅ DB 캐시 히트: ${medicineName} (${validResults.length}건) - API 호출 생략`
-            );
             return validResults;
           } else {
-            console.log(
-              `[0단계-캐시] ⚠️ 캐시에 AI 생성 데이터만 존재: ${medicineName} - 캐시 삭제 후 API 재조회`
-            );
             // AI 생성 캐시 삭제
             await this.supabaseService.deleteMedicineCache(medicineName);
           }
@@ -343,9 +333,6 @@ export class ExternalApiClient {
 
       const url = `${this.MFDS_BASE_URL}/DrbEasyDrugInfoService/getDrbEasyDrugList`;
 
-      console.log(
-        `[1단계-e약은요] 일반의약품 조회 (기본 정보만): ${medicineName}`
-      );
 
       try {
         const response = await axios.get(url, {
@@ -393,7 +380,6 @@ export class ExternalApiClient {
       // ================================================================
       // 2단계: 의약품 허가정보 API 검색 (전문의약품) + 상세정보 조회
       // ================================================================
-      console.log(`[2단계-허가정보] 전문의약품 조회: ${medicineName}`);
 
       try {
         const approvalResults = await this.getDrugApprovalInfo({
@@ -405,16 +391,6 @@ export class ExternalApiClient {
           recordApiUsage("eDrugApi", 1);
 
           // 🔍 원본 API 응답 확인
-          console.log(`🔍 [허가정보-목록] 첫 번째 결과:`, {
-            ITEM_NAME: approvalResults[0].ITEM_NAME,
-            ITEM_SEQ: approvalResults[0].ITEM_SEQ,
-            EE_DOC_DATA: approvalResults[0].EE_DOC_DATA
-              ? `있음(${approvalResults[0].EE_DOC_DATA.length}자)`
-              : "null",
-            UD_DOC_DATA: approvalResults[0].UD_DOC_DATA
-              ? `있음(${approvalResults[0].UD_DOC_DATA.length}자)`
-              : "null",
-          });
 
           // ✅ 검색 시에는 기본 정보만 반환 (상세정보는 등록 시점에 조회)
           const formattedResults = approvalResults.map((item: any) => {
@@ -426,11 +402,6 @@ export class ExternalApiClient {
             };
           });
 
-          console.log(`✅ [허가정보-최종] 첫 번째 결과:`, {
-            itemName: formattedResults[0].itemName,
-            entpName: formattedResults[0].entpName,
-            _source: formattedResults[0]._source,
-          });
 
           console.log(
             `[2단계-허가정보] ✅ ${formattedResults.length}건 검색됨 (상세정보 포함)`
@@ -450,9 +421,6 @@ export class ExternalApiClient {
       // 3단계: 모든 API에서 검색 실패 - AI가 대체 (마크 처리)
       // (건강기능식품은 별도 탭에서 검색하므로 여기서 제외)
       // ================================================================
-      console.log(
-        `[API 검색 실패] 모든 단계에서 결과 없음 - AI가 정보 생성: ${medicineName}`
-      );
       const aiResults = await this.generateAIMedicineInfo(
         medicineName,
         numOfRows
@@ -811,7 +779,7 @@ export class ExternalApiClient {
       console.log(`[AI 의약품] ${keyword} - ${results.length}개 제품 생성`);
       return results;
     } catch (error) {
-      console.error("[AI 의약품] 데이터 생성 오류:", error);
+      console.error("[AI 의약품] 데이터 생성 오류:", (error as any)?.message);
       return [];
     }
   }
@@ -1188,7 +1156,7 @@ export class ExternalApiClient {
       console.log(`[AI 생성] ${keyword} - ${results.length}개 제품 생성`);
       return results;
     } catch (error) {
-      console.error("[AI 생성] 데이터 생성 오류:", error);
+      console.error("[AI 생성] 데이터 생성 오류:", (error as any)?.message);
       return [];
     }
   }
@@ -1357,7 +1325,6 @@ export class ExternalApiClient {
       // 최신 API 버전 사용: DrugPrdtPrmsnInfoService07 (2025년 기준)
       const url = `${this.MFDS_BASE_URL}/DrugPrdtPrmsnInfoService07/getDrugPrdtPrmsnInq07`;
 
-      console.log(`[의약품허가정보] 전문의약품 조회: ${medicineName}`);
 
       const response = await axios.get(url, {
         params: {
@@ -1446,7 +1413,6 @@ export class ExternalApiClient {
     try {
       const url = `${this.MFDS_BASE_URL}/MdcinGrnIdntfcInfoService03/getMdcinGrnIdntfcInfoList03`;
 
-      console.log(`[낱알정보] 의약품 조회 (일반/전문): ${medicineName}`);
 
       const response = await axios.get(url, {
         params: {
@@ -1484,7 +1450,6 @@ export class ExternalApiClient {
         }
       }
 
-      console.log(`[낱알정보] 검색 결과 없음: ${medicineName}`);
       return [];
     } catch (error) {
       console.error("[낱알정보] API error:", error.message);
@@ -2215,7 +2180,6 @@ export class ExternalApiClient {
       console.error("[e약은요-제조사] API error:", error.message);
       if (error.response) {
         console.error("응답 상태:", error.response.status);
-        console.error("응답 데이터:", error.response.data);
       }
       return [];
     }
@@ -2236,7 +2200,6 @@ export class ExternalApiClient {
       const medicineInfo = await this.getMedicineInfo(medicineName, 3);
 
       if (!medicineInfo || medicineInfo.length === 0) {
-        console.log(`[상호작용] ${medicineName} 정보 없음`);
         return {
           medicine: medicineName,
           food: foodName || "정보 없음",
@@ -2338,11 +2301,6 @@ export class ExternalApiClient {
         riskLevel = "caution";
       }
 
-      console.log(
-        `[상호작용] ${medicineName} - 패턴: ${Object.keys(
-          detectedPatterns
-        ).join(", ")}, 위험도: ${riskLevel}`
-      );
 
       return {
         medicine: medicine.itemName,
@@ -2444,7 +2402,6 @@ export class ExternalApiClient {
       console.error("[레시피DB] API error:", error.message);
       if (error.response) {
         console.error("응답 상태:", error.response.status);
-        console.error("응답 데이터:", error.response.data);
       }
       return [];
     }
