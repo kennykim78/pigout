@@ -798,7 +798,6 @@ export class SupabaseService {
           `[MedicineSectionCache] 저장 실패 (${sectionType}):`,
           error.message,
         );
-      } else {
       }
     } catch (error) {
       console.warn(

@@ -371,7 +371,6 @@ export class MedicineService {
             keyword,
             apiLimit,
           );
-      } else {
       }
 
 
@@ -402,10 +401,6 @@ export class MedicineService {
         (item: any) => !isAIGenerated(item),
       );
 
-      // 📊 필터링 상세 로그
-      const aiCount = uniqueResults.length - realResults.length;
-      if (aiCount > 0) {
-      }
 
       // 실제 의약품이 없을 때만 AI fallback 결과를 허용한다.
       const aiFallbackResults = uniqueResults.filter((item: any) =>

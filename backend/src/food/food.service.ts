@@ -616,8 +616,6 @@ export class FoodService {
         .single();
 
       const baseScoreFromResult01 = existingResult01?.score;
-      if (baseScoreFromResult01) {
-      }
       // ================================================================
 
       // 1단계: 사용자 약물 정보 조회 (인메모리 캐시 적용)
@@ -872,9 +870,6 @@ export class FoodService {
       // 🆕 점수 통일: Result01 점수가 있으면 사용, 없으면 AI 점수 사용
       const score =
         baseScoreFromResult01 || finalAnalysis.suitabilityScore || 50;
-      if (baseScoreFromResult01) {
-      } else {
-      }
 
       const analysis =
         finalAnalysis.summary || `${foodName}에 대한 분석 결과입니다.`;
@@ -955,8 +950,6 @@ export class FoodService {
       };
 
       console.log("\n[6단계] 최종 결과 정리 완료");
-      // medicalAnalysis 필드 안전 참조
-      const drugInteractionCount = detailedAnalysis.interactions?.length || 0;
       console.log("=== 음식 분석 완료 ===\n");
 
       // Result02는 히스토리에 저장하지 않음 (캐시만 저장)
